@@ -150,7 +150,7 @@ skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0
 };
 }
 let S=blank();
-let cur=null,uid=1,tickN=0,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
+let cur=null,uid=1,tickN=0,bagDirty=0,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
 function rehydrateUid(){
 let m=0;
 const scan=o=>{if(o&&typeof o.id==="number"&&o.id>m)m=o.id;};
@@ -649,8 +649,9 @@ if(!canAwake(it)){notice("词条未满（"+it.affs.length+"/"+maxAffCount()+"）
 const c=awakeCost(it);
 if((S.spirit||0)<c){notice("灵晶不足，觉醒需 "+nf(c)+"。","warn");return;}
 S.spirit-=c;
-const pool=Object.keys(AWAKEN).filter(k=>awakePct(k)<2);
-const key=(pool.length?pool:Object.keys(AWAKEN))[Math.floor(Math.random()*(pool.length?pool.length:4))];
+const pool0=Object.keys(AWAKEN),pool=pool0.filter(k=>awakePct(k)<2);
+const arr=pool.length?pool:pool0;
+const key=arr[Math.floor(Math.random()*arr.length)];
 it.awake=key;
 log("✦ 器灵觉醒："+artTitle(it)+" 附灵【"+AWAKEN[key].n+"】——"+AWAKEN[key].d+"。","gold");
 notice("器灵觉醒【"+AWAKEN[key].n+"】："+AWAKEN[key].d,"gold");
@@ -818,10 +819,12 @@ const keep=(it.affs||[]).filter(a=>a.lock);
 it.affs=keep.slice(0);
 let total=0;const arr=[];
 AFFS.forEach((a,i)=>{arr.push(a.w);total+=a.w;});
-while(it.affs.length<it.slots){
+let guard=0;
+while(it.affs.length<it.slots&&guard++<200){
 let r=Math.random()*total,idx=0;
 for(let i=0;i<arr.length;i++){r-=arr[i];if(r<=0){idx=i;break;}}
 const a=AFFS[idx];
+if(it.affs.some(x=>x.k===a.k))continue;   // 同一件装备不出现重复词条
 it.affs.push({k:a.k,v:affVal(a,base,tier),e:(a.k==="ele"||a.k==="res")?Math.floor(rnd(0,5)):0});
 }
 }
@@ -1170,7 +1173,7 @@ if(old&&artTierR(it)<=artTierR(old)){
 const sp=artMeltSp(it);S.spirit+=sp;
 log("重复/低档灵器 "+artTitle(it)+" 不重铸，直接化为灵晶 +"+sp+"。","drop");return false;
 }
-if(old&&old.grow){const sp=artMeltSp(it);S.spirit+=sp;}
+if(old){const sp=artMeltSp(old);S.spirit+=sp;log("旧灵器 "+artTitle(old)+" 熔炼，灵晶 +"+nf(sp)+"。","drop");}
 S.art=S.art||artBlank();
 S.art[it.kind]=it;
 log("◆ 换上 "+artTitle(it)+"（"+it.affs.length+" 条词条，评分 "+nf(artScore(it))+"）","drop");
@@ -1268,7 +1271,7 @@ it.lk=artLockIdx(it);
 if(opt.ticket)S.ticket=Math.max(0,(S.ticket||0)-1);
 if(opt.ptr)S.affPtr=Math.max(0,(S.affPtr||0)-1);
 let extraMsg="";
-if(!opt.ticket){
+if(!opt.ticket&&!opt.ptr){
 S.rerollCnt=(S.rerollCnt||0)+1;
 if(S.rerollCnt%10===0){S.ticket=(S.ticket||0)+1;extraMsg=" 洗练满 10 次，保底券 +1。";}
 }
@@ -1780,6 +1783,7 @@ if(cur.hp<=0){winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);retur
 monsterAttack(undefined,st);
 if(S.hp<=0)die();
 if(rateAcc.ms>=30000){S.rate={g:rateAcc.g/30,e:rateAcc.e/30};rateAcc={g:0,e:0,ms:0};}
+if(bagDirty){bagDirty=0;try{if($("#pane1").classList.contains("on"))renderBag();}catch(e){}}
 renderFast(st);
 }
 function canAutoSell(it){
@@ -1819,7 +1823,7 @@ S.bag.push(it);dailyAdd("drops",1);
 log("◆ 掉落 "+fullName(it)+"  "+itemSub(it),"drop");
 autoEquip(it);
 enforceBag();
-try{if($("#pane1").classList.contains("on"))renderBag();}catch(e){}
+bagDirty=1;   // 交给下一帧统一重绘，别再每掉一件重建整页
 }
 function autoEquip(it){
 if(!CONFIG.autoEquip)return;
@@ -1949,7 +1953,7 @@ const cost=rerollCost(it);
 if(S.mat.stone<1||S.gold<cost){notice("洗炼需要洗炼石 ×1 + "+nf(cost)+" 金币。","warn");return;}
 S.mat.stone--;S.gold-=cost;
 rollAffs(it,4+it.lv*0.9,it.tier);
-if(it.affs.filter(a=>["amp","red","luck"].includes(a.k)).length>=3)S.mat.stone++;
+if(!it.stoneBack&&it.affs.filter(a=>["amp","red","luck"].includes(a.k)).length>=3){it.stoneBack=1;S.mat.stone++;}
 notice("洗炼完成："+it.affs.map(a=>affText(a)).join(" / "),"gold");
 render();save();
 }
@@ -1986,22 +1990,36 @@ S.gold-=c.gold;S.mat.enh-=c.enh;S.skills[k]++;
 notice("★ 【"+def.n+"】升到 "+S.skills[k]+" 级。","gold");
 checkAch();render();save();
 }
+// 水晶类消费：大世界统一折算成灵晶（水晶在大世界界面不可见）
+function crystalTxt(n){return S.realm===2?(nf(n*3)+" 灵晶"):(nf(n)+" 水晶");}
+function payCrystal(n){
+if(S.realm===2){if((S.spirit||0)<n*3)return false;S.spirit-=n*3;}
+else{if((S.crystal||0)<n)return false;S.crystal-=n;}
+return true;
+}
+// 大世界已封印的旧养成：不计属性，别让玩家白花水晶
+function sealedGrow(){
+if(S.realm===2){notice("这套养成在大世界已封印（不计属性），省着花。","warn");return true;}
+return false;
+}
 function meriCost(k){const lv=S.meri[k];return {gold:Math.round(300*Math.pow(lv+1,1.9)*(1+S.lv*0.04)),crystal:Math.max(1,Math.floor(2+(lv+1)*1.5))};}
 function upMeri(k){
+if(sealedGrow())return;
 if(S.meri[k]>=30){notice("这条经脉已通到 30 层。","warn");return;}
 const m=MERIDIANS.find(x=>x.k===k),c=meriCost(k);
-if(S.gold<c.gold||S.crystal<c.crystal){notice("需要 "+nf(c.gold)+" 金币 + "+c.crystal+" 水晶。","warn");return;}
-S.gold-=c.gold;S.crystal-=c.crystal;S.meri[k]++;
+if(S.gold<c.gold||!payCrystal(c.crystal)){notice("需要 "+nf(c.gold)+" 金币 + "+crystalTxt(c.crystal)+"。","warn");return;}
+S.gold-=c.gold;S.meri[k]++;
 notice("【"+m.n+"】通到 "+S.meri[k]+" 层（"+m.d+"提升）。","gold");render();save();
 }
 function legacyCost(){return {gold:Math.round(1200*Math.pow(S.legacyLv+1,2)),crystal:8+S.legacyLv*4};}
 function upLegacy(){
+if(sealedGrow())return;
 if(S.legacyLv>=30){notice("传世已 30 重。","warn");return;}
 const c=legacyCost();
 const legNeed=1+S.legacyLv;
 if(S.mat.legacy<legNeed){notice("传世令不足（需要 ×"+legNeed+"，BOSS 掉落）。","warn");return;}
-if(S.gold<c.gold||S.crystal<c.crystal){notice("需要 "+nf(c.gold)+" 金币 + "+c.crystal+" 水晶。","warn");return;}
-S.mat.legacy-=legNeed;S.gold-=c.gold;S.crystal-=c.crystal;S.legacyLv++;
+if(S.gold<c.gold||!payCrystal(c.crystal)){notice("需要 "+nf(c.gold)+" 金币 + "+crystalTxt(c.crystal)+"。","warn");return;}
+S.mat.legacy-=legNeed;S.gold-=c.gold;S.legacyLv++;
 notice("★ 传世 "+S.legacyLv+" 重，全属性 +"+(S.legacyLv*1.5).toFixed(1)+"%。","gold");render();save();
 }
 function zodiacCost(){return {stone:S.zodiac+1,gold:Math.round(500*(S.zodiac+1)*(1+S.lv*0.05))};}
@@ -2042,9 +2060,10 @@ S.mat.supreme-=stone;S.gold-=gold;S.supreme[k]++;
 notice("★ 至尊强化成功，"+SLOTS.find(s=>s.k===k).n+" +"+S.supreme[k]+"。","gold");render();save();
 }
 function buySpecialRing(){
+if(sealedGrow())return;
 if(S.specialRing){notice("特戒已经戴着。","warn");return;}
-if(S.crystal<300){notice("特戒需要 300 水晶。","warn");return;}
-S.crystal-=300;S.specialRing=1;
+if(!payCrystal(300)){notice("特戒需要 "+crystalTxt(300)+"。","warn");return;}
+S.specialRing=1;
 notice("★ 戴上【麻痹特戒】：5% 麻痹怪物，固伤 +30。","gold");render();save();
 }
 function setTitle(i){
@@ -2053,10 +2072,11 @@ if(!t.cond()){notice("「"+t.n+"」条件未达成："+t.d,"warn");return;}
 S.title=i;notice("佩戴称号「"+t.n+"」。","gold");render();save();
 }
 function upTransmog(){
+if(sealedGrow())return;
 if(S.transmog>=5){notice("幻化已到顶。","warn");return;}
 const cost=100+S.transmog*120;
-if(S.crystal<cost){notice("幻化需要 "+cost+" 水晶。","warn");return;}
-S.crystal-=cost;S.transmog++;
+if(!payCrystal(cost)){notice("幻化需要 "+crystalTxt(cost)+"。","warn");return;}
+S.transmog++;
 notice("★ 幻化 "+S.transmog+" 阶：攻速 +1.2%、幸运 +0.4。","gold");render();save();
 }
 const PRESTIGE_LV=35,PRESTIGE_STEP=35,PRESTIGE_COST=5,PRESTIGE_DAILY=3;
@@ -2456,8 +2476,12 @@ function buy(key,q){
 q=q||1;const s=SHOP[key];if(!s)return;
 const total=s.cost*q;
 if(s.gold){if(S.gold<total){notice("金币不足，需要 "+nf(total)+"。","warn");return;}S.gold-=total;}
-else{if(S.realm===2){notice("大世界不用水晶，改用灵晶。","warn");return;}
-if(S.crystal<total){notice("水晶不足，需要 "+total+"。","warn");return;}S.crystal-=total;}
+else{
+const price=S.realm===2?total*3:total, coin=S.realm===2?"灵晶":"水晶";
+const have=S.realm===2?(S.spirit||0):(S.crystal||0);
+if(have<price){notice(coin+"不足，需要 "+nf(price)+"。","warn");return;}
+if(S.realm===2)S.spirit-=price;else S.crystal-=price;
+}
 s.fn(q);notice("买下 "+s.n+" ×"+q+"。","gold");render();save();
 }
 let mapOpen=false;
@@ -2706,6 +2730,7 @@ if(f==="keep")return hasRare(it);
 return true;
 }
 function renderBag(){
+bagDirty=0;
 const box=$("#bagList");box.innerHTML="";
 const chips=$("#bagChips");chips.innerHTML="";
 const slotRow=$("#bagSlotChips");slotRow.innerHTML="";
@@ -2961,7 +2986,7 @@ b.textContent=ok?(i===S.title?"已佩戴":"佩戴"):"未达成";
 b.onclick=()=>setTitle(i);acts.appendChild(b);d.appendChild(acts);box.appendChild(d);
 });
 const ring=D("card");
-ring.innerHTML='<div class="row"><span>特戒</span><span style="color:'+(S.specialRing?"#f0d093":"#8a877e")+'">'+(S.specialRing?"麻痹特戒已戴":"未拥有")+'</span></div><div class="sub">固伤 +30，5% 概率麻痹怪物一回合；300 水晶点亮。</div>';
+ring.innerHTML='<div class="row"><span>特戒</span><span style="color:'+(S.specialRing?"#f0d093":"#8a877e")+'">'+(S.specialRing?"麻痹特戒已戴":"未拥有")+'</span></div><div class="sub">固伤 +30，5% 概率麻痹怪物一回合；'+crystalTxt(300)+' 点亮。</div>';
 const ra=D("acts");
 const rb=D("mini y");rb.textContent=S.specialRing?"已拥有":"花 300 水晶点亮";rb.onclick=buySpecialRing;
 ra.appendChild(rb);ring.appendChild(ra);box.appendChild(ring);
@@ -3111,7 +3136,7 @@ const d=D("card");
 d.innerHTML='<div class="row"><span>'+m.n+'</span><span class="muted">'+lv+' / 30 · '+m.d+'</span></div>';
 const acts=D("acts");
 const b=D("mini "+(lv>=30?"off":"y"));
-b.textContent=lv>=30?"已通":"通脉 "+nf(c.gold)+" + "+c.crystal+"水晶";b.onclick=()=>upMeri(m.k);
+b.textContent=lv>=30?"已通":"通脉 "+nf(c.gold)+" + "+crystalTxt(c.crystal);b.onclick=()=>upMeri(m.k);
 acts.appendChild(b);d.appendChild(acts);box.appendChild(d);
 });
 sec("转生","35 级首转 · 每转门槛 +35 级");
@@ -3124,14 +3149,14 @@ c2.innerHTML='<div class="row"><span style="color:#f0d093">'+S.prestige+' 转</s
 '<div class="sub" style="color:'+(can?"#9be0a2":"#e9a39a")+'">'+(can?"条件已满足：转完下次要 Lv"+(req+PRESTIGE_STEP)+"。":"还差 "+(req-S.lv)+" 级。")+'</div>'+
 '<div class="sub">属性点 '+S.attr.pts+'（强 '+S.attr.atk+' / 铁 '+S.attr.def+' / 体 '+S.attr.hp+'）</div>';
 const pa2=D("acts");
-[["转生（-5 级）",doPrestige,"y"],["+强攻",()=>allocAttr("atk"),"b"],["+铁壁",()=>allocAttr("def"),"b"],["+体魄",()=>allocAttr("hp"),"b"],["重置20水晶",resetAttr,"r"]].forEach(([t,fn,cls])=>{
+[["转生（-5 级）",doPrestige,"y"],["+强攻",()=>allocAttr("atk"),"b"],["+铁壁",()=>allocAttr("def"),"b"],["+体魄",()=>allocAttr("hp"),"b"],["重置 "+crystalTxt(20),resetAttr,"r"]].forEach(([t,fn,cls])=>{
 const b=D("mini "+cls);b.textContent=t;b.onclick=fn;pa2.appendChild(b);
 });
 c2.appendChild(pa2);box.appendChild(c2);
 sec("传世 · 魔魂 · 生肖","长期养成");
 const lc=legacyCost();
 const c3=D("card");
-c3.innerHTML='<div class="row"><span>传世</span><span class="muted">'+S.legacyLv+' / 30 重（+'+(S.legacyLv*1.5).toFixed(1)+'%）</span></div><div class="sub">传世令 ×1 + '+nf(lc.gold)+' 金币 + '+lc.crystal+' 水晶</div>';
+c3.innerHTML='<div class="row"><span>传世</span><span class="muted">'+S.legacyLv+' / 30 重（+'+(S.legacyLv*1.5).toFixed(1)+'%）</span></div><div class="sub">传世令 ×1 + '+nf(lc.gold)+' 金币 + '+crystalTxt(lc.crystal)+'</div>';
 const a3=D("acts");
 const b3=D("mini "+(S.legacyLv>=30?"off":"y"));b3.textContent=S.legacyLv>=30?"已满":"升传世 令×"+(1+S.legacyLv);b3.onclick=upLegacy;
 a3.appendChild(b3);c3.appendChild(a3);box.appendChild(c3);
@@ -3147,8 +3172,9 @@ c5.innerHTML='<div class="row"><span>生肖</span><span class="muted">'+S.zodiac
 const a5=D("acts");
 const b5=D("mini "+(S.zodiac>=12?"off":"y"));b5.textContent=S.zodiac>=12?"已集齐":"点亮下一只";b5.onclick=unlockZodiac;
 a5.appendChild(b5);c5.appendChild(a5);box.appendChild(c5);
-sec("图鉴",Object.keys(S.dex).length+" / "+(MAPS.reduce((a,m)=>a+m.mobs.length+1,0))+" 种");
-MAPS.forEach(m=>{
+const dexMaps=MAPS.concat(SKY_MAPS||[],WORLD_MAPS||[]);
+sec("图鉴",Object.keys(S.dex).length+" / "+dexMaps.reduce((a,m)=>a+m.mobs.length+1,0)+" 种");
+dexMaps.forEach(m=>{
 const names=m.mobs.concat([m.boss]);
 const lit=names.filter(n=>S.dex[n]).length;
 const d=D("card");
@@ -3310,7 +3336,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.36";
+const VER="4.37";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3344,8 +3370,8 @@ function restartTimers(){
 try{clearInterval(tickTimer);clearInterval(saveTimer);}catch(e){}
 tickTimer=setInterval(tick,Math.max(150,CONFIG.tickMs));
 saveTimer=setInterval(()=>{
-save();
 S.point+=CONFIG.pointRate/60*CONFIG.saveSec;
+save();
 },Math.max(1,CONFIG.saveSec)*1000);
 }
 let saveIdx=0,idbCache=null;
@@ -3362,7 +3388,11 @@ rq.onsuccess=e=>{idbCache=e.target.result;cb(idbCache);};
 rq.onerror=()=>{};
 }catch(e){}
 }
+let idbLast=0;
 function idbPut(js){
+const now=Date.now();
+if(now-idbLast<25000&&idbLast)return;   // 最快 25 秒落一次盘，别每 5 秒写 200KB
+idbLast=now;
 idbOpen(db=>{try{const tx=db.transaction("save","readwrite");tx.objectStore("save").put(js,"cur");}catch(e){}});
 }
 function idbClear(){
@@ -3430,6 +3460,17 @@ it.affs=keep;
 }
 it.lk=[];it.affs.forEach((a,i)=>{if(a.lock)it.lk.push(i);});
 });
+const fixItem=it=>{
+if(!it||typeof it!=="object")return;
+it.lv=num(it.lv,1,1);it.q=Math.min(5,num(it.q,0,0));it.tier=num(it.tier,0,0);
+it.plus=Math.min(20,num(it.plus,0,0));it.star=Math.min(10,num(it.star,0,0));
+it.slots=num(it.slots,0,0,6);
+if(!Array.isArray(it.affs))it.affs=[];
+it.affs.forEach(a=>{if(a&&typeof a==="object")a.v=num(a.v,0,0);});
+if(typeof it.id!=="number")it.id=uid++;
+};
+if(Array.isArray(st.bag))st.bag.forEach(fixItem);
+if(st.eq&&typeof st.eq==="object")Object.keys(st.eq).forEach(k=>{const it=st.eq[k];if(it&&it.slot!==k)it.slot=k;fixItem(it);});
 st.lv=Math.floor(num(st.lv,1,1));st.exp=num(st.exp,0,0);
 st.gold=num(st.gold,0,0);st.crystal=num(st.crystal,0,0);st.spirit=num(st.spirit,0,0);
 st.point=num(st.point,0,0);st.fame=num(st.fame,0,0);st.kills=num(st.kills,0,0);
