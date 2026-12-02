@@ -1,18 +1,18 @@
-v4.43
-bytes 241545
-md5 997d68f29bb64a38fd3fc31b8d0c767e
+v4.44
+bytes 243083
+md5 41a2ca5be2a650f879fee18b2953b8d5
 
-12 fixes:
-1 bestEquip equipCount for newbie task
-2 death clears nemesis flag
-3 offline resume honors autoFight
-4 import honors autoFight
-5 idb boot honors autoFight
-6 world empty art slot drop text
-7 world art affix count text
-8 ach tooltip world reward
-9 diag tier compare double drop
-10 normalize quest step/c counters
-11 normalize ticket/affPtr/grudge/nemBonus
-12 affdex full-28 text + map chip click
-perf: save readback every 5th, bagCap numeric cache
+v4.44 修复
+1 导入存档不再无条件回满血蓝，只在 0 血/0 蓝时补满，堵住战斗中导出再导入的免费回血
+2 自动施法补上烈火剑法，不再只有护体/毒术
+3 灵器方案存空（全解锁）后可以正常套用，此前误报"还没存过"
+4 渡劫成功清空 BOSS/历练/技能冷却，不再把凡界冷却带进仙界
+5 进大世界清空 bossReady/trialReady/voidReady/shieldEnd 等冷却
+6 天关次数脏档负数/NaN 会被钳到 0-3
+7 normalizeState 数值化全部冷却字段，脏字符串不再能绕过 CD
+8 normalizeState 清洗 st.tg 结构与次数
+9 渡劫失败分支补 save()，掉级掉金币不会再丢
+10 创建界门补 save()，刷新不再丢界门战
+11 死亡等待期点"挑战 BOSS"/"历练副本"会被 fightGuard/deadBlocked 拦住，不能白拿奖励或回满血
+性能
+- 福利页"一键领取全部"改为批量领取，4 项由 4 次全量渲染+4 次存档降为 1 次渲染+1 次存档
