@@ -1,41 +1,33 @@
-v4.46
-bytes 248794
-md5 bbd5606c4825e60cb6cbae9973dcd2f2
-source 传奇文字.html 257528 bytes
+v4.47
+bytes 250588
+md5 105ed1fb161ec159794c69e2f7ff4b96
+source 传奇文字.html 259343 bytes
 
-v4.46 修复（按严重度）
-P0 存档
-1. save() 快照键 saveIdx/3 未取整，实际写出 s0.333/s0.666，load() 只读 s0-s2，三份快照轮换失效；改为 floor。
-2. normalizeState 用 Object.assign(b,o) 直接改写默认对象 b，脏字段污染后续所有兜底值（b.rec.q 被写成字符串后崩溃）；改为合并进新对象。
-3. dayKey 月/日不补零，iOS/Safari 解析 "2026-12-2T00:00:00" 得 Invalid Date，签到连签永不清零；补零并加 Invalid Date 兜底。
-4. 重置存档只删 s0-s2，旧版小数快照键 s0.333 等残留，重置后可能读回旧档；改为清理全部 KEY:s*。
-5. 脏档补清洗：title/skyWin/voidClears/tgWins/mjFull/sitCount/equipCount/avgKill、daily 六项、dailyClaim、sign.days、gift、rec.q、quest.claim、towerPV、nemArch、sealed、evAct、offReport、灵器 pr。
-6. 非法 worldEv.k 会让 WEV[k].n 抛异常整页白；normalize 校验 key 存在。
-7. save() 对核心数值做 NaN 兜底，避免 undefined 加法写出 NaN 被 load() 拒绝整档。
-8. 存档体检来源固定写“浏览器本地存储”；按实际命中 Native/主键/快照显示。
+v4.47 修复
+P0 存档/导入
+1. 脏档 offTs 可能在未来，压住所有正常快照；normalize 钳到当前时间。
+2. mapTier 值未数值化、mapSel 非法、auto/starterGiven 非布尔、towerRun 字段为字符串/NaN；统一清洗。
+3. towerPV 词缀数组只校验了数组，没校验每个 key；滤掉非法词缀，避免预览渲染崩。
+4. 导入重复 item.id 会让背包按 id 查找命中错件；normalize 后统一重新分配重复 id。
+5. 导入存档没有体积上限，超大文本/解压包可打满手机内存；限制原文和解压后各 2MB。
+6. 旧档 gold 被写成 NaN 时 load 直接拒绝整份档；改为归 0 后继续归一化。
 
-P1 战斗/养成
-9. 普通战死亡不清 nchain/chain，复活后 BOSS 连斩计数继续涨；非塔死亡统一断链。
-10. 死亡不清 shieldEnd，复活后魔法盾仍挂；死亡清除。
-11. 三件不同阶级装备合成固定取第一件（最低分）的阶级；改为取最高阶级。
-12. 自动回收/自动清包不计入「回收 20 件」日常；补 dailyAdd("rec")。
-13. 自动回收只移件不置 bagDirty，背包页可能不刷新；补标记。
-14. 进大世界未清 towerPV/towerRun/towerAll，旧塔预览会套到新进度；已清。
-15. 新档 S.mp 写死 80，Lv1 上限 68，开局显示 80/68；改为 maxMp()。
-16. 天道已破碎后角色目标仍显示 Lv1000/1000；改显示“已破碎/已完成”。
-17. 重置/导入未重置 mapOpen/towerAll/charView/bagView/logMode/goalSig/questSig，会残留旧面板/筛选；统一重置。
+P1 战斗/经济
+7. 塔内死亡走 towerDie 提前 return，未清 shieldEnd；补清。
+8. 虚空/天关超时分支清 cur 后不 save，立刻关页可回到超时前状态；补落盘。
+9. 魔法盾到期只写日志不 save；补落盘。
+10. 死亡扣 15% 金币未钳 0，极端负金币会越扣越负；改为 Math.max(0)。
+11. sweepTower 控制台可传 1.5 层，按小数结算；入口取整。
+12. 塔词缀预览在死亡等待期仍可扣灵晶；补 deadEnd 拦截。
+13. 合成会新建 +0 件，原 +20/+10 强化件会被吞；合成池排除 plus/star>0 的件。
+14. autoEquip 用 isLocked 拦所有 q>=4/成长件，传说装备不再自动穿；改为只拦 it.lock 手动锁。
 
 P2 UI/文本
-18. 背包选了部位后，六个分类计数仍按整包算；改为按当前部位过滤，all 也随部位。
-19. 大世界养成写“不产出金币材料”，与日常/签到/秘境实际给金币材料矛盾；改文案。
-20. 写“历练副本有极低概率觉醒”，实际秘境机缘 6/14/26/35%；改文案。
-21. 成就墙 footer 在大世界仍写“入账水晶”；按境界写灵晶。
-22. 成就墙“最接近的一条”实际取第一条未达成；改为“下一条”，不再误称最近。
-23. 设置页数字输入只绑 onchange，手机键盘不失焦不生效；补 oninput。
-24. 英文模式每次渲染对全部文本重复跑 30+ 条正则；加 1200 条上限的翻译缓存，降低英文 UI 重绘 CPU。
-25. dayKey 每次掉落/回收都 new Date；改为 5 秒缓存，tick 300 由 51–58ms 回到 50ms 档。
-26. 进大世界未清 nchain/nemesis，旧世界宿敌会追到第一只大世界 BOSS；已清。
+15. nf 只到亿，1e12 显示 10000.00亿；补兆/京，并支持负数显示。
+16. I18N_DICT 重复键“挂机自动回收…”，后值覆盖前值；删重复。
+17. 签到按钮已签到时仍用黄色可点样式；改 off。
+18. 商城购买按钮不按余额置灰；按单价×数量置灰（点击仍有 buy 内校验）。
 
 回归
-28 套旧断言全绿；新增 debugtest13 14 条（快照键/脏档清洗/签到日期/合成阶级）。
-conerr_min 零异常；压缩件 248817 bytes。
+29 套旧断言全绿；新增 debugtest14 10 条（nf/兆京/负数、q4 自动装备、强化件不合成、towerPV 过滤、offTs、重复 id）。
+conerr_min 零异常；压缩件 250588 bytes。

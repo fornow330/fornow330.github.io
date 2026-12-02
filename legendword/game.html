@@ -232,7 +232,7 @@ const I18N_DICT={
 "凡界/天空不显示灵晶收支，进入大世界后开启":"Spirit Crystal income is shown after entering the Open World.",
 "存档体积":"Save size","备份副本":"Backup copies","当前写入源":"Write source","最近一次写入":"Last write",
 "浏览器本地存储":"Browser storage","本次尚未写入":"Not saved yet","秒前":"s ago","体积偏大，已只保留主档；可用下方导出备份并适度清理背包。":"Save is large; only the main copy is kept. Export a backup and trim your bag.",
-"语言 / Language":"Language","默认跟随浏览器":"Follows browser","挂机自动回收勾选品质的装备（比身上的差就直接变金币）。":"Automatically recycles checked rarities (weaker gear turns into gold).","挂机时自动回收勾选品质的装备（比身上的差就直接变金币）。":"Automatically recycles checked rarities (weaker gear turns into gold).",
+"语言 / Language":"Language","默认跟随浏览器":"Follows browser","挂机时自动回收勾选品质的装备（比身上的差就直接变金币）。":"Automatically recycles checked rarities (weaker gear turns into gold).",
 "传说及以上、专属灵器永久保护，不会被自动回收或清包；此处开关只管稀有词条。":"Legendary+ gear and exclusive relics are always protected; this toggle only affects rare-affix gear.",
 "基于当前地图与天罚档位实时计算；经验速率取最近 30 秒实测，刚进游戏先挂一分钟再看。":"Calculated live from map and penalty tier; EXP rate uses the last 30 seconds.",
 "开关":"On","开":"On","关":"Off","挑战天关":"Challenge Gate","挑战心魔":"Challenge Demon","进入秘境":"Enter Dungeon",
@@ -333,7 +333,9 @@ try{location.reload();}catch(e){}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const r1=v=>Math.round(v*10)/10;
-function nf(n){if(n===null||n===undefined||!isFinite(n))return "0";n=Math.floor(n);if(n<0)n=0;if(n>=1e8)return (n/1e8).toFixed(2)+"亿";if(n>=1e4)return (n/1e4).toFixed(1)+"万";return String(n);}
+function nf(n){if(n===null||n===undefined||!isFinite(n))return "0";n=Math.floor(n);const neg=n<0?"-":"";n=Math.abs(n);
+if(n>=1e16)return neg+(n/1e16).toFixed(2)+"京";if(n>=1e12)return neg+(n/1e12).toFixed(2)+"兆";
+if(n>=1e8)return neg+(n/1e8).toFixed(2)+"亿";if(n>=1e4)return neg+(n/1e4).toFixed(1)+"万";return neg+String(n);}
 let logMode=0,logBuf=[];
 function logPass(cls){
 if(logMode===2)return cls==="drop"||cls==="gold"||cls==="boss";
@@ -978,7 +980,7 @@ log("第九道雷劫贯穿天灵——肉身不坏，神魂出窍，你飞升了
 notice("★ 飞升成功：等级上限提升至 200，仙界已开启。","gold");
 renderChips();spawn();render();save();
 }else{
-const lose=Math.floor(S.gold*0.15);S.gold-=lose;
+const lose=Math.floor(Math.max(0,S.gold)*0.15);S.gold=Math.max(0,S.gold-lose);
 const dLv=1+Math.floor(Math.random()*3),oldLv=S.lv;
 S.lv=Math.max(1,S.lv-dLv);S.exp=0;
 log("第九道雷劫落下时你气机一散——被劈成飞灰（成功率仅 "+r.pct+"%），修为跌回 Lv"+S.lv+"。","warn");
@@ -1831,7 +1833,7 @@ if(cur&&cur.tower){towerDie();return;}
 if(cur&&cur.nemesis){S.nchain=0;S.nemesis=false;S.chain=null;log("复仇链断了：你倒在宿敌刀下，怨气散去。","warn");}   // 只清 nchain 的话下一只 BOSS 还是宿敌，永远甩不掉
 else if(cur&&!cur.tower){S.nchain=0;S.chain=null;}   // 普通战死亡也应断连斩链，否则复活后 BOSS 计数继续涨
 const wasHeaven=!!(cur&&cur.heaven);
-const lose=Math.floor(S.gold*0.15);S.gold-=lose;
+const lose=Math.floor(Math.max(0,S.gold)*0.15);S.gold=Math.max(0,S.gold-lose);
 if(wasHeaven){
 log("天道一击，你连残影都没留下。肉身需 30 秒才能重组。","warn");
 S.hp=0;S.mp=0;S.mode="normal";cur=null;S.deadEnd=Date.now()+30000;
@@ -1858,12 +1860,12 @@ tickWorldEvent();
 if(cur&&cur.voudn&&S.voidEnd&&Date.now()>=S.voidEnd){
 log("【虚空裂隙】裂隙合拢，守卫退回虚空——这次失败了。","warn");
 notice("虚空裂隙超时，60 秒内没打穿。","warn");
-S.voidEnd=0;S.mode="normal";cur=null;spawn();render();
+S.voidEnd=0;S.mode="normal";cur=null;save();spawn();render();
 }
 if(cur&&cur.tian&&S.tgEnd&&Date.now()>=S.tgEnd){
 log("【天关】时限已到，今日之敌遁入虚空——这次机会作废。","warn");
 notice("天关失败：30 秒未清杀。","warn");
-cur=null;S.mode="normal";S.tgEnd=0;render();spawn();
+cur=null;S.mode="normal";S.tgEnd=0;save();render();spawn();
 }
 if(S.deadEnd){
 if(Date.now()<S.deadEnd){flushBagDirty();renderFast();return;}
@@ -1876,7 +1878,7 @@ autoMergeTick++;
 if(CONFIG.autoMerge&&autoMergeTick%25===0)mergeItems(true);
 autoAdvance();
 if(!cur||cur.hp<=0){if(cur&&cur.hp<=0)winMonster();else if(!S.mjChain)spawn();}
-if(S.shieldEnd&&Date.now()>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;}
+if(S.shieldEnd&&Date.now()>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;save();}
 const st=stats();
 if(CONFIG.autoPotion){
 if(S.hp<st.hp*0.5&&S.mat.hp>0){S.mat.hp--;
@@ -1936,7 +1938,7 @@ enforceBag();
 bagDirty=1;   // 交给下一帧统一重绘，别再每掉一件重建整页
 }
 function autoEquip(it){
-if(!CONFIG.autoEquip)return;
+if(!CONFIG.autoEquip||it.lock)return;   // 只拦手动锁定的件；isLocked 还把 q>=4/成长件当锁定，会连传说装备都不自动穿
 const old=S.eq[it.slot];
 if(old&&isLocked(old))return;   // 锁定=不想被换，别把它挤进背包占格
 if(!old||score(it)>score(old)){
@@ -2025,6 +2027,7 @@ function mergeItems(silent){
 const groups={};
 for(const it of S.bag){
 if(isLocked(it)||(S.rec.keepRare&&hasRare(it)))continue;
+if(it.plus>0||it.star>0)continue;   // 合成会新建 +0 白件，先排除已强化/升星的件，避免把 +20 合没
 const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);
 }
 let key=null;
@@ -2281,6 +2284,7 @@ function towerMaxOpen(){return (S.tower.best>=TOWER_MAX)?(TOWER_MAX+towerEndN()+
 function towerRerollCost(f){return Math.round((300+f*40)*CONFIG.spiritRate);}
 function towerSweepSp(f){return Math.round((260+f*110)*CONFIG.spiritRate*(worldEvNow()==="horde"?1.5:1));}
 function sweepTower(f){
+f=Math.floor(Number(f)||0);   // 控制台传 1.5 会按小数层结算，先取整
 if(!fightGuard())return;   // 战斗中扫荡会白拿灵晶，还容易和当前战叠加
 const best=S.tower.best||0;
 if(!(f>=1))return;
@@ -2297,7 +2301,8 @@ save();renderTowerList();
 }
 function towerPreview(f){return ((S.towerPV||{})[String(f)])||null;}
 function towerRollPreview(f){
-f=Number(f)||0;
+if(S.deadEnd){notice("复活等待中不能换塔词缀。","warn");return;}
+f=Math.floor(Number(f)||0);
 const openF=(S.tower&&S.tower.best>=TOWER_MAX)?(TOWER_MAX+towerEndN()+1):Math.min(TOWER_MAX,((S.tower&&S.tower.best)||0)+1);
 if(f<1||f>openF){notice("这一层现在还不能预览（有效范围 1~"+openF+"）。","warn");return;}
 const cost=towerRerollCost(f);
@@ -2474,7 +2479,7 @@ log("★ 试炼塔第 "+f+" 层攻克，灵晶 +"+nf(sp)+(first?"、保底券 ×
 notice(first?"第 "+f+" 层攻克（"+f+"/50）"+(f<TOWER_MAX?"，第 "+(f+1)+" 层已解锁":"，塔顶登临，浮屠塔开门"):"第 "+f+" 层再次清剿，灵晶 +"+nf(sp),"gold");
 }
 function towerDie(){
-S.towerRun=null;
+S.towerRun=null;S.shieldEnd=0;
 log("试炼塔第 "+(cur.tower||1)+" 层失守，退守塔下，无损。","warn");
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;
 notice("这层没过，调整灵器词条再来。","warn");
@@ -3404,7 +3409,7 @@ const sb=$("#signBox");sb.innerHTML="";
 const c=D("card");
 c.innerHTML='<div class="row"><span>连续签到 '+(S.sign.days||0)+' 天</span><span class="muted">每日 '+crystalTxt(20)+' + 强化石 ×5</span></div><div class="sub">连续 7 天额外 +'+crystalTxt(50)+'。</div>';
 const a=D("acts");
-const b=D("mini y");b.textContent=S.sign.d===dayKey()?"今日已签到":"签到";b.onclick=claimSign;
+const b=D("mini "+(S.sign.d===dayKey()?"off":"y"));b.textContent=S.sign.d===dayKey()?"今日已签到":"签到";b.onclick=claimSign;
 a.appendChild(b);c.appendChild(a);sb.appendChild(c);
 dailyAdd("kills",0);
 $("#dailyDate").textContent=S.daily.d;
@@ -3455,7 +3460,8 @@ const mk=(key,n,cost,curName)=>{
 const d=D("card");
 d.innerHTML='<div class="row"><span>'+n+'</span><span>'+cost+' '+curName+'</span></div>';
 const acts=D("acts");
-[1,5,25,125].forEach(q=>{const b=D("mini b");b.textContent="买"+q;b.onclick=()=>buy(key,q);acts.appendChild(b);});
+const avail=curName==="金币"?S.gold:(S.realm===2?(S.spirit||0):(S.crystal||0));
+[1,5,25,125].forEach(q=>{const b=D("mini "+(avail>=cost*q?"b":"off"));b.textContent="买"+q;b.onclick=()=>buy(key,q);acts.appendChild(b);});
 d.appendChild(acts);return d;
 };
 const h1=D("sec-t");h1.textContent="金币商店";sl.appendChild(h1);
@@ -3509,7 +3515,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.46";
+const VER="4.47";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3675,6 +3681,7 @@ if(typeof it.id!=="number")it.id=uid++;
 };
 if(Array.isArray(st.bag))st.bag.forEach(fixItem);
 if(st.eq&&typeof st.eq==="object")Object.keys(st.eq).forEach(k=>{const it=st.eq[k];if(it&&it.slot!==k)it.slot=k;fixItem(it);});
+{const ids=new Set();const uniq=it=>{if(!it)return;if(ids.has(it.id))it.id=uid++;ids.add(it.id);};st.bag.forEach(uniq);Object.keys(st.eq||{}).forEach(k=>uniq(st.eq[k]));}
 st.lv=Math.floor(num(st.lv,1,1));st.exp=num(st.exp,0,0);
 st.gold=num(st.gold,0,0);st.crystal=num(st.crystal,0,0);st.spirit=num(st.spirit,0,0);
 st.point=num(st.point,0,0);st.fame=num(st.fame,0,0);st.kills=num(st.kills,0,0);
@@ -3702,7 +3709,13 @@ st.ticket=Math.floor(num(st.ticket,0,0,1e6));st.affPtr=Math.floor(num(st.affPtr,
 st.grudge=Math.floor(num(st.grudge,0,0,1e6));st.nemBonus=Math.min(5,num(st.nemBonus,0,0,5));st.chain=st.chain||null;st.nemesis=!!st.nemesis;
 st.prestige=Math.floor(num(st.prestige,0,0,4));   // 凡界最多 4 转，脏档 999 转会直接 ×100 属性
 st.nchain=Math.floor(num(st.nchain,0,0,12));
-st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};if(st.tower)delete st.tower.pv;st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
+st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0); st.mapTier=(st.mapTier&&typeof st.mapTier==="object")?st.mapTier:{};
+Object.keys(st.mapTier).forEach(k=>st.mapTier[k]=Math.floor(num(st.mapTier[k],0,0,999)));
+st.mapSel=(typeof st.mapSel==="string"||typeof st.mapSel==="number")?st.mapSel:undefined;
+st.auto=!!st.auto;st.starterGiven=!!st.starterGiven;
+st.offTs=Math.min(Date.now(),Math.max(0,num(st.offTs,Date.now(),0)));   // 未来时间会压住所有正常快照
+st.towerRun=(st.towerRun&&typeof st.towerRun==="object")?st.towerRun:null;
+if(st.towerRun){st.towerRun.f=Math.floor(num(st.towerRun.f,1,1,999));st.towerRun.t=num(st.towerRun.t,0,0);st.towerRun.hits=Math.floor(num(st.towerRun.hits,0,0));st.towerRun.pot=Math.floor(num(st.towerRun.pot,0,0));}st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
 st.nemArch.kills=Math.floor(num(st.nemArch.kills,0,0,1e9));st.nemArch.best=Math.floor(num(st.nemArch.best,0,0,12));
 if(!st.nemArch.byName||typeof st.nemArch.byName!=="object")st.nemArch.byName={};Object.keys(st.nemArch.byName).forEach(k=>st.nemArch.byName[k]=Math.floor(num(st.nemArch.byName[k],0,0,1e9)));
@@ -3714,7 +3727,7 @@ st.worldEv=(st.worldEv&&typeof st.worldEv==="object")?st.worldEv:null;
 if(st.worldEv){st.worldEv.end=Math.max(0,num(st.worldEv.end,0,0,1e15));if(typeof st.worldEv.k!=="string"||!WEV[st.worldEv.k])st.worldEv=null;}   // 脏事件 key 会让 WEV[k].n 直接抛异常，福利/战斗页整页白
 st.worldEvNext=Math.max(0,num(st.worldEvNext,0,0,1e15));   // 脏字符串会让事件判定永远为 false
 st.towerPV=(st.towerPV&&typeof st.towerPV==="object")?st.towerPV:{};
-Object.keys(st.towerPV).forEach(k=>{if(!Array.isArray(st.towerPV[k]))delete st.towerPV[k];});
+Object.keys(st.towerPV).forEach(k=>{if(!Array.isArray(st.towerPV[k]))delete st.towerPV[k];else st.towerPV[k]=st.towerPV[k].filter(x=>typeof x==="string"&&MAFF[x]);});
 st.soul=st.soul||0;
 st.soulLv=Math.floor(num(st.soulLv,0,0,30));
 st.legacyLv=Math.floor(num(st.legacyLv,0,0,30));
@@ -3741,8 +3754,9 @@ try{
 if(!raw)return null;const o=JSON.parse(raw);
 if(!o||typeof o!=="object")return null;
 if(typeof o.lv!=="number"||o.lv<1||o.lv>2000)return null;
-if(typeof o.gold!=="number"||!isFinite(o.gold)||o.gold<0)return null;
-if(o.spirit!==undefined&&(!isFinite(o.spirit)||o.spirit<0))return null;
+if(typeof o.gold!=="number")return null;
+if(!isFinite(o.gold)||o.gold<0)o.gold=0;   // 旧档被 NaN 污染时不再整份拒绝，归一化时还有数值兜底
+if(o.spirit!==undefined&&(!isFinite(o.spirit)||o.spirit<0))o.spirit=0;
 if(o.dp&&typeof o.dp!=="object")return null;
 return o;
 }catch(e){return null;}};
@@ -3930,10 +3944,12 @@ return "G1"+u8ToB64(gz);
 return json;
 }
 async function unpackSave(txt){
+if(txt.length>2_000_000)throw new Error("too-large");   // 直接卡住超大文本，避免 JSON.parse/解压把手机内存打满
 if(txt.slice(0,2)==="G1"){
 if(typeof DecompressionStream!=="function")throw new Error("need-gz");
 const gz=b64ToU8(txt.slice(2).replace(/[^A-Za-z0-9+/=]/g,""));
 const raw=new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+if(raw.length>2_000_000)throw new Error("too-large");
 return JSON.parse(new TextDecoder().decode(raw));
 }
 return JSON.parse(txt);
