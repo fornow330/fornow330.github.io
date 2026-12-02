@@ -406,7 +406,7 @@ function maxMp(){return Math.round(60+S.lv*8+S.prestige*10);}
 function levUp(){
 let n=0;
 while(S.exp>=need(S.lv)&&S.lv<levelCap()){S.exp-=need(S.lv);S.lv++;n++;}
-if(n){S.hp=stats().hp;S.mp=maxMp();}
+if(n){S.hp=stats().hp;S.mp=maxMp();if(S.realm===2)syncGrowArt();}   // 离线/泡点/历练升级也要让专属灵器跟着成长
 return n;
 }
 function gainExp(x){
@@ -1461,6 +1461,7 @@ renderMon();
 function canSky(){return S.realm===2&&S.lv>=1000;}
 function spawnHeaven(){
 if(S.realm!==2){notice("天道只回应大世界修士。","warn");return;}
+if(S.skyWin){notice("虚空已碎，天道不再现身。","warn");return;}   // 通关后还能反复点，每次白拿 2 万灵晶
 if(S.lv<levelCap()){notice("需先把大世界修到 Lv1000，再谈破碎虚空。","warn");return;}
 if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，还需 "+Math.max(1,Math.ceil((S.deadEnd-Date.now())/1000))+" 秒才能再战天道。","warn");return;}
 if(cur&&cur.heaven&&cur.hp>0){notice("天道仍在头顶，先打完再说。","warn");return;}
@@ -1503,7 +1504,7 @@ if(c.affs.indexOf("shield")>=0)c.shield=Math.round(c.maxhp*0.25);
 return c;
 }
 // 是否有正在进行的战斗（塔/秘境/虚空/天关/心魔/天道/界门/BOSS），防止新玩法直接覆盖掉当前这只
-function busyFight(){return !!(cur&&cur.hp>0&&(cur.boss||cur.tower||cur.mijing||cur.voudn||cur.tian||cur.mirror||cur.heaven||cur.gate));}
+function busyFight(){return !!(cur&&cur.hp>0&&(cur.boss||cur.tower||cur.mijing||cur.voudn||cur.tian||cur.mirror||cur.heaven||cur.gate))||!!S.mjChain;}   // 秘境层间有 0.9 秒空档，只看 cur 会被别的战斗/换图插队
 function fightGuard(){
 if(busyFight()){notice("眼前这一战还没打完，先了结它。","warn");return false;}
 if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，还需 "+Math.max(1,Math.ceil((S.deadEnd-Date.now())/1000))+" 秒。","warn");return false;}
@@ -1657,7 +1658,7 @@ const rw=Math.round(20000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+rw;
 log("天道在你刀下崩成光尘，虚空终于裂开一线——破碎虚空，达成。灵晶 +"+nf(rw)+"。","gold");
 notice("★ 破碎虚空成功！欢迎来到现实世界：Q群728403008","gold");
-save();render();spawn();return;
+checkAch();save();render();spawn();return;
 }
 if(cur&&cur.gate){
 log("金色锁链寸寸崩断，界门洞开——大世界在你眼前展开。","boss");
@@ -1711,6 +1712,7 @@ gainCrystal(4*layer);S.mat.enh+=2*layer;
 questAdd("trial",1);   // 大世界每清一层也算一次历练
 log("【秘境】"+cfg.n+" 清空：灵晶 +"+nf(sp)+"、"+crystalTxt(4*layer)+"、强化石 ×"+(2*layer)+"。","gold");
 notice("秘境"+cfg.n+" 通过：灵晶 +"+nf(sp),"gold");
+save();   // 层间有 0.9 秒延时，先落盘：关页面/崩溃不该吞掉这一层的奖励
 if(Math.random()<cfg.art)grantGrowArt();
 const nxt=MIJING[layer];
 if(nxt&&S.lv>=nxt.lv){
@@ -2285,8 +2287,7 @@ if(f%10===0)S.mat.star=(S.mat.star||0)+1;
 log("扫荡第 "+f+" 层：灵晶 +"+nf(sp)+"、强化石 ×1"+(f%10===0?"、升星石 ×1":"")+"。","gold");
 save();renderTowerList();
 }
-let towerPV={};
-function towerPreview(f){return towerPV[String(f)]||null;}
+function towerPreview(f){return ((S.towerPV||{})[String(f)])||null;}
 function towerRollPreview(f){
 f=Number(f)||0;
 const openF=(S.tower&&S.tower.best>=TOWER_MAX)?(TOWER_MAX+towerEndN()+1):Math.min(TOWER_MAX,((S.tower&&S.tower.best)||0)+1);
@@ -2295,7 +2296,7 @@ const cost=towerRerollCost(f);
 if((S.spirit||0)<cost){notice("灵晶不够（需 "+nf(cost)+"）。","warn");return;}
 S.spirit-=cost;
 const affs=f>TOWER_MAX?rollMonAffs(5):rollMonAffs(towerAffs(f));
-towerPV[String(f)]=affs;
+S.towerPV=S.towerPV||{};S.towerPV[String(f)]=affs;
 notice("第 "+f+" 层词缀换成【"+affs.map(k=>MAFF[k]).join("·")+"】，进去就打这一套。","good");
 renderTowerList();save();
 }
@@ -2408,7 +2409,7 @@ const needA=f>TOWER_MAX?5:towerAffs(f);
 const pv=towerPreview(f);
 let affs=(pv&&pv.length===needA)?pv.slice():null;
 if(!affs)affs=f>TOWER_MAX?rollMonAffs(5):rollMonAffs(towerAffs(f));
-delete towerPV[String(f)];
+if(S.towerPV)delete S.towerPV[String(f)];
 setMonAffs(cur,affs);
 S.mode="tower";S.hp=stats().hp;S.mp=maxMp();
 S.towerRun={f,t:Date.now(),hits:0,pot:0};
@@ -2490,11 +2491,9 @@ notice("用 "+p+" 泡点换 "+nf(gain)+" 金币。","gold");render();save();
 }
 function doTrial(layer){
 layer=Number(layer)||1;
-if(deadBlocked())return;   // 死亡等待期还能点历练白拿经验材料（大世界还会回满血）
-if(S.realm===2){
-if(S.mjChain&&cur&&cur.mijing){notice("已经在秘境中，先把这一层打完。","warn");return;}
-spawnMijing(1,false);return;
-}
+if(deadBlocked())return;
+if(S.realm===2&&S.mjChain){notice("已经在秘境中，先把这一层打完。","warn");return;}   // 死亡等待期还能点历练白拿经验材料（大世界还会回满血）
+if(S.realm===2){spawnMijing(1,false);return;}
 if(Date.now()<(S.trialReady||0)){notice("历练冷却中，还要 "+Math.ceil((S.trialReady-Date.now())/1000)+" 秒。","warn");return;}
 S.trialReady=Date.now()+120000;
 const gain=Math.round(need(S.lv)*0.25*(isDouble()?2:1));
@@ -3500,7 +3499,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.44";
+const VER="4.45";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3520,7 +3519,6 @@ else{const v=parseFloat(o[d.k]);if(!isNaN(v))CONFIG[d.k]=Math.max(d.min,Math.min
 function applyRuntime(key){
 trimLog();restartTimers();
 if(key===undefined||key==="autoFight"){
-if(S.lv<=5&&Object.keys(S.eq||{}).length===0)starterKit();
 S.auto=!!CONFIG.autoFight;   // 「自动挂机」开关要真生效，原来这里无条件置 true，关掉也照打
 const sw=$("#saveWhere");
 if(sw){
@@ -3616,8 +3614,8 @@ st.dp=Object.assign({atk:0,def:0,hpm:0,crit:0,pts:0},st.dp||{});
 // 脏档数值清洗：NaN 会让「材料不足」判断直接通过，白嫖强化/经脉；NaN 属性还会污染全属性
 Object.keys(b.mat).forEach(k=>st.mat[k]=Math.floor(num(st.mat[k],0,0)));
 Object.keys(b.meri).forEach(k=>st.meri[k]=Math.floor(num(st.meri[k],0,0,30)));
-Object.keys(b.relic).forEach(k=>st.relic[k]=Math.floor(num(st.relic[k],0,0,30)));
-Object.keys(b.supreme).forEach(k=>st.supreme[k]=Math.floor(num(st.supreme[k],0,0,30)));
+Object.keys(b.relic).forEach(k=>st.relic[k]=Math.floor(num(st.relic[k],0,0,15)));
+Object.keys(b.supreme).forEach(k=>st.supreme[k]=Math.floor(num(st.supreme[k],0,0,15)));
 ["strike","fire","shield","poison"].forEach(k=>{const mx=(SKILLS[k]||{}).max||20;st.skills[k]=Math.floor(num(st.skills[k],1,1,mx));});
 ["atk","def","hp"].forEach(k=>st.attr[k]=Math.floor(num(st.attr[k],0,0,1e6)));
 st.attr.pts=Math.floor(num(st.attr.pts,0,0,1e6));
@@ -3626,7 +3624,8 @@ st.dp.pts=Math.floor(num(st.dp.pts,0,0,1e6));
 st.art=Object.assign(artBlank(),st.art||{});
 Object.keys(st.art).forEach(k=>{
 const it=st.art[k];if(!it||typeof it!=="object")return;
-it.lv=Math.floor(num(it.lv,200,200,1000));it.q=Math.min(3,num(it.q,0,0,3));it.sub=Math.min(2,num(it.sub,0,0,2));
+it.lv=Math.floor(num(it.lv,200,200,1000));
+it.q=Math.floor(Math.min(3,num(it.q,0,0,3)));it.sub=Math.floor(Math.min(2,num(it.sub,0,0,2)));   // 小数 q 会让 ART_Q[q] 取到 undefined
 if(!Array.isArray(it.affs))it.affs=artRollAffs(it.q||0,it.sub||0,it.lv,!!it.grow,k);
 it.affs=it.affs.filter(a=>a&&typeof a==="object"&&ART_AFF.some(x=>x.k===a.k));
 it.affs.forEach(a=>{a.v=Math.abs(num(a.v,0,0));a.n=a.n||((ART_AFF.find(x=>x.k===a.k)||{}).n||a.k);});
@@ -3644,9 +3643,9 @@ it.lk=[];it.affs.forEach((a,i)=>{if(a.lock)it.lk.push(i);});
 });
 const fixItem=it=>{
 if(!it||typeof it!=="object")return;
-it.lv=num(it.lv,1,1,1000);it.q=Math.min(5,num(it.q,0,0,5));it.tier=num(it.tier,0,0,3);
-it.plus=Math.min(20,num(it.plus,0,0,20));it.star=Math.min(10,num(it.star,0,0,10));
-it.slots=num(it.slots,0,0,6);
+it.lv=Math.floor(num(it.lv,1,1,1000));it.q=Math.floor(Math.min(5,num(it.q,0,0,5)));it.tier=Math.floor(num(it.tier,0,0,3));
+it.plus=Math.floor(Math.min(20,num(it.plus,0,0,20)));it.star=Math.floor(Math.min(10,num(it.star,0,0,10)));
+it.slots=Math.floor(num(it.slots,0,0,6));it.ele=Math.floor(num(it.ele,0,0,1e6));
 if(!Array.isArray(it.affs))it.affs=[];
 // 脏档词条可能缺 k/v：先把无名词条剔掉，否则 affText/评分会读出 undefined / NaN
 it.affs=it.affs.filter(a=>a&&typeof a==="object"&&typeof a.k==="string"&&a.k);
@@ -3668,6 +3667,8 @@ st.spirit=st.spirit||0;st.point=st.point||0;
 st.ticket=st.ticket||0;st.rerollCnt=st.rerollCnt||0;
 st.tower=Object.assign({lv:1,best:0,end:0},st.tower||{});
 st.tower.lv=Math.floor(num(st.tower.lv,1,1,50));st.tower.best=Math.floor(num(st.tower.best,0,0,50));
+st.tower.stars=(st.tower.stars&&typeof st.tower.stars==="object")?st.tower.stars:{};
+Object.keys(st.tower.stars).forEach(k=>{st.tower.stars[k]=Math.floor(num(st.tower.stars[k],0,0,3));});   // 星级 >3 会让 repeat(3-n) 抛负数异常，整页塔列表崩掉
 st.tower.end=Math.floor(num(st.tower.end,0,0,1e6));   // 浮屠塔是无限的，原来钳 50 会把 100 层之后的进度存档截断
 st.quest=st.quest||null;st.affDex=st.affDex||{};
 if(st.quest&&typeof st.quest==="object"){
@@ -3676,7 +3677,7 @@ st.quest.c=Object.assign({aff:0,boss:0,trial:0},st.quest.c||{});
 Object.keys(st.quest.c).forEach(k=>st.quest.c[k]=Math.floor(num(st.quest.c[k],0,0)));
 st.quest.claim=st.quest.claim||{};
 }
-["bossReady","trialReady","shieldReady","fireReady","poisonReady","voidReady","voidEnd","tgEnd","sitReady","deadEnd","boostEnd"].forEach(k=>st[k]=Math.max(0,num(st[k],0,0,1e15)));   // 冷却字段是字符串时比较恒为 false，可直接绕过所有 CD
+["bossReady","trialReady","shieldReady","fireReady","poisonReady","voidReady","voidEnd","tgEnd","sitReady","deadEnd","boostEnd","sweepReady"].forEach(k=>st[k]=Math.max(0,num(st[k],0,0,1e15)));   // 冷却字段是字符串时比较恒为 false，可直接绕过所有 CD
 st.tg=(st.tg&&typeof st.tg==="object")?st.tg:null;
 if(st.tg){st.tg.d=typeof st.tg.d==="string"?st.tg.d:"";st.tg.used=Math.floor(num(st.tg.used,0,0,3));}
 st.ticket=Math.floor(num(st.ticket,0,0,1e6));st.affPtr=Math.floor(num(st.affPtr,0,0,1e6));
@@ -3686,7 +3687,10 @@ st.nchain=Math.floor(num(st.nchain,0,0,12));
 st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};if(st.tower)delete st.tower.pv;st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
 try{const ak=affDexKeys();Object.keys(st.affDex||{}).forEach(k=>{if(ak.indexOf(k)<0)delete st.affDex[k];});}catch(e){}
-st.worldEv=st.worldEv||null;st.worldEvNext=st.worldEvNext||0;
+st.worldEv=(st.worldEv&&typeof st.worldEv==="object")?st.worldEv:null;
+if(st.worldEv){st.worldEv.end=Math.max(0,num(st.worldEv.end,0,0,1e15));if(typeof st.worldEv.k!=="string")st.worldEv=null;}
+st.worldEvNext=Math.max(0,num(st.worldEvNext,0,0,1e15));   // 脏字符串会让事件判定永远为 false
+st.towerPV=(st.towerPV&&typeof st.towerPV==="object")?st.towerPV:{};
 st.soul=st.soul||0;
 st.soulLv=Math.floor(num(st.soulLv,0,0,30));
 st.legacyLv=Math.floor(num(st.legacyLv,0,0,30));
@@ -3859,7 +3863,7 @@ if(S.achNew){
 const tip=D("sub");tip.style.color="#e0b34a";
 tip.textContent="新达成 "+S.achNew+" 条成就，"+(S.realm===2?"灵晶":"水晶")+"已自动入账。";
 box.appendChild(tip);
-S.achNew=0;save();
+S.achNew=0;   // 不再打开福利页就强制写一次 200KB 存档，交给自动存档
 }
 const grid=D("quick");
 ACHS.forEach(a=>{
@@ -3931,6 +3935,8 @@ notice(e&&e.message==="need-gz"?"这段存档需要在线版/新版APK才能解�
 }
 }
 function starterKit(){
+if(S.starterGiven)return;   // 低等级把装备全卸了再切设置，原来能反复领整套白装换金币
+S.starterGiven=1;
 SLOTS.forEach(sl=>{S.eq[sl.k]=mkItem(sl.k,1,0,0);});
 }
 function resetAll(){
@@ -3939,7 +3945,7 @@ try{localStorage.removeItem(KEY);for(let i=0;i<3;i++)localStorage.removeItem(KEY
 try{if(window.NativeStore&&NativeStore.clear)NativeStore.clear();}catch(e){}
 try{idbClear();}catch(e){}
 S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
-bagDirty=1;towerPV={};
+bagDirty=1;
 starterKit();
 S.auto=CONFIG.autoFight!==false;S.hp=stats().hp;S.mp=maxMp();   // 新档不能 0 血开场，否则第一 tick 直接被判死
 applyUiMode(S.uiMode);$("#log").innerHTML="";spawn();renderChips();render();
@@ -4051,7 +4057,6 @@ $("#btnBoss").onclick=()=>{
 const now=Date.now();
 if(now<(S.bossReady||0)){notice("BOSS 气息未散，还要 "+Math.ceil((S.bossReady-now)/1000)+" 秒。","warn");return;}
 if(!fightGuard())return;   // 死亡重组期/战斗中点挑战会覆盖当前战，还能靠生成时回满血绕过死亡惩罚
-if(!fightGuard())return;
 spawnBoss();S.bossReady=now+90000;S.hp=stats().hp;S.mp=maxMp();render();
 };
 $("#btnTrial").onclick=doTrial;
