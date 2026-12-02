@@ -1,7 +1,7 @@
 v4.47
-bytes 250588
-md5 105ed1fb161ec159794c69e2f7ff4b96
-source 传奇文字.html 259343 bytes
+bytes 250638
+md5 c17d152b48a4a6f19e0fb485d4f126e0
+source 传奇文字.html 259421 bytes
 
 v4.47 修复
 P0 存档/导入
@@ -27,7 +27,8 @@ P2 UI/文本
 16. I18N_DICT 重复键“挂机自动回收…”，后值覆盖前值；删重复。
 17. 签到按钮已签到时仍用黄色可点样式；改 off。
 18. 商城购买按钮不按余额置灰；按单价×数量置灰（点击仍有 buy 内校验）。
+19. `S.gold+=cur.gold` 在 BOSS 配置缺 gold 时写出 NaN；改为 `(cur.gold||0)`。
 
 回归
 29 套旧断言全绿；新增 debugtest14 10 条（nf/兆京/负数、q4 自动装备、强化件不合成、towerPV 过滤、offTs、重复 id）。
-conerr_min 零异常；压缩件 250588 bytes。
+conerr_min 零异常；压缩件 250638 bytes。

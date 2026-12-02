@@ -1738,7 +1738,7 @@ const boss=cur.boss,name=cur.name;
 const decay=expDecay(cur.lv);
 const gain=Math.round(cur.exp*decay*(worldEvNow()==="tide"?1.5:1));
 runStat.exp+=gain;
-S.gold+=cur.gold;S.exp+=gain;S.kills++;
+S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再写出 NaN
 S.lastKill=Date.now();
 if(S.prevKill){const dt=Date.now()-S.prevKill;if(dt>0&&dt<120000)S.avgKill=Math.round(((S.avgKill||0)*0.8)+dt*0.2);}
 S.prevKill=Date.now();
