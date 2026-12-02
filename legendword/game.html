@@ -150,7 +150,7 @@ skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0
 };
 }
 let S=blank();
-let cur=null,uid=1,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
+let cur=null,uid=1,tickN=0,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
 function rehydrateUid(){
 let m=0;
 const scan=o=>{if(o&&typeof o.id==="number"&&o.id>m)m=o.id;};
@@ -1417,7 +1417,7 @@ if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，还需 "+Math.max(1,M
 return true;
 }
 function spawn(){
-if(S.mode==="boss"&&cur&&cur.hp>0)return;
+if(cur&&cur.boss&&cur.hp>0)return;   // 场上有 BOSS 时别再刷小怪
 const m=curMap();
 const isB=Math.random()<CONFIG.bossInWild;
 let mlv;
@@ -1447,6 +1447,7 @@ affs=rollMonAffs(1);
 }
 cur={name,lv:mlv,boss:isB,elite,ele:m.ele,hp:p.hp,maxhp:p.hp,atkMin:p.atkMin,atkMax:p.atkMax,
 def:p.def,exp:p.exp,gold:p.gold,poison:0,poisonDps:0};
+if(isB)S.mode="boss";
 setMonAffs(cur,affs);
 renderMon();
 }
@@ -1610,10 +1611,8 @@ const sp=Math.round((60+Math.floor((S.lv-200)*1.6))*cfg.sp*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
 S.crystal+=4*layer;S.mat.enh+=2*layer;
 log("【秘境】"+cfg.n+" 清空：灵晶 +"+nf(sp)+"、水晶 ×"+(4*layer)+"、强化石 ×"+(2*layer)+"。","gold");
-if(Math.random()<cfg.art){grantGrowArt();}
-else notice("秘境"+cfg.n+" 通过：灵晶 +"+nf(sp),"gold");
-S.mjChain=layer;
-render();save();
+notice("秘境"+cfg.n+" 通过：灵晶 +"+nf(sp),"gold");
+if(Math.random()<cfg.art)grantGrowArt();
 const nxt=MIJING[layer];
 if(nxt&&S.lv>=nxt.lv){
 S.mjChain=layer+1;
@@ -1664,14 +1663,15 @@ const artCh=(cur.elite?0.2:0)+(cur.affs&&cur.affs.length?0.14:0);
 if(artCh>0&&Math.random()<artCh)equipArt(dropArtQ(cur.lv,cur.elite&&cur.affs&&cur.affs.length?1:0));
 }
 log("你击败了【"+name+"】，经验 "+nf(gain)+(decay<1?"（等级压制 "+Math.round(decay*100)+"%）":"")+"，灵晶 +"+sp+"。","good");
-}else{
+}
+{
 const dexName=String(name).replace(/^(精英·|词缀·)/,""),first=!S.dex[dexName];
 S.dex[dexName]=(S.dex[dexName]||0)+1;
 if(first&&!boss){S.mat.enh+=2;S.crystal+=3;log("◆ 图鉴点亮【"+name+"】：强化石 ×2、水晶 ×3","drop");}
 }
 if(boss&&!cur.heaven&&!cur.gate&&!cur.mirror&&!cur.mijing&&S.realm===2){
 if(cur.nemesis){
-S.nchain=(S.nchain||0)+1;S.nemesis=true;
+S.nchain=Math.min(12,(S.nchain||0)+1);S.nemesis=true;   // 复仇重数封顶，免得强度无限膨胀
 S.nemArch=S.nemArch||{kills:0,best:0,byName:{}};
 S.nemArch.kills++;S.nemArch.best=Math.max(S.nemArch.best||0,cur.nemTier||0);
 const nm2=String(cur.name||"宿敌").replace(/（复仇 \d+ 重）$/,"");
@@ -1683,7 +1683,7 @@ log("◇ 第 "+cur.nemTier+" 重宿敌凋零，凝出【怨气结晶】×1（永
 if((S.nemArch.best||0)>=5&&!(S.nemBonus>0)){S.nemBonus=5;
 log("★ 复仇 5 重宿敌授首，获称号【斩仇】：永久全属性 +5%。","gold");
 notice("称号【斩仇】永久全属性 +5%","gold");}
-log("宿敌倒下，怨气未散——复仇链 +1（第 "+S.nchain+" 重），下一只 BOSS 就是更凶的它。","boss");
+log("宿敌倒下，怨气未散——复仇链 +1（第 "+S.nchain+" 重"+(S.nchain>=12?"，已至极限":"")+"），下一只 BOSS 就是更凶的它。","boss");
 }else if(bossChainAdd())log("你已连斩此地 BOSS 五次，怨气凝成【宿敌】，下次它必来寻仇。","boss");
 }
 if(boss){
@@ -1740,6 +1740,7 @@ S.tgEnd=0;S.voidEnd=0;S.mjChain=0;
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;spawn();save();
 }
 function tick(){
+tickN++;
 tickWorldEvent();
 if(cur&&cur.voudn&&S.voidEnd&&Date.now()>=S.voidEnd){
 log("【虚空裂隙】裂隙合拢，守卫退回虚空——这次失败了。","warn");
@@ -1757,7 +1758,7 @@ S.deadEnd=0;S.hp=stats().hp;S.mp=maxMp();
 log("你从虚空裂隙里爬了回来，衣衫褴褛，尚有余力再试一次。","good");
 render();save();
 }
-if(!S.auto){renderFast();return;}
+if(!S.auto){if(tickN%4===0)renderSkillBtns();renderFast();return;}
 autoMergeTick++;
 if(CONFIG.autoMerge&&autoMergeTick%25===0)mergeItems(true);
 autoAdvance();
@@ -1775,7 +1776,7 @@ if(!cur||cur.hp<=0){renderFast(st);return;}
 if(cur.poison>0){cur.poison--;const d=Math.max(1,Math.round(cur.poisonDps));cur.hp-=d;log("【"+cur.name+"】毒性发作，流失 "+d+"。","good");}
 if(cur.hp>0)playerAttack(false,st);
 if(st.spd>0&&Math.random()*100<Math.min(60,st.spd)&&cur.hp>0)playerAttack(false,st);
-if(cur.hp<=0){winMonster();renderFast(st);return;}
+if(cur.hp<=0){winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);return;}
 monsterAttack(undefined,st);
 if(S.hp<=0)die();
 if(rateAcc.ms>=30000){S.rate={g:rateAcc.g/30,e:rateAcc.e/30};rateAcc={g:0,e:0,ms:0};}
@@ -1818,7 +1819,6 @@ S.bag.push(it);dailyAdd("drops",1);
 log("◆ 掉落 "+fullName(it)+"  "+itemSub(it),"drop");
 autoEquip(it);
 enforceBag();
-renderFast();
 try{if($("#pane1").classList.contains("on"))renderBag();}catch(e){}
 }
 function autoEquip(it){
@@ -1838,6 +1838,7 @@ const i=S.bag.findIndex(x=>x.id===id);
 if(i<0){toast("装备已不在背包。","warn");return;}
 const it=S.bag[i],old=S.eq[it.slot];
 S.eq[it.slot]=it;S.bag.splice(i,1);if(old)S.bag.push(old);S.equipCount=(S.equipCount||0)+1;
+enforceBag();
 notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）"),"good");
 render();save();
 }
@@ -2077,8 +2078,10 @@ S.attr.pts--;S.attr[k]++;
 toast("加到"+({atk:"强攻",def:"铁壁",hp:"体魄"}[k])+"，还剩 "+S.attr.pts+" 点。","good");render();
 }
 function resetAttr(){
-if(S.crystal<20){notice("重置属性需要 20 水晶。","warn");return;}
-S.crystal-=20;S.attr.pts+=S.attr.atk+S.attr.def+S.attr.hp;
+const big=S.realm===2,cost=big?60:20,have=big?(S.spirit||0):(S.crystal||0),coin=big?"灵晶":"水晶";
+if(have<cost){notice("重置属性需要 "+cost+" "+coin+"。","warn");return;}
+if(big)S.spirit-=cost;else S.crystal-=cost;
+S.attr.pts+=S.attr.atk+S.attr.def+S.attr.hp;
 S.attr.atk=0;S.attr.def=0;S.attr.hp=0;
 notice("属性点已全部退回。","gold");render();save();
 }
@@ -2373,7 +2376,7 @@ const DAILY=[
 {id:"m",n:"合成 3 次",goal:3,cur:()=>S.daily.merge,rew:"水晶 ×10、古物碎片 ×2"}
 ];
 function claimDaily(id){
-dailyAdd("kills",0);
+if(S.daily.d!==dayKey())resetDaily();
 const t=DAILY.find(x=>x.id===id);if(!t)return;
 if(S.dailyClaim[id]){notice("今天已领过了。","warn");return;}
 if(t.cur()<t.goal){notice("还没完成："+t.cur()+" / "+t.goal,"warn");return;}
@@ -2431,7 +2434,11 @@ function checkAch(){
 for(const a of ACHS){
 if(S.ach[a.id])continue;
 let ok=false;try{ok=a.chk();}catch(e){}
-if(ok){S.ach[a.id]=1;S.crystal+=a.r;S.fame+=10;S.achNew=(S.achNew||0)+1;log("🏆 成就「"+a.n+"」，水晶 ×"+a.r,"gold");}
+if(ok){
+S.ach[a.id]=1;S.fame+=10;S.achNew=(S.achNew||0)+1;
+if(S.realm===2){const sp0=a.r*3;S.spirit=(S.spirit||0)+sp0;log("🏆 成就「"+a.n+"」，灵晶 ×"+sp0,"gold");}
+else{S.crystal+=a.r;log("🏆 成就「"+a.n+"」，水晶 ×"+a.r,"gold");}
+}
 }
 }
 const SHOP={
@@ -2599,46 +2606,46 @@ const gl=E("goalLine");if(gl)gl.textContent=goalText();
 renderQuestLine();
 }
 function render(refreshPanes){
-const gl0=$("#goalLine");if(gl0)gl0.textContent=goalText();
+const gl0=E("goalLine");if(gl0)gl0.textContent=goalText();
 if(refreshPanes===undefined)refreshPanes=true;
 const st=stats();
 if(S.hp>st.hp)S.hp=st.hp;
-$("#hName").textContent="Lv"+S.lv+(S.realm>0?" "+realmName():"")+" "+(S.prestige&&S.realm===0?S.prestige+"转 ":"")+"战士";
-$("#hGoldTxt").textContent=nf(S.gold)+" 金币";
-$("#hLv").textContent=S.lv;
-$("#hPower").textContent=nf(calcPower(st));
+E("hName").textContent="Lv"+S.lv+(S.realm>0?" "+realmName():"")+" "+(S.prestige&&S.realm===0?S.prestige+"转 ":"")+"战士";
+E("hGoldTxt").textContent=nf(S.gold)+" 金币";
+E("hLv").textContent=S.lv;
+E("hPower").textContent=nf(calcPower(st));
 if(S.realm===2){
-$("#hCurLbl").textContent="灵晶";
-$("#hCrystal").textContent=nf(S.spirit||0);
+E("hCurLbl").textContent="灵晶";
+E("hCrystal").textContent=nf(S.spirit||0);
 }else{
-$("#hCurLbl").textContent="水晶";
-$("#hCrystal").textContent=nf(S.crystal);
+E("hCurLbl").textContent="水晶";
+E("hCrystal").textContent=nf(S.crystal);
 }
-$("#hPoint").textContent=Math.floor(S.point);
-$("#pHp").style.width=Math.max(0,S.hp/st.hp*100)+"%";
-$("#tHp").textContent="生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp;
-$("#pMp").style.width=Math.min(100,S.mp/maxMp()*100)+"%";
-$("#tMp").textContent="气力 "+Math.round(S.mp)+" / "+maxMp();
-$("#pExp").style.width=(S.lv>=levelCap()?100:Math.min(100,S.exp/need(S.lv)*100))+"%";
-$("#tExp").textContent=(S.lv>=levelCap()?"已满级 Lv"+S.lv+(S.realm===0?"（需渡雷劫）":S.realm===1?"（需破界门）":S.skyWin?"（虚空已碎）":"（可破碎虚空）"):"经验 "+Math.round(S.exp/need(S.lv)*100)+"% Lv"+S.lv+(isDouble()?"（双倍）":""));
+E("hPoint").textContent=Math.floor(S.point);
+E("pHp").style.width=Math.max(0,S.hp/st.hp*100)+"%";
+E("tHp").textContent="生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp;
+E("pMp").style.width=Math.min(100,S.mp/maxMp()*100)+"%";
+E("tMp").textContent="气力 "+Math.round(S.mp)+" / "+maxMp();
+E("pExp").style.width=(S.lv>=levelCap()?100:Math.min(100,S.exp/need(S.lv)*100))+"%";
+E("tExp").textContent=(S.lv>=levelCap()?"已满级 Lv"+S.lv+(S.realm===0?"（需渡雷劫）":S.realm===1?"（需破界门）":S.skyWin?"（虚空已碎）":"（可破碎虚空）"):"经验 "+Math.round(S.exp/need(S.lv)*100)+"% Lv"+S.lv+(isDouble()?"（双倍）":""));
 renderMon();renderSkillBtns();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
-$("#btnBoss").textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
-$("#btnBoss").className="btn gold"+(bLeft>0?" off":"");
+E("btnBoss").textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
+E("btnBoss").className="btn gold"+(bLeft>0?" off":"");
 const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
-$("#btnTrial").textContent=tLeft>0?"历练 "+tLeft+"s":"历练副本";
-$("#btnTower").className="btn"+(towerOpen()?"":" off");
-$("#btnTower").textContent=towerOpen()?("试炼塔 "+(S.tower.best||0)+"/50"):"试炼塔（500级）";
-$("#btnTower").style.display=(S.realm===2?"":"none");
-$("#evLine").style.display=(S.realm===2?"":"none");
+E("btnTrial").textContent=tLeft>0?"历练 "+tLeft+"s":"历练副本";
+E("btnTower").className="btn"+(towerOpen()?"":" off");
+E("btnTower").textContent=towerOpen()?("试炼塔 "+(S.tower.best||0)+"/50"):"试炼塔（500级）";
+E("btnTower").style.display=(S.realm===2?"":"none");
+E("evLine").style.display=(S.realm===2?"":"none");
 (function(){
 const mt0=mapTier();
 [0,1,2].forEach(i=>{const b=$("#btnTf"+i);if(!b)return;b.className="mini "+(mt0===i?"y":"b");b.textContent=TIANFA[i].n;});
-const tg0=tgEnsure(),left0=Math.max(0,3-((tg0&&tg0.used)||0)),tgB=$("#btnTg");
+const tg0=tgEnsure(),left0=Math.max(0,3-((tg0&&tg0.used)||0)),tgB=E("btnTg");
 if(tgB){const okTg=S.realm===2&&S.lv>=300&&left0>0;
 tgB.className="mini "+(okTg?"r":"off");
 tgB.textContent=left0<=0?"天关 0/3":("天关 "+left0+"/3");}
-const vdB=$("#btnVoid");
+const vdB=E("btnVoid");
 if(vdB){
 const cdV=Math.max(0,Math.ceil(((S.voidReady||0)-Date.now())/1000));
 const okV=voidReady(),showV=S.realm===2&&S.lv>=VOID_LV;
@@ -2646,13 +2653,13 @@ vdB.style.display=showV?"":"none";
 vdB.className="mini "+(okV?"p":"off");
 vdB.textContent=cdV>0?("裂隙 "+Math.ceil(cdV/60)+"m"):"虚空裂隙";
 }
-const xmB=$("#btnXm"),nm0=Math.min(5,S.xmWin||0);
+const xmB=E("btnXm"),nm0=Math.min(5,S.xmWin||0);
 if(xmB){const okXm=S.realm===2&&S.lv>=xmNextLv()&&nm0<5;
 xmB.className="mini "+(okXm?"r":"off");
 xmB.textContent="心魔 "+nm0+"/5";}
 (function(){
 const cdL=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
-const bt=$("#btnTrial");if(!bt)return;
+const bt=E("btnTrial");if(!bt)return;
 if(S.realm===2){
 const okT=S.lv>=MIJING[0].lv&&cdL<=0;
 bt.textContent=cdL>0?("历练 "+cdL+"s"):"历练副本（逐层）";
@@ -2661,10 +2668,10 @@ bt.className="btn"+(okT?"":" off");
 })();
 const showWorld=(S.realm===2);
 ["btnTg","btnXm"].forEach(id=>{const el=$("#"+id);if(el)el.style.display=(showWorld?"":"none");});
-const bh=$("#battleHint");
+const bh=E("battleHint");
 if(bh)bh.textContent="天罚 "+TIANFA[mt0].n+" · 强度 ×"+TIANFA[mt0].mul+" / 掉落 ×"+TIANFA[mt0].drop;
 })();
-const evK=worldEvNow(),evLine=$("#evLine");
+const evK=worldEvNow(),evLine=E("evLine");
 const evAct=(S.evAct&&S.evAct.k===evK)?S.evAct:null;
 if(evLine){
 if(S.realm!==2)evLine.textContent="大世界事件：进入大世界后开启（当前"+realmName()+"）";
@@ -2675,14 +2682,14 @@ const left=Math.ceil(((S.worldEvNext||0)-Date.now())/60000);
 evLine.textContent=left<=0?"下一场大世界事件即将开启":"下一场大世界事件约 "+left+" 分钟后";
 }
 }
-if($("#towerPanel")&&$("#towerPanel").style.display!=="none")renderTowerList();
+if(E("towerPanel")&&E("towerPanel").style.display!=="none")renderTowerList();
 if(refreshPanes){
-if($("#pane1").classList.contains("on"))renderBag();
-if($("#pane2").classList.contains("on"))renderChar();
-if($("#pane3").classList.contains("on"))renderGrow();
-if($("#pane4").classList.contains("on"))renderWelfare();
+if(E("pane1").classList.contains("on"))renderBag();
+if(E("pane2").classList.contains("on"))renderChar();
+if(E("pane3").classList.contains("on"))renderGrow();
+if(E("pane4").classList.contains("on"))renderWelfare();
 }
-$("#bagCap").textContent=S.bag.length+" / "+S.bagCap;
+E("bagCap").textContent=S.bag.length+" / "+S.bagCap;
 }
 function affBlock(it){
 if(!it.affs||!it.affs.length)return "";
@@ -3303,7 +3310,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.35";
+const VER="4.36";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3366,6 +3373,7 @@ idbOpen(db=>{try{const tx=db.transaction("save","readonly");const r=tx.objectSto
 }
 function save(){
 S.ver=4;
+if(rateAcc&&rateAcc.ms>0){const w=Math.max(1,rateAcc.ms/1000);S.rate={g:rateAcc.g/w,e:rateAcc.e/w};}
 S.offTs=Date.now();
 let js;try{js=JSON.stringify(S);}catch(e){return;}
 let ok=lsSet(KEY,js);
