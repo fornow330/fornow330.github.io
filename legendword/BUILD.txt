@@ -1,22 +1,23 @@
-v4.40
-bytes 235680
-md5 2d88d50be6b0012d11211932a443c3cf
+v4.41
+bytes 238955
+md5 d3228773c9cc2bc5de488e2c403de62b
 date 2026-12-02
 
-== v4.40 改动（12 项修复 + 2 项性能） ==
-1. 自动换图会在升级瞬间清掉试炼塔战斗（只判了 boss）→ 改用 busyFight() 拦全部特殊战
-2. 已打死未结算的怪也可能被换图吞掉奖励 → autoAdvance 对 hp<=0 的 cur 直接返回
-3. 旧离线报告在短间隔刷新后残留，能反复点「双倍领取」白拿金币经验 → gap<60 时清空 offReport
-4. 一键换装会把锁定旧件挤进背包（autoEquip 已修，bestEquip 漏了）→ 锁定旧件跳过
-5. 一键换装后不 enforceBag → 可能超容量，补 enforceBag + bagDirty
-6. 背包溢出清仓第三轮只判 isLocked，把「保护稀有词条」的件也卖了 → 三轮统一用 prot()
-7. 装备词条锁定 toggleLock 不存档，刷新即丢 → 立即 save()
-8. 日常全清宝箱跨天不重置，能用昨天进度再领今天的宝箱 → claimDailyChest 先 resetDaily
-9. 战斗中可扫荡试炼塔，白拿灵晶且与当前战叠加 → sweepTower 加 fightGuard
-10. 重置存档后 hp/mp=0，第一 tick 就可能判死进入 30 秒重组 → 新档直接回满血蓝
-11. 大世界共鸣说明仍写「词条上限 13」→ 区分普通 12/13、专属 6
-12. 商城 buy 不校验数量（负数会倒贴金币）、worldUp 不校验键 → 加边界；签到/宝箱文案改 crystalTxt 跟随世界
+== v4.41 改动（12 项修复 + 3 项性能） ==
+1. 「自动挂机」开关是摆设：applyRuntime 无条件 S.auto=true，关掉照样打 → 改为跟随 CONFIG.autoFight
+2. 加点不落盘、还能写野键：allocAttr 只 render 不 save，且不限 k → 白名单 + 立即存档
+3. 大世界重置属性白花灵晶：resetAttr 收 60 灵晶，换回的属性点在大世界完全不参与计算 → sealedGrow 拦截
+4. 天罚档脏值会崩 tick：mapTier 直接拿存档值索引 TIANFA，3/NaN 得到 undefined，spawn 读 tf.mul 抛异常 → 只认 0/1/2
+5. setMapTier 不校验档位：野值可写进存档，下一 tick 就触发上一条 → 只接受 0/1/2
+6. 飞升/进大世界继承旧天罚档和锁图：地图编号从 0 重来但 mapTier/mapSel 没清 → 新世界首图带着旧「绝境」，自动进阶也被锁死 → 过界时清空
+7. 专属灵器顶替普通灵器无补偿：grantGrowArt 直接覆盖该部位，一件普通神品凭空消失 → 先熔炼返还灵晶并提示
+8. 塔层预览不校验层号：towerRollPreview 对 0/999 层也扣灵晶，写进永不使用的预览键 → 限制 1~已开放层
+9. 脏档养成无上限：soulLv/legacyLv/transmog/zodiac/bagCap/rate 未钳制，改档可得 999 级加成与离谱离线收益 → 统一钳制
+10. 共鸣文案错字「暴暴伤」→「暴击伤害」
+11. 进秘境不回血蓝：塔/虚空/天关都回满，秘境带残血开局 → 进入先回满
+12. 天道/界门不拦进行中的战斗：塔/秘境打到一半点天道会把当前战覆盖掉；界门顺带也不回血 → 加 fightGuard + 回满
 
 == 性能 ==
-- render() 的背包页改为仅在 bagDirty 时重建，并给 wear/sell/sellAll/smartTidy/bestEquip/autoEquip/enforceBag/merge/卸下补脏标记
-- 同机重压基准（Lv1000 + 六灵器 + 120 件背包、背包页打开）：连续 300 次 render 由约 250ms 降到 17ms；renderFast 800 次 23ms → 19ms
+- 自动存档：快照由「每次存档写一份」改为每 3 次轮换一份，countSnaps 由每 5 秒读 3 次 localStorage 改为约 45 秒一次；重压档 30 次存档 15ms → 13ms，设备上少掉 2/3 的 200KB 同步写
+- 背包卡片：itemSub 原来每个字段各调一次 itStat（每次重算倍率并遍历词条），改为 itAgg 单件聚合一次，120 件背包重建少 5 次/件的词条遍历
+- renderFast：金币/战力/灵晶与血蓝经验条改为数值缓存，值没变就不拼字符串；4000 tick 216ms → 194~200ms

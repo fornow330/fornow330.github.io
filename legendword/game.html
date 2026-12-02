@@ -165,6 +165,9 @@ const _elCache=Object.create(null);
 const _vc=Object.create(null);
 function tEl(id,v){const c=_vc[id]||(_vc[id]={});if(c.t===v)return;c.t=v;const e=E(id);if(e)e.textContent=v;}
 function wEl(id,v){const c=_vc[id]||(_vc[id]={});if(c.w===v)return;c.w=v;const e=E(id);if(e)e.style.width=v;}
+function nEl(id,n,fmt){const c=_vc[id]||(_vc[id]={});if(c.n===n)return;c.n=n;const e=E(id);if(e)e.textContent=fmt?fmt(n):String(n);}
+function n2El(id,a,b,fmt){const c=_vc[id]||(_vc[id]={});if(c.a===a&&c.b===b)return;c.a=a;c.b=b;const e=E(id);if(e)e.textContent=fmt(a,b);}
+function pEl(id,v){v=Math.round(v*10)/10;const c=_vc[id]||(_vc[id]={});if(c.p===v)return;c.p=v;const e=E(id);if(e)e.style.width=v+"%";}
 function cEl(id,v){const c=_vc[id]||(_vc[id]={});if(c.c===v)return;c.c=v;const e=E(id);if(e)e.className=v;}
 function E(id){const c=_elCache[id];if(c&&c.parentNode)return c;const e=(document.getElementById?document.getElementById(id):null)||$(("#"+id));if(e)_elCache[id]=e;return e;}
 const I18N_DICT={
@@ -562,11 +565,18 @@ return false;
 function nemTier(){return (S.nchain||0)+1;}          // 下一只宿敌的复仇重数：首只=1 重
 function nemKillPct(){const k=(S.nemArch&&S.nemArch.kills)||0;return Math.min(10,k);}
 const TIANFA=[{n:"常态",mul:1.0,drop:1.0,elite:0},{n:"凶险",mul:1.4,drop:1.8,elite:0.05},{n:"绝境",mul:1.9,drop:2.5,elite:0.10}];
-function mapTier(){const t=(S.mapTier||{})[S.map||0];return t===undefined?0:t;}
-function setMapTier(t){S.mapTier=S.mapTier||{};S.mapTier[S.map||0]=t;log("【天罚】"+curMap().n+" 调整为「"+TIANFA[t].n+"」：怪物强度 ×"+TIANFA[t].mul+"、掉落 ×"+TIANFA[t].drop+"。","boss");render();save();}
+function mapTier(){
+const t=(S.mapTier||{})[S.map||0];
+// 脏档/旧档可能存 3、"2"、NaN：直接拿去索引 TIANFA 会得到 undefined，spawn 里读 tf.mul 就崩
+return (t===1||t===2)?t:0;
+}
+function setMapTier(t){
+t=Number(t);
+if(!(t===0||t===1||t===2))return;   // 只接受三档，别把野值写进存档
+S.mapTier=S.mapTier||{};S.mapTier[S.map||0]=t;log("【天罚】"+curMap().n+" 调整为「"+TIANFA[t].n+"」：怪物强度 ×"+TIANFA[t].mul+"、掉落 ×"+TIANFA[t].drop+"。","boss");render();save();}
 function resoRule(k){
 return ({atk:["atkP",8,15,"攻击"],atkp:["atkP",6,12,"攻击加成"],def:["defP",6,12,"防御"],defp:["defP",6,12,"防御加成"],
-hp:["hpP",6,12,"生命"],hpp:["hpP",6,12,"生命加成"],crit:["cdmg",30,60,"暴暴伤"],amp:["amp",6,12,"伤害加深"],red:["red",5,10,"伤害减免"]})[k]||null;
+hp:["hpP",6,12,"生命"],hpp:["hpP",6,12,"生命加成"],crit:["cdmg",30,60,"暴击伤害"],amp:["amp",6,12,"伤害加深"],red:["red",5,10,"伤害减免"]})[k]||null;
 }
 function resoHintHtml(){
 const kinds={};ART_KINDS.forEach(sl=>{const it=(S.art||{})[sl];if(!it||!it.affs)return;it.affs.forEach(a=>{if(resoRule(a.k))kinds[a.k]=(kinds[a.k]||0)+1;});});
@@ -723,7 +733,8 @@ cur={name:"秘境守卫·"+cfg.n,lv:S.lv,boss:true,mijing:layer,ele:m.ele,
 hp:hp,maxhp:hp,atkMin:Math.round(atm*0.9),atkMax:atm,def:Math.round(p.def*1.5),
 exp:Math.round(p.exp*cfg.sp),gold:Math.round(p.gold*cfg.sp),poison:0,poisonDps:0};
 setMonAffs(cur,rollMonAffs(1+layer).filter(k=>k!=="split"));
-S.mode="boss";goPanel("0");
+S.mode="boss";S.hp=stats().hp;S.mp=maxMp();   // 进秘境和进塔/虚空一样先回满，别带残血开局
+goPanel("0");
 log("【秘境】你踏入"+cfg.n+"，守卫现身（Lv"+S.lv+"，强度比外界高 50%）：生命 "+nf(hp)+"、一击 "+nf(atm)+"，词缀【"+monAffText(cur)+"】。","boss");
 notice("秘境"+cfg.n+"：灵晶 ×"+cfg.sp+"、器灵机缘 "+Math.round(cfg.art*100)+"%","warn");
 renderMon();render();save();
@@ -833,14 +844,27 @@ it.affs.push({k:a.k,v:affVal(a,base,tier),e:(a.k==="ele"||a.k==="res")?Math.floo
 }
 }
 function fullName(it){return (it.plus?"+"+it.plus+" ":"")+QUAL[it.q].n+"·"+it.name+(it.star?" ★"+it.star:"");}
-function itemSub(it){
-const p=[];
-if(itStat(it,"atkMin")||itStat(it,"atkMax"))p.push("物攻 "+itStat(it,"atkMin")+"-"+itStat(it,"atkMax"));
-if(itStat(it,"defMin")||itStat(it,"defMax"))p.push("防御 "+itStat(it,"defMin")+"-"+itStat(it,"defMax"));
-if(itStat(it,"hp"))p.push("生命 "+itStat(it,"hp"));
-if(itStat(it,"fix"))p.push("固伤 "+itStat(it,"fix"));
-if(itStat(it,"spd"))p.push("攻速 "+itStat(it,"spd")+"%");
-if(itStat(it,"luck"))p.push("幸运 "+itStat(it,"luck"));
+// 单件装备属性一次聚合：itemSub 原来对每个字段各调一次 itStat，每次都重算倍率并遍历词条
+function itAgg(it){
+const o={atkMin:0,atkMax:0,defMin:0,defMax:0,hp:0,fix:0,spd:0,luck:0,luckRes:0,amp:0,red:0,res:0};
+const b=it.b||{},af={};
+const m=(1+(it.plus||0)*0.08)*(1+(it.star||0)*0.05)*(0.8+(it.qi||50)/100*0.25);
+const affs=it.affs||[];
+for(let i=0;i<affs.length;i++){const a=affs[i];if(a&&a.v)af[a.k]=(af[a.k]||0)+a.v;}
+for(const k in o){
+const v=(b[k]?b[k]*m:0)+(af[k]||0);
+o[k]=(k==="spd"||k==="luck"||k==="amp"||k==="red"||k==="luckRes"||k==="res")?r1(v):Math.round(v);
+}
+return o;
+}
+function itemSub(it,agg){
+const a=agg||itAgg(it),p=[];
+if(a.atkMin||a.atkMax)p.push("物攻 "+a.atkMin+"-"+a.atkMax);
+if(a.defMin||a.defMax)p.push("防御 "+a.defMin+"-"+a.defMax);
+if(a.hp)p.push("生命 "+a.hp);
+if(a.fix)p.push("固伤 "+a.fix);
+if(a.spd)p.push("攻速 "+a.spd+"%");
+if(a.luck)p.push("幸运 "+a.luck);
 return "Lv"+it.lv+" · 极品 "+it.qi+"% · "+p.join(" · ");
 }
 function affName(k){const a=AFFS.find(x=>x.k===k);return a?a.n:k;}
@@ -933,6 +957,7 @@ log("天穹压下，九重雷劫滚滚而来……底蕴越厚，活下来的可
 for(let i=1;i<=8;i++)log("第 "+i+" 道雷劫落下，你以装备与养成的底蕴硬接。","sys");
 if(Math.random()*100<r.pct){
 S.realm=1;S.map=0;S.exp=0;cur=null;
+S.mapTier={};S.mapSel=undefined;   // 新世界的地图编号从 0 重来，别继承凡界图 0 的天罚档/手动锁图
 S.hp=stats().hp;S.mp=maxMp();
 log("第九道雷劫贯穿天灵——肉身不坏，神魂出窍，你飞升了！","boss");
 notice("★ 飞升成功：等级上限提升至 200，仙界已开启。","gold");
@@ -950,6 +975,8 @@ function doGate(){
 if(S.realm!==1){notice("界门只对仙界之人显现。","warn");return;}
 if(S.lv<200){notice("需在仙界修到 Lv200 才能撼动界门封印。","warn");return;}
 if(cur&&cur.gate&&cur.hp>0){notice("界门封印正在与你对抗。","warn");return;}
+if(!fightGuard())return;   // 同上：别用界门覆盖掉塔/秘境/天关的当前战
+S.hp=stats().hp;S.mp=maxMp();
 const hp=Math.round(2.4e5*CONFIG.monsterHpRate);
 cur={name:"界门封印",lv:200,boss:true,gate:true,ele:4,hp,maxhp:hp,
 atkMin:Math.round(5200*CONFIG.monsterAtkRate),atkMax:Math.round(6800*CONFIG.monsterAtkRate),
@@ -969,7 +996,7 @@ S.relic={lantern:0,ding:0,mirror:0,seal:0,bell:0,pearl:0};
 S.zodiac=0;S.soul=0;S.soulLv=0;S.legacyLv=0;S.supreme={weapon:0,armor:0,helmet:0,boots:0};
 S.title=0;S.transmog=0;S.specialRing=0;S.prestige=0;S.attr={atk:0,def:0,hp:0,pts:0};S.point=0;
 S.dp={atk:0,def:0,hpm:0,crit:0,pts:6};
-S.realm=2;S.lv=200;S.exp=0;S.map=0;S.mode="normal";S.hp=stats().hp;S.mp=maxMp();
+S.realm=2;S.lv=200;S.exp=0;S.map=0;S.mode="normal";S.mapTier={};S.mapSel=undefined;S.hp=stats().hp;S.mp=maxMp();
 cur=null;
 log("界门碎裂，旧世界的装备与养成全部封印在身后。你踏入大世界，只剩一副赤手空拳。","boss");
 notice("★ 进入大世界：等级 200-1000，旧装备与养成已封印，属性从头成长。","gold");
@@ -1368,6 +1395,12 @@ notice("专属灵器已全部集齐（6/6），重复机缘转化为灵晶 +"+nf
 render();save();return;
 }
 const kind=free[Math.floor(Math.random()*free.length)];
+const old=S.art[kind];
+if(old&&!old.grow){                 // 这个部位可能压着一件普通神品：先熔炼再换，别让它凭空消失
+const osp=artMeltSp(old);
+S.spirit=(S.spirit||0)+osp;
+log("◆ 专属灵器顶替了 "+artTitle(old)+"，旧灵器熔炼返还灵晶 +"+nf(osp)+"。","drop");
+}
 const it=makeArt(kind,Math.max(200,S.lv),t.q,t.sub,true);
 S.art[kind]=it;
 const gs=growArtSlots();S.artGrow=gs[0];
@@ -1419,6 +1452,7 @@ if(S.realm!==2){notice("天道只回应大世界修士。","warn");return;}
 if(S.lv<levelCap()){notice("需先把大世界修到 Lv1000，再谈破碎虚空。","warn");return;}
 if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，还需 "+Math.max(1,Math.ceil((S.deadEnd-Date.now())/1000))+" 秒才能再战天道。","warn");return;}
 if(cur&&cur.heaven&&cur.hp>0){notice("天道仍在头顶，先打完再说。","warn");return;}
+if(!fightGuard())return;   // 塔/秘境/虚空打到一半点天道，会把当前这战直接覆盖掉
 const st=stats();
 // 天道仍是天花板，但留一线生机：血量约等于你 160 次满配输出的总和，一击约你半条命
 const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
@@ -2157,11 +2191,15 @@ notice("★ 转生成功！第 "+S.prestige+" 转，等级 "+from+"→"+S.lv+"�
 checkAch();render();save();
 }
 function allocAttr(k){
+if(["atk","def","hp"].indexOf(k)<0)return;          // 别让野键写进 S.attr
+if(S.realm===2){notice("大世界属性点不参与计算，留着也无用，别加了。","warn");return;}
 if(S.attr.pts<=0){notice("没有可分配属性点，先转生。","warn");return;}
 S.attr.pts--;S.attr[k]++;
-toast("加到"+({atk:"强攻",def:"铁壁",hp:"体魄"}[k])+"，还剩 "+S.attr.pts+" 点。","good");render();
+toast("加到"+({atk:"强攻",def:"铁壁",hp:"体魄"}[k])+"，还剩 "+S.attr.pts+" 点。","good");
+render();save();   // 加点也要立刻落盘，否则刷新前没自动存档就白加
 }
 function resetAttr(){
+if(sealedGrow())return;   // 大世界属性点本来就不计属性，别让玩家花 60 灵晶换回一堆废点
 const big=S.realm===2,cost=big?60:20,have=big?(S.spirit||0):(S.crystal||0),coin=big?"灵晶":"水晶";
 if(have<cost){notice("重置属性需要 "+cost+" "+coin+"。","warn");return;}
 if(big)S.spirit-=cost;else S.crystal-=cost;
@@ -2231,6 +2269,9 @@ save();renderTowerList();
 let towerPV={};
 function towerPreview(f){return towerPV[String(f)]||null;}
 function towerRollPreview(f){
+f=Number(f)||0;
+const openF=(S.tower&&S.tower.best>=TOWER_MAX)?(TOWER_MAX+towerEndN()+1):Math.min(TOWER_MAX,((S.tower&&S.tower.best)||0)+1);
+if(f<1||f>openF){notice("这一层现在还不能预览（有效范围 1~"+openF+"）。","warn");return;}
 const cost=towerRerollCost(f);
 if((S.spirit||0)<cost){notice("灵晶不够（需 "+nf(cost)+"）。","warn");return;}
 S.spirit-=cost;
@@ -2709,17 +2750,17 @@ if(!st)st=stats();
 if(S.hp>st.hp)S.hp=st.hp;
 const maxm=maxMp();
 if(S.mp>maxm)S.mp=maxm;
-tEl("hGoldTxt",nf(S.gold)+" 金币");
-tEl("hPower",nf(calcPower(st)));
-if(S.realm===2){tEl("hCurLbl","灵晶");tEl("hCrystal",nf(S.spirit||0));}
-else{tEl("hCurLbl","水晶");tEl("hCrystal",nf(S.crystal));}
+nEl("hGoldTxt",S.gold,v=>nf(v)+" 金币");           // 数值没变就不拼字符串，减少每 tick 的 GC
+nEl("hPower",calcPower(st),nf);
+if(S.realm===2){tEl("hCurLbl","灵晶");nEl("hCrystal",S.spirit||0,nf);}
+else{tEl("hCurLbl","水晶");nEl("hCrystal",S.crystal||0,nf);}
 tEl("bagCap",S.bag.length+" / "+S.bagCap);
-wEl("pHp",Math.max(0,S.hp/st.hp*100)+"%");
-tEl("tHp","生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp);
-wEl("pMp",Math.min(100,S.mp/maxm*100)+"%");
-tEl("tMp","气力 "+Math.round(S.mp)+" / "+maxm);
+pEl("pHp",Math.max(0,S.hp/st.hp*100));
+n2El("tHp",Math.round(S.hp),st.hp,(a,b)=>"生命 "+Math.max(0,a)+" / "+b);
+pEl("pMp",Math.min(100,S.mp/maxm*100));
+n2El("tMp",Math.round(S.mp),maxm,(a,b)=>"气力 "+a+" / "+b);
 const nv=need(S.lv),capd=S.lv>=levelCap();
-wEl("pExp",(capd?100:Math.min(100,S.exp/nv*100))+"%");
+pEl("pExp",capd?100:Math.min(100,S.exp/nv*100));
 tEl("tExp","经验 "+(capd?100:Math.round(S.exp/nv*100))+"% Lv"+S.lv);
 renderMon();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
@@ -2875,6 +2916,7 @@ slotRow.appendChild(lockAll);
 if(!list.length){box.innerHTML='<div class="empty">'+(S.bag.length?"这个筛选下没货，换个看看。":"背包空着，出去打点吧。")+'</div>';return;}
 for(const it of list.slice(0,bagView.shown)){
 const own=S.eq[it.slot],diff=Math.round(sOf(it)-(own?sOf(own):0));
+const agg=itAgg(it);
 const c=D("card");
 const tag=!own?'<b style="color:#9be0a2">该部位空着 · 可穿</b>':
 diff>0?'<b style="color:#6fce8a">比身上强 +'+diff+'</b>':
@@ -3437,7 +3479,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.40";
+const VER="4.41";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3458,7 +3500,7 @@ function applyRuntime(key){
 trimLog();restartTimers();
 if(key===undefined||key==="autoFight"){
 if(S.lv<=5&&Object.keys(S.eq||{}).length===0)starterKit();
-S.auto=true;
+S.auto=!!CONFIG.autoFight;   // 「自动挂机」开关要真生效，原来这里无条件置 true，关掉也照打
 const sw=$("#saveWhere");
 if(sw){
 let where="浏览器本地存储";
@@ -3515,12 +3557,14 @@ ok=lsSet(KEY,js);
 if(ok)ok=(lsGet(KEY)===js);
 if(!ok)storageFull();
 }
-// 快照只在体积可控时写，避免配额被 3 份副本吃光
-if(js.length<260000){
-lsSet(KEY+":s"+(saveIdx%3),js);
+// 快照只在体积可控时写，且每 3 次存档才轮换一份：原来 5 秒一次连主档带快照写两份 200KB
+if(js.length<260000&&saveIdx%3===0){
+lsSet(KEY+":s"+((saveIdx/3)%3),js);
 }
 saveIdx++;
-saveMeta.last=Date.now();saveMeta.size=js.length;saveMeta.copies=countSnaps();saveMeta.src=ok?"浏览器本地存储":"IndexedDB";
+saveMeta.last=Date.now();saveMeta.size=js.length;
+saveMeta.copies=(saveIdx%9===1)?countSnaps():saveMeta.copies;   // 没必要每 5 秒读 3 次 localStorage
+saveMeta.src=ok?"浏览器本地存储":"IndexedDB";
 try{if(window.NativeStore&&NativeStore.save)NativeStore.save(js);}catch(e){}
 idbPut(js);
 }
@@ -3608,9 +3652,17 @@ st.xmWin=st.xmWin||0;st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
 try{const ak=affDexKeys();Object.keys(st.affDex||{}).forEach(k=>{if(ak.indexOf(k)<0)delete st.affDex[k];});}catch(e){}
 st.worldEv=st.worldEv||null;st.worldEvNext=st.worldEvNext||0;
-st.soul=st.soul||0;st.soulLv=st.soulLv||0;
+st.soul=st.soul||0;
+st.soulLv=Math.floor(num(st.soulLv,0,0,30));
+st.legacyLv=Math.floor(num(st.legacyLv,0,0,30));
+st.transmog=Math.floor(num(st.transmog,0,0,5));
+st.zodiac=Math.floor(num(st.zodiac,0,0,12));
+st.specialRing=st.specialRing?1:0;
+st.uiMode=(st.uiMode==="dense"||st.uiMode==="big")?st.uiMode:"normal";
+st.rate={g:num(st.rate.g,0,0,1e7),e:num(st.rate.e,0,0,1e7)};
 if(!Array.isArray(st.bag))st.bag=[];
 if(!isFinite(st.bagCap)||st.bagCap<10)st.bagCap=50;
+st.bagCap=Math.min(120,Math.floor(st.bagCap));
 const ms=curMaps(st.realm);
 if(!(st.map>=0&&st.map<ms.length))st.map=0;
 if(st.realm===0&&st.lv>170){st.lv=170;st.exp=0;}
@@ -4055,7 +4107,7 @@ log("挂机自动打怪、开盾、施毒、捡装回收；技能条可手动释
 log("养成页有泡点、经脉、转生、传世、生肖、图鉴、古物、魔魂、强化、升星。","sys");
 }
 if(S.lv<=5&&Object.keys(S.eq||{}).length===0)starterKit();
-S.auto=true;
+S.auto=CONFIG.autoFight!==false;
 if(S.daily.d!==dayKey())resetDaily();
 if(S.hp<=0)S.hp=stats().hp;
 if(S.mp<=0)S.mp=maxMp();
