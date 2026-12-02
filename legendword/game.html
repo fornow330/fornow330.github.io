@@ -146,11 +146,11 @@ realm:0,dp:{atk:0,def:0,hpm:0,crit:0,pts:6},spirit:0,sealed:null,ascendLose:0,
 art:{weapon:null,armor:null,head:null,neck:null,belt:null,boots:null},artGrow:null,
 ticket:0,rerollCnt:0,tower:{lv:1,best:0,end:0},worldEv:null,worldEvNext:0,
 quest:null,affDex:{},chain:null,nemesis:false,nchain:0,offReport:null,
-skyWin:false,skyTries:0,deadEnd:0,xmWin:0,mapTier:{},tg:null,grudge:0,nemStory:{}
+skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0,nemStory:{}
 };
 }
 let S=blank();
-let cur=null,uid=1,sitReady=0,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
+let cur=null,uid=1,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
 function rehydrateUid(){
 let m=0;
 const scan=o=>{if(o&&typeof o.id==="number"&&o.id>m)m=o.id;};
@@ -160,6 +160,9 @@ if(m>=uid)uid=m+1;
 }
 let bagView={filter:"all",shown:24,slot:""},charView=0,autoMergeTick=0;
 const $=s=>document.querySelector(s);
+// 固定 id 的节点每帧都要读写，缓存引用避免反复 querySelector（节点被重建时 parentNode 为空自动重取）
+const _elCache=Object.create(null);
+function E(id){const c=_elCache[id];if(c&&c.parentNode)return c;const e=(document.getElementById?document.getElementById(id):null)||$(("#"+id));if(e)_elCache[id]=e;return e;}
 const I18N_DICT={
 "战斗":"Battle","背包":"Bag","角色":"Hero","养成":"Growth","福利":"Perks","设置":"Settings",
 "传奇文字":"Legend Text","传奇文字 ·":"Legend Text ·","新手村":"Novice Village","寻找猎物…":"Searching for prey…",
@@ -1453,6 +1456,7 @@ if(cur&&cur.boss)return;
 const ms=curMaps();
 let best=0;
 for(let i=0;i<ms.length;i++)if(S.lv>=ms[i].lv[0])best=i;
+if(S.mapSel!==undefined&&S.mapSel===S.map)return;   // 玩家手动锁定在这张图，别弹回最高图
 if(best!==S.map){S.map=best;cur=null;log("你走进了 "+ms[best].n+"。","sys");renderChips();spawn();}
 }
 function playerAttack(forceFire,st){
@@ -1732,6 +1736,7 @@ log("你倒在秘境第 "+f+" 层，链式挑战中断，冷却重新计算。",
 notice("秘境挑战失败：停在"+MIJING[f-1].n+"，120 秒后可再来。","warn");
 }
 log("你倒下了…… 在安全区醒来，损失金币 "+nf(lose)+"。","warn");
+S.tgEnd=0;S.voidEnd=0;S.mjChain=0;
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;spawn();save();
 }
 function tick(){
@@ -1795,9 +1800,10 @@ if(pred(x)){S.bag.splice(i,1);g+=Math.round(score(x)*1.2);n++;}else i++;
 }
 };
 const prot=x=>isLocked(x)||(S.rec.keepRare&&hasRare(x));
-sellAt(x=>!prot(x),Math.max(8,S.bagCap-8));
-sellAt(x=>!prot(x),Math.max(8,S.bagCap));
-sellAt(x=>!isLocked(x),Math.max(8,S.bagCap));
+const lo=k=>Math.max(Math.min(8,S.bagCap),Math.max(0,S.bagCap-k));
+sellAt(x=>!prot(x),lo(8));
+sellAt(x=>!prot(x),lo(0));
+sellAt(x=>!isLocked(x),lo(0));
 if(g)S.gold+=g;
 if(n)log("背包塞满，自动清出 "+n+" 件，得 "+nf(g)+" 金币。","sys");
 if(S.bag.length>S.bagCap)log("背包超出上限（锁定/成长件太多），先手动清理。","warn");
@@ -1838,7 +1844,9 @@ render();save();
 function sell(id){
 const i=S.bag.findIndex(x=>x.id===id);
 if(i<0){toast("装备已不在背包。","warn");return;}
-const it=S.bag[i],g=Math.round(score(it)*1.25);
+const it=S.bag[i];
+if(isLocked(it)){notice("这件装备锁着，先解锁再回收。","warn");return;}
+const g=Math.round(score(it)*1.25);
 S.gold+=g;S.bag.splice(i,1);dailyAdd("rec",1);
 notice("回收 "+fullName(it)+"，得 "+nf(g)+" 金币。","gold");render();save();
 }
@@ -1912,7 +1920,10 @@ const it=mkItem(slotKey,lv,tier,q);
 S.bag.push(it);dailyAdd("merge",1);enforceBag();
 if(silent)log("自动合成："+fullName(it)+"（"+it.slotName+"）。","drop");
 else notice("合成成功："+fullName(it)+"（"+it.slotName+"）","gold");
-autoEquip(it);if(!silent)render();save();
+autoEquip(it);
+if(!silent)render();
+else{const tb=$(".tab.on");if(tb&&tb.dataset.p==="1")renderBag();}
+save();
 return 1;
 }
 // 打造类操作共用的「取身上装备」检查（原先三处各写一遍）
@@ -2078,7 +2089,7 @@ horde:{n:"魔潮",d:"精英成群，灵晶 +50%"}
 };
 function worldEvNow(){
 const e=S.worldEv;if(!e||!e.k)return null;
-if(Date.now()>=(e.end||0)){S.worldEv=null;return null;}
+if(Date.now()>=(e.end||0))return null;
 return e.k;
 }
 function worldEvLeft(){const e=S.worldEv;if(!e)return 0;return Math.max(0,Math.ceil((e.end-Date.now())/60000));}
@@ -2099,6 +2110,7 @@ if(!S.worldEvNext)S.worldEvNext=Date.now()+Math.round(rnd(8,12))*60000;
 function tickWorldEvent(){
 if(S.realm!==2)return;
 worldEvEnsure();
+if(S.worldEv&&Date.now()>=(S.worldEv.end||0))S.worldEv=null;
 if(Date.now()>=S.worldEvNext&&!worldEvNow())startWorldEvent();
 }
 const TOWER_MAX=50;
@@ -2127,13 +2139,14 @@ if(f%10===0)S.mat.star=(S.mat.star||0)+1;
 log("扫荡第 "+f+" 层：灵晶 +"+nf(sp)+"、强化石 ×1"+(f%10===0?"、升星石 ×1":"")+"。","gold");
 save();renderTowerList();
 }
-function towerPreview(f){const pv=(S.tower&&S.tower.pv)||{};return pv[String(f)]||null;}
+let towerPV={};
+function towerPreview(f){return towerPV[String(f)]||null;}
 function towerRollPreview(f){
 const cost=towerRerollCost(f);
 if((S.spirit||0)<cost){notice("灵晶不够（需 "+nf(cost)+"）。","warn");return;}
 S.spirit-=cost;
 const affs=f>TOWER_MAX?rollMonAffs(5):rollMonAffs(towerAffs(f));
-S.tower.pv=S.tower.pv||{};S.tower.pv[String(f)]=affs;
+towerPV[String(f)]=affs;
 notice("第 "+f+" 层词缀换成【"+affs.map(k=>MAFF[k]).join("·")+"】，进去就打这一套。","good");
 renderTowerList();save();
 }
@@ -2246,7 +2259,7 @@ const needA=f>TOWER_MAX?5:towerAffs(f);
 const pv=towerPreview(f);
 let affs=(pv&&pv.length===needA)?pv.slice():null;
 if(!affs)affs=f>TOWER_MAX?rollMonAffs(5):rollMonAffs(towerAffs(f));
-if(S.tower.pv)delete S.tower.pv[String(f)];
+delete towerPV[String(f)];
 setMonAffs(cur,affs);
 S.mode="tower";S.hp=stats().hp;S.mp=maxMp();
 S.towerRun={f,t:Date.now(),hits:0,pot:0};
@@ -2444,7 +2457,7 @@ let mapOpen=false;
 function goMapIdx(i){
 const list=curMaps();const m=list[i];if(!m)return;
 if(S.lv<m.lv[0]){notice("修为不够，"+m.n+" 需要 Lv"+m.lv[0]+"。","warn");return;}
-S.map=i;S.mode="normal";cur=null;spawn();renderChips();render();
+S.map=i;S.mapSel=i;S.mode="normal";cur=null;spawn();renderChips();render();
 }
 function renderChips(){
 const box=$("#mapChips");if(!box)return;
@@ -2525,23 +2538,23 @@ return "目标：虚空已碎，随便刷——灵晶、灵器、道行，想堆
 function renderMon(){
 if(S.deadEnd&&Date.now()<S.deadEnd){
 const left=Math.max(1,Math.ceil((S.deadEnd-Date.now())/1000));
-$("#monBox").className="mon";
-$("#monName").textContent="天道一击，肉身正在重组… "+left+" 秒";
-$("#monLv").textContent="";
-$("#monHp").style.width="0%";
-$("#monHpTxt").textContent="已阵亡";
+E("monBox").className="mon";
+E("monName").textContent="天道一击，肉身正在重组… "+left+" 秒";
+E("monLv").textContent="";
+E("monHp").style.width="0%";
+E("monHpTxt").textContent="已阵亡";
 return;
 }
-if(!cur){$("#monName").textContent="寻找猎物…";$("#monLv").textContent="";return;}
-$("#monBox").className="mon"+(cur.heaven?" heaven":(cur.boss?" boss":""));
-$("#monName").textContent=(cur.boss&&!cur.heaven?"[BOSS] ":"")+cur.name+(cur.poison>0?"（中毒）":"");
+if(!cur){E("monName").textContent="寻找猎物…";E("monLv").textContent="";return;}
+E("monBox").className="mon"+(cur.heaven?" heaven":(cur.boss?" boss":""));
+E("monName").textContent=(cur.boss&&!cur.heaven?"[BOSS] ":"")+cur.name+(cur.poison>0?"（中毒）":"");
 const affTxt=monAffText(cur);
 const ed=expDecay(cur.lv);
 let gap="";
 if(!cur.boss&&!cur.elite){const d=cur.lv-S.lv;gap=d<=-5?"轻松":(d>=6?"凶险":"持平");}
-$("#monLv").textContent=(cur.tian&&S.tgEnd?("限时 "+Math.max(0,Math.ceil((S.tgEnd-Date.now())/1000))+"s · "):"")+(cur.heaven?("Lv"+cur.lv+" · 天道 · 破碎虚空"):("Lv"+cur.lv+" · "+(ELE[cur.ele]||"无")+"系"+(affTxt?" · 词缀 "+affTxt:"")+(cur.shield>0?" · 护盾 "+cur.shield:"")+(ed<1?" · 经验"+Math.round(ed*100)+"%":"")+(gap?" · "+gap:"") ));
-$("#monHp").style.width=Math.max(0,Math.min(100,cur.hp/cur.maxhp*100))+"%";
-$("#monHpTxt").textContent=Math.max(0,Math.round(cur.hp))+" / "+nf(cur.maxhp)+"（"+Math.max(0,Math.round(cur.hp/cur.maxhp*100))+"%）";
+E("monLv").textContent=(cur.tian&&S.tgEnd?("限时 "+Math.max(0,Math.ceil((S.tgEnd-Date.now())/1000))+"s · "):"")+(cur.heaven?("Lv"+cur.lv+" · 天道 · 破碎虚空"):("Lv"+cur.lv+" · "+(ELE[cur.ele]||"无")+"系"+(affTxt?" · 词缀 "+affTxt:"")+(cur.shield>0?" · 护盾 "+cur.shield:"")+(ed<1?" · 经验"+Math.round(ed*100)+"%":"")+(gap?" · "+gap:"") ));
+E("monHp").style.width=Math.max(0,Math.min(100,cur.hp/cur.maxhp*100))+"%";
+E("monHpTxt").textContent=Math.max(0,Math.round(cur.hp))+" / "+nf(cur.maxhp)+"（"+Math.max(0,Math.round(cur.hp/cur.maxhp*100))+"%）";
 }
 function renderSkillBtns(){
 const box=$("#skillBtns");box.innerHTML="";
@@ -2564,25 +2577,25 @@ if(!st)st=stats();
 if(S.hp>st.hp)S.hp=st.hp;
 const maxm=maxMp();
 if(S.mp>maxm)S.mp=maxm;
-$("#hGoldTxt").textContent=nf(S.gold)+" 金币";
-$("#hPower").textContent=nf(calcPower(st));
-if(S.realm===2){$("#hCurLbl").textContent="灵晶";$("#hCrystal").textContent=nf(S.spirit||0);}
-else{$("#hCurLbl").textContent="水晶";$("#hCrystal").textContent=nf(S.crystal);}
-$("#bagCap").textContent=S.bag.length+" / "+S.bagCap;
-$("#pHp").style.width=Math.max(0,S.hp/st.hp*100)+"%";
-$("#tHp").textContent="生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp;
-$("#pMp").style.width=Math.min(100,S.mp/maxm*100)+"%";
-$("#tMp").textContent="气力 "+Math.round(S.mp)+" / "+maxm;
+E("hGoldTxt").textContent=nf(S.gold)+" 金币";
+E("hPower").textContent=nf(calcPower(st));
+if(S.realm===2){E("hCurLbl").textContent="灵晶";E("hCrystal").textContent=nf(S.spirit||0);}
+else{E("hCurLbl").textContent="水晶";E("hCrystal").textContent=nf(S.crystal);}
+E("bagCap").textContent=S.bag.length+" / "+S.bagCap;
+E("pHp").style.width=Math.max(0,S.hp/st.hp*100)+"%";
+E("tHp").textContent="生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp;
+E("pMp").style.width=Math.min(100,S.mp/maxm*100)+"%";
+E("tMp").textContent="气力 "+Math.round(S.mp)+" / "+maxm;
 const nv=need(S.lv),capd=S.lv>=levelCap();
-$("#pExp").style.width=(capd?100:Math.min(100,S.exp/nv*100))+"%";
-$("#tExp").textContent="经验 "+(capd?100:Math.round(S.exp/nv*100))+"% Lv"+S.lv;
+E("pExp").style.width=(capd?100:Math.min(100,S.exp/nv*100))+"%";
+E("tExp").textContent="经验 "+(capd?100:Math.round(S.exp/nv*100))+"% Lv"+S.lv;
 renderMon();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
-const bb=$("#btnBoss");if(bb)bb.textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
+const bb=E("btnBoss");if(bb)bb.textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
 const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
-const bt=$("#btnTrial");
+const bt=E("btnTrial");
 if(bt)bt.textContent=S.realm===2?(tLeft>0?"历练 "+tLeft+"s":"历练副本（逐层）"):(tLeft>0?"历练 "+tLeft+"s":"历练副本");
-const gl=$("#goalLine");if(gl)gl.textContent=goalText();
+const gl=E("goalLine");if(gl)gl.textContent=goalText();
 renderQuestLine();
 }
 function render(refreshPanes){
@@ -3290,7 +3303,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.34";
+const VER="4.35";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3419,7 +3432,7 @@ st.spirit=st.spirit||0;st.point=st.point||0;
 st.ticket=st.ticket||0;st.rerollCnt=st.rerollCnt||0;
 st.tower=Object.assign({lv:1,best:0,end:0},st.tower||{});
 st.quest=st.quest||null;st.affDex=st.affDex||{};st.chain=st.chain||null;st.nemesis=!!st.nemesis;
-st.xmWin=st.xmWin||0;st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
+st.xmWin=st.xmWin||0;st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};if(st.tower)delete st.tower.pv;st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
 try{const ak=affDexKeys();Object.keys(st.affDex||{}).forEach(k=>{if(ak.indexOf(k)<0)delete st.affDex[k];});}catch(e){}
 st.worldEv=st.worldEv||null;st.worldEvNext=st.worldEvNext||0;
@@ -3649,7 +3662,7 @@ const txt=String($("#saveBox").value||"").trim();
 if(!txt){notice("先把存档粘进框里。","warn");return;}
 try{
 const o=await unpackSave(txt);if(!o||typeof o.lv!=="number")throw 0;
-S=normalizeState(o);rehydrateUid();
+S=normalizeState(o);S.deadEnd=0;rehydrateUid();
 cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
 }catch(e){
@@ -3664,9 +3677,9 @@ if(!confirm("确定清空存档重来吗？调参解锁状态保留。"))return;
 try{localStorage.removeItem(KEY);for(let i=0;i<3;i++)localStorage.removeItem(KEY+":s"+i);}catch(e){}
 try{if(window.NativeStore&&NativeStore.clear)NativeStore.clear();}catch(e){}
 try{idbClear();}catch(e){}
-S=blank();cur=null;uid=1;sitReady=0;rateAcc={g:0,e:0,ms:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
+S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
 starterKit();
-$("#log").innerHTML="";spawn();renderChips();render();
+applyUiMode(S.uiMode);$("#log").innerHTML="";spawn();renderChips();render();
 log("新的旅程开始了，你套上一身新手白装走出了新手村。","gold");
 }
 function redeem(){
@@ -3757,18 +3770,20 @@ $("#cfgWrap").style.display=un?"block":"none";
 if(un&&$("#cfgList").childElementCount!==CFG_DEF.length)renderCfg();
 renderRec();
 }
-function bind(){
-$("#btnRest").onclick=()=>{
+function sitMeditate(){
 const now=Date.now();
-if(now<sitReady){notice("气息没调匀，再等 "+Math.ceil((sitReady-now)/1000)+" 秒。","warn");return;}
-sitReady=now+60000;S.hp=stats().hp;S.mp=maxMp();S.sitCount=(S.sitCount||0)+1;
-notice("打坐完成，生命与气力尽复（下次 60 秒）。","good");render();
-};
+const sitLeft=Math.max(0,(S.sitReady||0)-now);
+if(sitLeft>0){notice("气息没调匀，再等 "+Math.ceil(sitLeft/1000)+" 秒。","warn");return false;}
+S.sitReady=now+60000;S.hp=stats().hp;S.mp=maxMp();S.sitCount=(S.sitCount||0)+1;
+notice("打坐完成，生命与气力尽复（下次 60 秒）。","good");render();save();return true;
+}
+function bind(){
+$("#btnRest").onclick=sitMeditate;
 $("#btnBoss").onclick=()=>{
-if(cur&&cur.heaven&&cur.hp>0){notice("天道在上，先了结这一战。","warn");return;}
 const now=Date.now();
 if(now<(S.bossReady||0)){notice("BOSS 气息未散，还要 "+Math.ceil((S.bossReady-now)/1000)+" 秒。","warn");return;}
-S.bossReady=now+90000;S.hp=stats().hp;S.mp=maxMp();spawnBoss();render();
+if(!fightGuard())return;
+spawnBoss();S.bossReady=now+90000;S.hp=stats().hp;S.mp=maxMp();render();
 };
 $("#btnTrial").onclick=doTrial;
 $("#btnTower").onclick=()=>{
@@ -3838,6 +3853,14 @@ save();
 }catch(e){}
 });}catch(e){}
 }
+function verNewer(cur,remote){
+const a=String(cur).split(".").map(Number),b=String(remote).split(".").map(Number);
+for(let i=0;i<Math.max(a.length,b.length);i++){
+const x=a[i]||0,y=b[i]||0;
+if(y!==x)return y>x;
+}
+return false;
+}
 function boot(){
 loadCfg();bind();
 const ok=load();rehydrateUid();runStat={t0:Date.now(),sp:0,exp:0,drop:0};
@@ -3865,8 +3888,8 @@ try{if(document.addEventListener)document.addEventListener("visibilitychange",()
 function checkUpdate(){
 try{
 fetch("BUILD.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
-const m=t.match(/v(\d+\.\d+)/);if(!m)return;
-if(parseFloat(m[1])>parseFloat(VER))toast("发现新版本 v"+m[1]+"，刷新页面即可更新","good");
+const m=t.match(/v(\d+(?:\.\d+)+)/);if(!m)return;
+if(verNewer(VER,m[1]))toast("发现新版本 v"+m[1]+"，刷新页面即可更新","good");
 }).catch(()=>{});
 }catch(e){}
 }
