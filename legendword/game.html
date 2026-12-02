@@ -387,7 +387,8 @@ log(m,c);
 try{if(document.querySelector("#pane0").classList.contains("on"))toast(m,c);}catch(e){}
 }
 function trimLog(){while(logBuf.length>CONFIG.maxLog)logBuf.pop();renderLog();}
-function dayKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}   // 不补零时 iOS/Safari 解析 "2026-12-2T00:00:00" 会得到 Invalid Date，签到连签永远不清零
+let _dkCache="",_dkAt=0;
+function dayKey(){const now=Date.now();if(now-_dkAt<5000&&_dkCache)return _dkCache;const d=new Date(now);_dkCache=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");_dkAt=now;return _dkCache;}   // 不补零时 iOS/Safari 解析 "2026-12-2T00:00:00" 会得到 Invalid Date；5 秒缓存降低每次掉落/回收都 new Date 的开销
 function hourNow(){return new Date().getHours();}
 function isDouble(){
 const h=hourNow();
