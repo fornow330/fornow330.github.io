@@ -167,6 +167,7 @@ function tEl(id,v){const c=_vc[id]||(_vc[id]={});if(c.t===v)return;c.t=v;const e
 function wEl(id,v){const c=_vc[id]||(_vc[id]={});if(c.w===v)return;c.w=v;const e=E(id);if(e)e.style.width=v;}
 function nEl(id,n,fmt){const c=_vc[id]||(_vc[id]={});if(c.n===n)return;c.n=n;const e=E(id);if(e)e.textContent=fmt?fmt(n):String(n);}
 function n2El(id,a,b,fmt){const c=_vc[id]||(_vc[id]={});if(c.a===a&&c.b===b)return;c.a=a;c.b=b;const e=E(id);if(e)e.textContent=fmt(a,b);}
+function n3El(id,a,b,c,fmt){const q=_vc[id]||(_vc[id]={});if(q.a===a&&q.b===b&&q.c===c)return;q.a=a;q.b=b;q.c=c;const e=E(id);if(e)e.textContent=fmt(a,b,c);}
 function pEl(id,v){v=Math.round(v*10)/10;const c=_vc[id]||(_vc[id]={});if(c.p===v)return;c.p=v;const e=E(id);if(e)e.style.width=v+"%";}
 function cEl(id,v){const c=_vc[id]||(_vc[id]={});if(c.c===v)return;c.c=v;const e=E(id);if(e)e.className=v;}
 function E(id){const c=_elCache[id];if(c&&c.parentNode)return c;const e=(document.getElementById?document.getElementById(id):null)||$(("#"+id));if(e)_elCache[id]=e;return e;}
@@ -532,7 +533,10 @@ const QUESTS=[
 {k:"trial",n:"完成历练秘境",goal:2,rew:"强化石 ×3 + 灵晶",rew0:"强化石 ×3 + 水晶 ×10"}
 ];
 function questEnsure(){
-if(!S.quest||S.quest.d!==dayKey())S.quest={d:dayKey(),c:{aff:0,boss:0,trial:0},claim:{}};
+if(!S.quest||S.quest.d!==dayKey()){
+const step0=(S.quest&&S.quest.step)||0;   // 新手任务和除魔任务共用 S.quest，跨天重置时别把 step 一起清了
+S.quest={d:dayKey(),c:{aff:0,boss:0,trial:0},claim:{},step:step0};
+}
 S.quest.c=S.quest.c||{aff:0,boss:0,trial:0};
 S.quest.claim=S.quest.claim||{};
 return S.quest;
@@ -957,7 +961,7 @@ log("天穹压下，九重雷劫滚滚而来……底蕴越厚，活下来的可
 for(let i=1;i<=8;i++)log("第 "+i+" 道雷劫落下，你以装备与养成的底蕴硬接。","sys");
 if(Math.random()*100<r.pct){
 S.realm=1;S.map=0;S.exp=0;cur=null;
-S.mapTier={};S.mapSel=undefined;   // 新世界的地图编号从 0 重来，别继承凡界图 0 的天罚档/手动锁图
+S.mapTier={};S.mapSel=undefined;S.chain=null;   // 新世界的地图编号从 0 重来，连斩计数也别带过去，别继承凡界图 0 的天罚档/手动锁图
 S.hp=stats().hp;S.mp=maxMp();
 log("第九道雷劫贯穿天灵——肉身不坏，神魂出窍，你飞升了！","boss");
 notice("★ 飞升成功：等级上限提升至 200，仙界已开启。","gold");
@@ -996,7 +1000,7 @@ S.relic={lantern:0,ding:0,mirror:0,seal:0,bell:0,pearl:0};
 S.zodiac=0;S.soul=0;S.soulLv=0;S.legacyLv=0;S.supreme={weapon:0,armor:0,helmet:0,boots:0};
 S.title=0;S.transmog=0;S.specialRing=0;S.prestige=0;S.attr={atk:0,def:0,hp:0,pts:0};S.point=0;
 S.dp={atk:0,def:0,hpm:0,crit:0,pts:6};
-S.realm=2;S.lv=200;S.exp=0;S.map=0;S.mode="normal";S.mapTier={};S.mapSel=undefined;S.hp=stats().hp;S.mp=maxMp();
+S.realm=2;S.lv=200;S.exp=0;S.map=0;S.mode="normal";S.mapTier={};S.mapSel=undefined;S.chain=null;S.hp=stats().hp;S.mp=maxMp();
 cur=null;
 log("界门碎裂，旧世界的装备与养成全部封印在身后。你踏入大世界，只剩一副赤手空拳。","boss");
 notice("★ 进入大世界：等级 200-1000，旧装备与养成已封印，属性从头成长。","gold");
@@ -1695,6 +1699,7 @@ S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
 const sp=Math.round((60+Math.floor((S.lv-200)*1.6))*cfg.sp*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
 gainCrystal(4*layer);S.mat.enh+=2*layer;
+questAdd("trial",1);   // 大世界每清一层也算一次历练
 log("【秘境】"+cfg.n+" 清空：灵晶 +"+nf(sp)+"、"+crystalTxt(4*layer)+"、强化石 ×"+(2*layer)+"。","gold");
 notice("秘境"+cfg.n+" 通过：灵晶 +"+nf(sp),"gold");
 if(Math.random()<cfg.art)grantGrowArt();
@@ -2122,6 +2127,7 @@ notice("★ 传世 "+S.legacyLv+" 重，全属性 +"+(S.legacyLv*1.5).toFixed(1)
 }
 function zodiacCost(){return {stone:S.zodiac+1,gold:Math.round(500*(S.zodiac+1)*(1+S.lv*0.05))};}
 function unlockZodiac(){
+if(sealedGrow())return;
 if(S.zodiac>=12){notice("十二生肖已集齐。","warn");return;}
 const c=zodiacCost();
 if(S.mat.zodiac<c.stone){notice("生肖石不足（需要 "+c.stone+" 颗）。","warn");return;}
@@ -2131,6 +2137,7 @@ notice("★ 点亮生肖【"+ZODIAC[S.zodiac-1]+"】，已集 "+S.zodiac+"/12。
 }
 function relicCost(k){return {frag:1+S.relic[k],gold:Math.round(400*(S.relic[k]+1)*(1+S.lv*0.04))};}
 function upRelic(k){
+if(sealedGrow())return;
 const r=RELICS.find(x=>x.k===k);
 if(S.relic[k]>=15){notice("【"+r.n+"】已淬到 15 级。","warn");return;}
 const c=relicCost(k);
@@ -2141,6 +2148,7 @@ notice("★【"+r.n+"】到 "+S.relic[k]+" 级。","gold");render();save();
 }
 function soulCost(){return {soul:100*(S.soulLv+1),gold:Math.round(300*(S.soulLv+1))};}
 function upSoul(){
+if(sealedGrow())return;
 if(S.soulLv>=30){notice("魔魂已 30 级。","warn");return;}
 const c=soulCost();
 if(S.soul<c.soul){notice("魂力不足（击杀攒魂，回收也给魂）。","warn");return;}
@@ -2149,6 +2157,7 @@ S.soul-=c.soul;S.gold-=c.gold;S.soulLv++;
 notice("★ 魔魂 "+S.soulLv+" 级，攻击 +"+(S.soulLv*2)+"%。","gold");render();save();
 }
 function upSupreme(k){
+if(sealedGrow())return;
 if(S.lv<60){notice("至尊装备 60 级才开启。","warn");return;}
 if(S.supreme[k]>=15){notice("这件至尊已满级。","warn");return;}
 const stone=2+S.supreme[k],gold=Math.round(1500*(S.supreme[k]+1)*(1+S.lv*0.05));
@@ -2181,6 +2190,7 @@ const PRESTIGE_LV=35,PRESTIGE_STEP=35,PRESTIGE_COST=5,PRESTIGE_DAILY=3;
 // 转生门槛：第 1 转 35 级，之后每转 +35 级（第 4 转要 140 级）
 function prestigeReq(){return PRESTIGE_LV+(S.prestige||0)*PRESTIGE_STEP;}
 function doPrestige(){
+if(S.realm!==0){notice("只有凡界才能转生；大世界不继承转生加成。","warn");return;}
 if((S.prestigeToday||0)>=PRESTIGE_DAILY){notice("今日转生次数已用完（"+PRESTIGE_DAILY+"/"+PRESTIGE_DAILY+"），明天再来。","warn");return;}
 const req=prestigeReq();
 if(S.lv<req){notice("第 "+(S.prestige+1)+" 转要 Lv"+req+"，你现在 Lv"+S.lv+"。","warn");return;}
@@ -2484,6 +2494,7 @@ if(Math.random()<0.35)S.mat.relic+=2;
 if(Math.random()<0.25)S.mat.zodiac+=1;
 if(Math.random()<0.2)S.mat.legacy+=1;
 const up=gainExp(gain);
+questAdd("trial",1);   // 除魔任务「完成历练秘境」原来没人记数，永远完不成，日常宝箱也跟着拿不到
 if(S.realm===2)syncGrowArt();
 notice("历练完成：经验 "+nf(gain)+"、强化石 ×3、"+crystalTxt(5)+(up?"，升 "+up+" 级":""),"gold");
 checkAch();render();save();
@@ -2647,9 +2658,8 @@ function qStep(){S.quest=S.quest||{step:0};return S.quest.step||0;}
 let questSig="";
 function renderQuestLine(){
 const box=$("#questLine");if(!box)return;
-if(S.lv>=20){box.style.display="none";return;}
 const i=qStep();
-if(i>=NEWBIE.length){box.style.display="none";return;}
+if(i>=NEWBIE.length){box.style.display="none";return;}   // 只按进度隐藏：到 Lv20 就藏会把第 5 步奖励吞掉
 const q=NEWBIE[i],ok=q.done();
 const sig=i+"|"+ok;
 if(sig===questSig&&box.style.display!=="none")return;
@@ -2714,8 +2724,8 @@ _monLvTxt=(tLeft?("限时 "+tLeft+"s · "):"")+(cur.heaven?("Lv"+cur.lv+" · 天
 }
 tEl("monName",_monNameTxt);
 tEl("monLv",_monLvTxt);
-wEl("monHp",Math.max(0,Math.min(100,cur.hp/cur.maxhp*100))+"%");
-tEl("monHpTxt",Math.max(0,Math.round(cur.hp))+" / "+nf(cur.maxhp)+"（"+Math.max(0,Math.round(cur.hp/cur.maxhp*100))+"%）");
+pEl("monHp",Math.max(0,Math.min(100,cur.hp/cur.maxhp*100)));
+n2El("monHpTxt",Math.round(cur.hp),Math.round(cur.maxhp),(a,b)=>"生命 "+Math.max(0,a)+" / "+nf(b)+"（"+Math.max(0,Math.round(a/b*100))+"%）");
 }
 let _skB=null;
 function renderSkillBtns(){
@@ -2754,14 +2764,14 @@ nEl("hGoldTxt",S.gold,v=>nf(v)+" 金币");           // 数值没变就不拼字
 nEl("hPower",calcPower(st),nf);
 if(S.realm===2){tEl("hCurLbl","灵晶");nEl("hCrystal",S.spirit||0,nf);}
 else{tEl("hCurLbl","水晶");nEl("hCrystal",S.crystal||0,nf);}
-tEl("bagCap",S.bag.length+" / "+S.bagCap);
+n2El("bagCap",S.bag.length,S.bagCap,(a,b)=>a+" / "+b);
 pEl("pHp",Math.max(0,S.hp/st.hp*100));
 n2El("tHp",Math.round(S.hp),st.hp,(a,b)=>"生命 "+Math.max(0,a)+" / "+b);
 pEl("pMp",Math.min(100,S.mp/maxm*100));
 n2El("tMp",Math.round(S.mp),maxm,(a,b)=>"气力 "+a+" / "+b);
 const nv=need(S.lv),capd=S.lv>=levelCap();
 pEl("pExp",capd?100:Math.min(100,S.exp/nv*100));
-tEl("tExp","经验 "+(capd?100:Math.round(S.exp/nv*100))+"% Lv"+S.lv);
+n3El("tExp",capd?100:Math.round(S.exp/nv*100),S.lv,capd,(p,lv,cap)=>"经验 "+p+"% Lv"+lv);
 renderMon();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
 const bb=E("btnBoss");if(bb)bb.textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
@@ -3202,7 +3212,7 @@ const c1=D("card");
 const w1=(S.art||{}).weapon, a1=(S.art||{}).armor;
 c1.innerHTML='<div class="row"><span>武器</span><span class="muted">'+(w1?artTitle(w1):"空")+'</span></div>'+
 '<div class="row"><span>甲</span><span class="muted">'+(a1?artTitle(a1):"空")+'</span></div>'+
-'<div class="sub">六个部位：武器、甲、头巾、项链、腰带、鞋子，各自侧重不同属性（武器偏攻击、甲偏防御生命、头巾偏生命、项链偏攻击加成与暴击、腰带偏减伤、鞋子偏暴击加成）。普通怪不掉灵器，精英怪（击杀任意怪 1/10 出现）1/8 掉，BOSS 必掉。</div>'+
+'<div class="sub">六个部位：武器、甲、头巾、项链、腰带、鞋子，各自侧重不同属性（武器偏攻击、甲偏防御生命、头巾偏生命、项链偏攻击加成与暴击、腰带偏减伤、鞋子偏暴击加成）。大世界不产普通装备：专属灵器只来自 BOSS、秘境机缘（6%/14%/26%/35%）与虚空裂隙必掉。</div>'+
 '<div class="sub">品质凡/灵/仙/神各分下中上品，词条 3-12 条全随机；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
 '<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），历练副本有极低概率觉醒。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后重复机缘转为灵晶。";})()+'</div>';
 const acts1=D("acts");
@@ -3479,7 +3489,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.41";
+const VER="4.42";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3646,9 +3656,12 @@ st.realm=(st.realm===1||st.realm===2)?st.realm:0;
 st.spirit=st.spirit||0;st.point=st.point||0;
 st.ticket=st.ticket||0;st.rerollCnt=st.rerollCnt||0;
 st.tower=Object.assign({lv:1,best:0,end:0},st.tower||{});
-st.tower.lv=Math.floor(num(st.tower.lv,1,1,50));st.tower.best=Math.floor(num(st.tower.best,0,0,50));st.tower.end=Math.floor(num(st.tower.end,0,0,50));
+st.tower.lv=Math.floor(num(st.tower.lv,1,1,50));st.tower.best=Math.floor(num(st.tower.best,0,0,50));
+st.tower.end=Math.floor(num(st.tower.end,0,0,1e6));   // 浮屠塔是无限的，原来钳 50 会把 100 层之后的进度存档截断
 st.quest=st.quest||null;st.affDex=st.affDex||{};st.chain=st.chain||null;st.nemesis=!!st.nemesis;
-st.xmWin=st.xmWin||0;st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};if(st.tower)delete st.tower.pv;st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
+st.prestige=Math.floor(num(st.prestige,0,0,4));   // 凡界最多 4 转，脏档 999 转会直接 ×100 属性
+st.nchain=Math.floor(num(st.nchain,0,0,12));
+st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};if(st.tower)delete st.tower.pv;st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
 try{const ak=affDexKeys();Object.keys(st.affDex||{}).forEach(k=>{if(ak.indexOf(k)<0)delete st.affDex[k];});}catch(e){}
 st.worldEv=st.worldEv||null;st.worldEvNext=st.worldEvNext||0;
@@ -3806,7 +3819,7 @@ const cmp=[0,1,2].map(i=>{const t=TIANFA[i];const sk=Math.round(spKill*t.drop/t.
 return '<div class="row"><span>'+t.n+'（强度×'+t.mul+'）</span><span>灵晶 '+nf(km?sk*ek:sk)+'/分 · 经验 '+(km?nf(ek*perKill):"—")+'/分</span></div>';});
 out.push('<div class="sub" style="margin-top:6px;color:#e0b34a">三档收益对照（当前图）</div>'+cmp.join(""));
 out.push('<div class="sub" style="margin-top:6px;color:#e0b34a">各线收益（每次/每分钟）</div>');
-out.push('<div class="sub">天关：'+nf(1200+S.lv*10)+' 灵晶 / 30 秒（每日 3 次）<br>秘境：'+MIJING.map(c=>c.n+" "+nf(Math.round((40+(S.lv-200)*1.2)*c.sp*CONFIG.spiritRate))).join(" · ")+'<br>BOSS：冷却 90 秒，灵晶约为普通怪的 3 倍＋专属灵器机缘</div>');
+out.push('<div class="sub">天关：'+nf(1200+S.lv*10)+' 灵晶 / 30 秒（每日 3 次）<br>秘境：'+MIJING.map(c=>c.n+" "+nf(Math.round((60+Math.floor((S.lv-200)*1.6))*c.sp*CONFIG.spiritRate))).join(" · ")+'<br>BOSS：冷却 90 秒，灵晶约为普通怪的 3 倍＋专属灵器机缘</div>');
 }else{
 out.push(line("境界","凡界/天空不显示灵晶收支，进入大世界后开启"));
 }
@@ -3821,7 +3834,7 @@ const st=$("#achState");if(st)st.textContent=got+" / "+ACHS.length;
 box.innerHTML="";
 if(S.achNew){
 const tip=D("sub");tip.style.color="#e0b34a";
-tip.textContent="新达成 "+S.achNew+" 条成就，水晶已自动入账。";
+tip.textContent="新达成 "+S.achNew+" 条成就，"+(S.realm===2?"灵晶":"水晶")+"已自动入账。";
 box.appendChild(tip);
 S.achNew=0;save();
 }
@@ -3887,6 +3900,7 @@ if(!txt){notice("先把存档粘进框里。","warn");return;}
 try{
 const o=await unpackSave(txt);if(!o||typeof o.lv!=="number")throw 0;
 S=normalizeState(o);S.deadEnd=0;S.auto=true;rehydrateUid();
+S.hp=stats().hp;S.mp=maxMp();   // 导出时若是 0 血（死亡/天道失败），导进来别带着 0 血开局
 cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
 }catch(e){
@@ -3904,7 +3918,7 @@ try{idbClear();}catch(e){}
 S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
 bagDirty=1;towerPV={};
 starterKit();
-S.auto=true;S.hp=stats().hp;S.mp=maxMp();   // 新档不能 0 血开场，否则第一 tick 直接被判死
+S.auto=CONFIG.autoFight!==false;S.hp=stats().hp;S.mp=maxMp();   // 新档不能 0 血开场，否则第一 tick 直接被判死
 applyUiMode(S.uiMode);$("#log").innerHTML="";spawn();renderChips();render();
 log("新的旅程开始了，你套上一身新手白装走出了新手村。","gold");
 }

@@ -1,23 +1,18 @@
-v4.41
-bytes 238955
-md5 d3228773c9cc2bc5de488e2c403de62b
-date 2026-12-02
+v4.42
+bytes 240245
+md5 4de2bd99c2e71e9f0b49d0c3d9658f54
 
-== v4.41 改动（12 项修复 + 3 项性能） ==
-1. 「自动挂机」开关是摆设：applyRuntime 无条件 S.auto=true，关掉照样打 → 改为跟随 CONFIG.autoFight
-2. 加点不落盘、还能写野键：allocAttr 只 render 不 save，且不限 k → 白名单 + 立即存档
-3. 大世界重置属性白花灵晶：resetAttr 收 60 灵晶，换回的属性点在大世界完全不参与计算 → sealedGrow 拦截
-4. 天罚档脏值会崩 tick：mapTier 直接拿存档值索引 TIANFA，3/NaN 得到 undefined，spawn 读 tf.mul 抛异常 → 只认 0/1/2
-5. setMapTier 不校验档位：野值可写进存档，下一 tick 就触发上一条 → 只接受 0/1/2
-6. 飞升/进大世界继承旧天罚档和锁图：地图编号从 0 重来但 mapTier/mapSel 没清 → 新世界首图带着旧「绝境」，自动进阶也被锁死 → 过界时清空
-7. 专属灵器顶替普通灵器无补偿：grantGrowArt 直接覆盖该部位，一件普通神品凭空消失 → 先熔炼返还灵晶并提示
-8. 塔层预览不校验层号：towerRollPreview 对 0/999 层也扣灵晶，写进永不使用的预览键 → 限制 1~已开放层
-9. 脏档养成无上限：soulLv/legacyLv/transmog/zodiac/bagCap/rate 未钳制，改档可得 999 级加成与离谱离线收益 → 统一钳制
-10. 共鸣文案错字「暴暴伤」→「暴击伤害」
-11. 进秘境不回血蓝：塔/虚空/天关都回满，秘境带残血开局 → 进入先回满
-12. 天道/界门不拦进行中的战斗：塔/秘境打到一半点天道会把当前战覆盖掉；界门顺带也不回血 → 加 fightGuard + 回满
-
-== 性能 ==
-- 自动存档：快照由「每次存档写一份」改为每 3 次轮换一份，countSnaps 由每 5 秒读 3 次 localStorage 改为约 45 秒一次；重压档 30 次存档 15ms → 13ms，设备上少掉 2/3 的 200KB 同步写
-- 背包卡片：itemSub 原来每个字段各调一次 itStat（每次重算倍率并遍历词条），改为 itAgg 单件聚合一次，120 件背包重建少 5 次/件的词条遍历
-- renderFast：金币/战力/灵晶与血蓝经验条改为数值缓存，值没变就不拼字符串；4000 tick 216ms → 194~200ms
+12 fixes:
+1 quest trial never counted
+2 newbie final reward swallowed at Lv20
+3 newbie progress reset by daily quest reset
+4 chain carried into new realm
+5 world growth (soul/zodiac/relic/supreme) not sealed
+6 prestige allowed in world
+7 import at 0 hp
+8 resetAll forced auto
+9 tower.end clamped to 50
+10 dirty prestige/nchain/xmWin
+11 ach tip says crystal in world
+12 world art drop text + diag mijing formula
+perf: numeric caches mon hp / bagCap / exp
