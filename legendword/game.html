@@ -1811,7 +1811,7 @@ cur=null;spawn();
 }
 function die(){
 if(cur&&cur.tower){towerDie();return;}
-if(cur&&cur.nemesis&&S.nchain){S.nchain=0;log("复仇链断了：你倒在宿敌刀下，怨气散去。","warn");}
+if(cur&&cur.nemesis){S.nchain=0;S.nemesis=false;S.chain=null;log("复仇链断了：你倒在宿敌刀下，怨气散去。","warn");}   // 只清 nchain 的话下一只 BOSS 还是宿敌，永远甩不掉
 const wasHeaven=!!(cur&&cur.heaven);
 const lose=Math.floor(S.gold*0.15);S.gold-=lose;
 if(wasHeaven){
@@ -1989,7 +1989,7 @@ const it=pick[s.k];if(!it)continue;
 const i=S.bag.indexOf(it);if(i<0)continue;
 const old=S.eq[s.k];
 if(old&&isLocked(old))continue;   // 锁定=不想被换，一键换装也不能把它挤进背包
-S.eq[s.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old);changed++;
+S.eq[s.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old);S.equipCount=(S.equipCount||0)+1;changed++;
 }
 if(changed){bagDirty=1;enforceBag();}
 notice(changed?"一键换装完成，换上 "+changed+" 件更好的。":"背包里没有更好的装备。",changed?"good":"warn");
@@ -2628,6 +2628,7 @@ const prev=D("chip");prev.textContent="←";prev.style.flex="0 0 34px";
 prev.onclick=()=>{if(i>0)goMapIdx(i-1);else notice("已经是最前面那张图了。","warn");};
 const mid=D("chip on");mid.style.flex="1";
 mid.textContent=(i+1)+"/"+list.length+" · "+m.n+"（Lv"+m.lv[0]+"+"+(S.lv<m.lv[0]?" · 未解锁":"")+"）";
+mid.onclick=()=>{mapOpen=true;renderChips();};   // 点当前图名展开全图列表，原来这块是死的
 const next=D("chip");next.textContent="→";next.style.flex="0 0 34px";
 next.onclick=()=>{if(i+1<list.length)goMapIdx(i+1);else notice("已经到最后一张图了。","warn");};
 const all=D("chip");all.textContent="全部";all.style.flex="0 0 46px";
@@ -2865,7 +2866,7 @@ if(E("pane2").classList.contains("on"))renderChar();
 if(E("pane3").classList.contains("on"))renderGrow();
 if(E("pane4").classList.contains("on"))renderWelfare();
 }
-E("bagCap").textContent=S.bag.length+" / "+S.bagCap;
+n2El("bagCap",S.bag.length,S.bagCap,(a,b)=>a+" / "+b);
 }
 function affBlock(it){
 if(!it.affs||!it.affs.length)return "";
@@ -2997,7 +2998,7 @@ ART_KINDS.forEach(sl=>{
 const it=(S.art||{})[sl];
 const c=D("card");
 if(!it){
-c.innerHTML='<div class="row"><span style="color:#6b6870">'+ART_SLOT[sl]+'</span><span style="color:#4d4a52">空</span></div><div class="sub">精英怪 1/8 掉，BOSS 必掉。</div>';
+c.innerHTML='<div class="row"><span style="color:#6b6870">'+ART_SLOT[sl]+'</span><span style="color:#4d4a52">空</span></div><div class="sub">专属灵器：BOSS 必掉、秘境机缘、虚空裂隙；不产普通装备。</div>';
 }else{
 const lines=it.affs.map((a,i)=>'<div class="sub lockline" data-k="'+sl+'" data-i="'+i+'" style="cursor:pointer;'+(a.lock?'color:#e0b34a':'')+'">· '+a.n+' +'+a.v+(["atkp","crit","amp","red","hpp","defp","luck","res"].indexOf(a.k)>=0?"%":"")+(a.lock?'  [已锁]':'')+'</div>').join("");
 c.innerHTML='<div class="row"><span style="color:'+["#c9c6bd","#6fce8a","#69a8ff","#f0a04a"][it.q]+'">'+artTitle(it)+'</span><span class="muted">评分 '+nf(artScore(it))+'</span></div>'+
@@ -3213,7 +3214,7 @@ const w1=(S.art||{}).weapon, a1=(S.art||{}).armor;
 c1.innerHTML='<div class="row"><span>武器</span><span class="muted">'+(w1?artTitle(w1):"空")+'</span></div>'+
 '<div class="row"><span>甲</span><span class="muted">'+(a1?artTitle(a1):"空")+'</span></div>'+
 '<div class="sub">六个部位：武器、甲、头巾、项链、腰带、鞋子，各自侧重不同属性（武器偏攻击、甲偏防御生命、头巾偏生命、项链偏攻击加成与暴击、腰带偏减伤、鞋子偏暴击加成）。大世界不产普通装备：专属灵器只来自 BOSS、秘境机缘（6%/14%/26%/35%）与虚空裂隙必掉。</div>'+
-'<div class="sub">品质凡/灵/仙/神各分下中上品，词条 3-12 条全随机；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
+'<div class="sub">品质凡/灵/仙/神各分下中上品，专属灵器词条 3-6 条全随机（上限 6）；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
 '<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），历练副本有极低概率觉醒。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后重复机缘转为灵晶。";})()+'</div>';
 const acts1=D("acts");
 const b1=D("mini b");b1.textContent="重铸灵器";
@@ -3484,12 +3485,12 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 '<div class="row" style="margin-top:8px"><span>第二页 · 双词缀组合</span><span style="color:'+(p>=21?"#9be0a2":"#8a877e")+'">'+p+' / 21</span></div>'+
 '<div class="sub">'+pairs.map(tag).join("")+'</div>'+
 '<div class="sub">已收录 '+total+' / 28 条 · 永久全属性 +'+affDexPct()+'%（每条 +0.3%，第一页集齐再 +1.2%，第二页集齐再 +3.6%，满 28 条共 +13.2%）</div>'+
-'<div class="sub">距下一张自选券还差 <b style="color:#e0b34a">'+(7-(total%7||0))+'</b> 条（当前 '+total+' / 28）。</div>'+
+'<div class="sub">'+(total>=28?'已集满 28 条，词缀自选券已全部结算。':'距下一张自选券还差 <b style="color:#e0b34a">'+(7-(total%7||0))+'</b> 条（当前 '+total+' / 28）。')+'</div>'+
 '<div class="sub muted">每集满 7 条送【词缀自选券】×1，重铸时可指定一条词缀必出。当前持有 '+(S.affPtr||0)+' 张。</div>';
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.42";
+const VER="4.43";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3560,7 +3561,7 @@ if(rateAcc&&rateAcc.ms>0){const w=Math.max(1,rateAcc.ms/1000);S.rate={g:rateAcc.
 S.offTs=Date.now();
 let js;try{js=JSON.stringify(S);}catch(e){return;}
 let ok=lsSet(KEY,js);
-if(!ok||lsGet(KEY)!==js){
+if(!ok||(saveIdx%5===0&&lsGet(KEY)!==js)){   // 每 5 次才回读校验，省一次 200KB 读取；写失败仍立即兜底
 // 写入失败（多半是配额满）：清掉旧快照再试一次主键
 try{for(let i=0;i<3;i++)localStorage.removeItem(KEY+":s"+i);}catch(e){}
 ok=lsSet(KEY,js);
@@ -3658,7 +3659,15 @@ st.ticket=st.ticket||0;st.rerollCnt=st.rerollCnt||0;
 st.tower=Object.assign({lv:1,best:0,end:0},st.tower||{});
 st.tower.lv=Math.floor(num(st.tower.lv,1,1,50));st.tower.best=Math.floor(num(st.tower.best,0,0,50));
 st.tower.end=Math.floor(num(st.tower.end,0,0,1e6));   // 浮屠塔是无限的，原来钳 50 会把 100 层之后的进度存档截断
-st.quest=st.quest||null;st.affDex=st.affDex||{};st.chain=st.chain||null;st.nemesis=!!st.nemesis;
+st.quest=st.quest||null;st.affDex=st.affDex||{};
+if(st.quest&&typeof st.quest==="object"){
+st.quest.step=Math.floor(num(st.quest.step,0,0,NEWBIE.length));   // 脏 step 会让新手任务取到 undefined 卡死
+st.quest.c=Object.assign({aff:0,boss:0,trial:0},st.quest.c||{});
+Object.keys(st.quest.c).forEach(k=>st.quest.c[k]=Math.floor(num(st.quest.c[k],0,0)));
+st.quest.claim=st.quest.claim||{};
+}
+st.ticket=Math.floor(num(st.ticket,0,0,1e6));st.affPtr=Math.floor(num(st.affPtr,0,0,1e6));
+st.grudge=Math.floor(num(st.grudge,0,0,1e6));st.nemBonus=Math.min(5,num(st.nemBonus,0,0,5));st.chain=st.chain||null;st.nemesis=!!st.nemesis;
 st.prestige=Math.floor(num(st.prestige,0,0,4));   // 凡界最多 4 转，脏档 999 转会直接 ×100 属性
 st.nchain=Math.floor(num(st.nchain,0,0,12));
 st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};if(st.tower)delete st.tower.pv;st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
@@ -3757,7 +3766,7 @@ notice("双倍离线奖励已入账：金币 +"+nf(r.g)+"、经验 +"+nf(r.e)+"�
 };
 }
 const resume=$("#btnOffResume"),close=$("#btnOffClose");
-if(resume)resume.onclick=()=>{m.style.display="none";S.auto=true;CONFIG.autoFight=true;
+if(resume)resume.onclick=()=>{m.style.display="none";S.auto=CONFIG.autoFight!==false;   // 别替玩家把自动挂机打开
 S.offReport=null;save();toast("继续挂机。","good");};
 if(close)close.onclick=()=>{m.style.display="none";S.offReport=null;save();};
 }
@@ -3815,7 +3824,8 @@ out.push(line("道行下一层",nf(cost)+(minNeed?"（约 "+minNeed+" 分钟）"
 out.push(line("升级耗时",km?("约 "+Math.ceil(kills/km)+" 分钟/级"):"先挂一分钟再看"));
 const perf=[0,1,2].map(i=>{const t=TIANFA[i];return t.n+" 收益指数 "+(t.drop/t.mul).toFixed(2);});
 out.push('<div class="sub" style="margin-top:6px;color:#e0b34a">天罚性价比（掉落/强度）</div><div class="sub">'+perf.join(" · ")+'</div>');
-const cmp=[0,1,2].map(i=>{const t=TIANFA[i];const sk=Math.round(spKill*t.drop/t.mul);const ek=Math.round(km/t.mul);
+const spBase=Math.max(0,Math.round((5+Math.floor(Math.max(0,S.lv-200)/8))*CONFIG.spiritRate));   // spKill 已含当前天罚掉落，三档对比要从基础值重新乘
+const cmp=[0,1,2].map(i=>{const t=TIANFA[i];const sk=Math.round(spBase*t.drop/t.mul);const ek=Math.round(km/t.mul);
 return '<div class="row"><span>'+t.n+'（强度×'+t.mul+'）</span><span>灵晶 '+nf(km?sk*ek:sk)+'/分 · 经验 '+(km?nf(ek*perKill):"—")+'/分</span></div>';});
 out.push('<div class="sub" style="margin-top:6px;color:#e0b34a">三档收益对照（当前图）</div>'+cmp.join(""));
 out.push('<div class="sub" style="margin-top:6px;color:#e0b34a">各线收益（每次/每分钟）</div>');
@@ -3843,7 +3853,7 @@ ACHS.forEach(a=>{
 const on=!!S.ach[a.id];
 const d=D("mini "+(on?"y":"off"));
 d.style.flex="1 1 30%";d.textContent=(on?"✔ ":"· ")+a.n;
-d.title=a.d+"（奖励水晶 "+a.r+"）";
+d.title=a.d+"（奖励 "+(S.realm===2?"灵晶 ×"+(a.r*3):"水晶 ×"+a.r)+"）";
 grid.appendChild(d);
 });
 box.appendChild(grid);
@@ -3899,7 +3909,7 @@ const txt=String($("#saveBox").value||"").trim();
 if(!txt){notice("先把存档粘进框里。","warn");return;}
 try{
 const o=await unpackSave(txt);if(!o||typeof o.lv!=="number")throw 0;
-S=normalizeState(o);S.deadEnd=0;S.auto=true;rehydrateUid();
+S=normalizeState(o);S.deadEnd=0;S.auto=CONFIG.autoFight!==false;rehydrateUid();
 S.hp=stats().hp;S.mp=maxMp();   // 导出时若是 0 血（死亡/天道失败），导进来别带着 0 血开局
 cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
@@ -4087,7 +4097,7 @@ const o=JSON.parse(raw);
 if(!o||typeof o.lv!=="number")return;
 // 数据库里只要比当前内存/本地存档更新就接管（本地写满时靠这条兜底）
 if(Number(o.offTs||0)<=Number(S.offTs||0))return;
-S=normalizeState(o);cur=null;S.auto=true;rehydrateUid();
+S=normalizeState(o);cur=null;S.auto=CONFIG.autoFight!==false;rehydrateUid();
 saveMeta.src="IndexedDB";saveMeta.last=Number(o.offTs)||0;
 if(S.daily.d!==dayKey())resetDaily();
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();

@@ -1,18 +1,18 @@
-v4.42
-bytes 240245
-md5 4de2bd99c2e71e9f0b49d0c3d9658f54
+v4.43
+bytes 241545
+md5 997d68f29bb64a38fd3fc31b8d0c767e
 
 12 fixes:
-1 quest trial never counted
-2 newbie final reward swallowed at Lv20
-3 newbie progress reset by daily quest reset
-4 chain carried into new realm
-5 world growth (soul/zodiac/relic/supreme) not sealed
-6 prestige allowed in world
-7 import at 0 hp
-8 resetAll forced auto
-9 tower.end clamped to 50
-10 dirty prestige/nchain/xmWin
-11 ach tip says crystal in world
-12 world art drop text + diag mijing formula
-perf: numeric caches mon hp / bagCap / exp
+1 bestEquip equipCount for newbie task
+2 death clears nemesis flag
+3 offline resume honors autoFight
+4 import honors autoFight
+5 idb boot honors autoFight
+6 world empty art slot drop text
+7 world art affix count text
+8 ach tooltip world reward
+9 diag tier compare double drop
+10 normalize quest step/c counters
+11 normalize ticket/affPtr/grudge/nemBonus
+12 affdex full-28 text + map chip click
+perf: save readback every 5th, bagCap numeric cache
