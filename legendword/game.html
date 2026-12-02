@@ -275,13 +275,18 @@ const I18N_RULES=[
 [/^剩下 (.+) 件（当前筛选）。/,"$1 items left (current filter)."],
 ];
 let LANG=(function(){try{const v=localStorage.getItem("fj_lang");if(v==="en"||v==="zh")return v;}catch(e){}try{return (navigator.language||"").toLowerCase().indexOf("zh")===0?"zh":"en";}catch(e){return "zh";}})();
+const I18N_CACHE=new Map();
 function i18nText(t){
 if(LANG!=="en"||!t)return t;
 const raw=t,key=t.trim();
 if(!key||/^[0-9\s.,%+×/·-]*$/.test(key))return t;
-const hit=I18N_DICT[key];if(hit)return t.replace(key,hit);
-for(const r of I18N_RULES){const m=key.match(r[0]);if(m){let o=r[1];m.slice(1).forEach((g,i)=>{o=o.replace("$"+(i+1),(I18N_DICT[g]||g));});return t.replace(key,o);}}
-return t;
+if(I18N_CACHE.has(raw))return I18N_CACHE.get(raw);
+let out=t;
+const hit=I18N_DICT[key];
+if(hit)out=t.replace(key,hit);
+else for(const r of I18N_RULES){const m=key.match(r[0]);if(m){let o=r[1];m.slice(1).forEach((g,i)=>{o=o.replace("$"+(i+1),(I18N_DICT[g]||g));});out=t.replace(key,o);break;}}
+if(I18N_CACHE.size<1200)I18N_CACHE.set(raw,out);
+return out;
 }
 let i18nMO=null;
 function i18nApply(root){
@@ -382,7 +387,7 @@ log(m,c);
 try{if(document.querySelector("#pane0").classList.contains("on"))toast(m,c);}catch(e){}
 }
 function trimLog(){while(logBuf.length>CONFIG.maxLog)logBuf.pop();renderLog();}
-function dayKey(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function dayKey(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}   // 不补零时 iOS/Safari 解析 "2026-12-2T00:00:00" 会得到 Invalid Date，签到连签永远不清零
 function hourNow(){return new Date().getHours();}
 function isDouble(){
 const h=hourNow();
@@ -1006,7 +1011,7 @@ S.zodiac=0;S.soul=0;S.soulLv=0;S.legacyLv=0;S.supreme={weapon:0,armor:0,helmet:0
 S.title=0;S.transmog=0;S.specialRing=0;S.prestige=0;S.attr={atk:0,def:0,hp:0,pts:0};S.point=0;
 S.dp={atk:0,def:0,hpm:0,crit:0,pts:6};
 S.realm=2;S.lv=200;S.exp=0;S.map=0;S.mode="normal";S.mapTier={};S.mapSel=undefined;S.chain=null;
-S.bossReady=0;S.trialReady=0;S.voidReady=0;S.shieldReady=0;S.fireReady=0;S.poisonReady=0;S.shieldEnd=0;   // 仙界冷却别带进大世界
+S.bossReady=0;S.trialReady=0;S.voidReady=0;S.shieldReady=0;S.fireReady=0;S.poisonReady=0;S.shieldEnd=0;S.towerPV={};S.towerRun=null;towerAll=false;   // 仙界冷却/旧塔预览别带进大世界
 S.hp=stats().hp;S.mp=maxMp();
 cur=null;
 log("界门碎裂，旧世界的装备与养成全部封印在身后。你踏入大世界，只剩一副赤手空拳。","boss");
@@ -1823,6 +1828,7 @@ cur=null;spawn();
 function die(){
 if(cur&&cur.tower){towerDie();return;}
 if(cur&&cur.nemesis){S.nchain=0;S.nemesis=false;S.chain=null;log("复仇链断了：你倒在宿敌刀下，怨气散去。","warn");}   // 只清 nchain 的话下一只 BOSS 还是宿敌，永远甩不掉
+else if(cur&&!cur.tower){S.nchain=0;S.chain=null;}   // 普通战死亡也应断连斩链，否则复活后 BOSS 计数继续涨
 const wasHeaven=!!(cur&&cur.heaven);
 const lose=Math.floor(S.gold*0.15);S.gold-=lose;
 if(wasHeaven){
@@ -1838,7 +1844,7 @@ log("你倒在秘境第 "+f+" 层，链式挑战中断，冷却重新计算。",
 notice("秘境挑战失败：停在"+MIJING[f-1].n+"，120 秒后可再来。","warn");
 }
 log("你倒下了…… 在安全区醒来，损失金币 "+nf(lose)+"。","warn");
-S.tgEnd=0;S.voidEnd=0;S.mjChain=0;
+S.tgEnd=0;S.voidEnd=0;S.mjChain=0;S.shieldEnd=0;
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;spawn();save();
 }
 function flushBagDirty(){
@@ -1913,7 +1919,7 @@ sellAt(x=>!prot(x),lo(8));
 sellAt(x=>!prot(x),lo(0));
 sellAt(x=>!prot(x),lo(0));   // 原来最后一轮只判 isLocked，会把「保护稀有词条」的件也卖掉
 if(g)S.gold+=g;
-if(n){bagDirty=1;log("背包塞满，自动清出 "+n+" 件，得 "+nf(g)+" 金币。","sys");}
+if(n){dailyAdd("rec",n);bagDirty=1;log("背包塞满，自动清出 "+n+" 件，得 "+nf(g)+" 金币。","sys");}
 if(S.bag.length>S.bagCap)log("背包超出上限（锁定/成长件太多），先手动清理。","warn");
 }
 function addItem(it){
@@ -1939,7 +1945,8 @@ S.equipCount=(S.equipCount||0)+1;   // 新手任务「穿上一件打到的装�
 if(old){S.bag.push(old);enforceBag();}
 log("你换上了 "+fullName(it)+"（"+it.slotName+"）。","good");
 }else if(canAutoSell(it)){
-S.gold+=Math.round(score(it)*1.2);const i=S.bag.indexOf(it);if(i>=0)S.bag.splice(i,1);
+S.gold+=Math.round(score(it)*1.2);const i=S.bag.indexOf(it);if(i>=0)S.bag.splice(i,1);bagDirty=1;
+dailyAdd("rec",1);   // 自动回收也要计入「回收 20 件」日常，否则开了自动回收永远完不成
 }
 }
 function wear(id){
@@ -2026,7 +2033,7 @@ if(q<5&&groups[k].length>=3){key=k;break;}
 }
 if(!key){if(!silent)notice("没有 3 件同部位同品质的装备可合。","warn");return 0;}
 const list=groups[key].sort((a,b)=>score(a)-score(b)).slice(0,3);
-const slotKey=list[0].slot,lv=Math.max(...list.map(x=>x.lv)),tier=list[0].tier,q=list[0].q+1;
+const slotKey=list[0].slot,lv=Math.max(...list.map(x=>x.lv)),tier=Math.max(...list.map(x=>x.tier||0)),q=list[0].q+1;   // 三件不同阶级合成时按最好阶级产出，不再固定拿第一件的阶级
 const merged=new Set(list);
 S.bag=S.bag.filter(x=>!merged.has(x));
 const it=mkItem(slotKey,lv,tier,q);
@@ -2554,7 +2561,7 @@ function claimSign(){
 if(S.sign.d===dayKey()){notice("今天已签到。","warn");return;}
 const prev=S.sign.d,today=dayKey();
 let days=(S.sign.days||0)+1;
-if(prev){const diff=Math.round((new Date(today+"T00:00:00")-new Date(prev+"T00:00:00"))/86400000);if(diff>1)days=1;}
+if(prev){const a=new Date(today+"T00:00:00"),b=new Date(prev+"T00:00:00");const diff=(isFinite(a)&&isFinite(b))?Math.round((a-b)/86400000):0;if(diff>1)days=1;}
 S.sign.days=days;S.sign.d=today;
 gainCrystal(20);S.mat.enh+=5;
 let extra="";
@@ -2899,9 +2906,11 @@ const slotRow=$("#bagSlotChips");slotRow.innerHTML="";
 const sOf=scCache();
 S.bag.sort((a,b)=>sOf(b)-sOf(a));
 // 一次遍历同时算出筛选结果与 6 个分类计数（原先 7 次全量遍历）
-const cnt={all:S.bag.length,better:0,empty:0,rare:0,lock:0,keep:0};
+const cnt={all:0,better:0,empty:0,rare:0,lock:0,keep:0};
 const list=[];
 for(const x of S.bag){
+if(bagView.slot&&x.slot!==bagView.slot)continue;   // 选了部位后，分类计数还按整包算会显示误导数字
+cnt.all++;
 const own=S.eq[x.slot];
 if(!own)cnt.empty++;
 if(sOf(x)>(own?sOf(own):0))cnt.better++;
@@ -2971,7 +2980,7 @@ push("专属灵器",artN+" / 6 件",artN,6,"六件套齐转灵晶");
 push("试炼塔","最高 "+(S.tower.best||0)+" / 50 层",S.tower.best||0,50,"每 10 层一层三星");
 push("心魔劫","已斩 "+(S.xmWin||0)+" / 5 重",S.xmWin||0,5,"清完加永久属性");
 push("道行","最高 "+Math.max(S.dp.atk||0,S.dp.def||0,S.dp.hpm||0,S.dp.crit||0)+" / 50 层",Math.max(S.dp.atk||0,S.dp.def||0,S.dp.hpm||0,S.dp.crit||0),50,"每 50 层一次里程碑");
-push("天道","Lv"+S.lv+" / 1000",S.lv,1000,"破碎虚空");
+push("天道",S.skyWin?"已破碎":"Lv"+S.lv+" / 1000",S.skyWin?1:S.lv,1000,S.skyWin?"已完成":"破碎虚空");
 }
 return out;
 }
@@ -3181,7 +3190,7 @@ const d=S.dp||{};
 sec("灵晶","大世界唯一资源 · 击杀域中怪物获得");
 const c0=D("card");
 c0.innerHTML='<div class="row"><span>当前灵晶</span><span style="color:#f0d093">'+nf(S.spirit||0)+'</span></div>'+
-'<div class="sub">大世界不产出装备、不产出金币材料；怪物掉落灵晶，用来洗练「道行」。</div>';
+'<div class="sub">大世界普通怪只掉灵晶；金币、材料来自日常/签到/秘境与熔炼，装备只掉专属灵器。</div>';
 box.appendChild(c0);
 sec("道行","四维从 0 开始成长");
 const rows=[["atk","攻击","+140 攻击"],["def","防御","+90 防御"],["hpm","生命","+2400 生命"],["crit","暴击","+2% 暴击"]];
@@ -3224,7 +3233,7 @@ c1.innerHTML='<div class="row"><span>武器</span><span class="muted">'+(w1?artT
 '<div class="row"><span>甲</span><span class="muted">'+(a1?artTitle(a1):"空")+'</span></div>'+
 '<div class="sub">六个部位：武器、甲、头巾、项链、腰带、鞋子，各自侧重不同属性（武器偏攻击、甲偏防御生命、头巾偏生命、项链偏攻击加成与暴击、腰带偏减伤、鞋子偏暴击加成）。大世界不产普通装备：专属灵器只来自 BOSS、秘境机缘（6%/14%/26%/35%）与虚空裂隙必掉。</div>'+
 '<div class="sub">品质凡/灵/仙/神各分下中上品，专属灵器词条 3-6 条全随机（上限 6）；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
-'<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），历练副本有极低概率觉醒。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后重复机缘转为灵晶。";})()+'</div>';
+'<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），秘境四层机缘 35%、虚空裂隙必掉。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后重复机缘转为灵晶。";})()+'</div>';
 const acts1=D("acts");
 const b1=D("mini b");b1.textContent="重铸灵器";
 b1.onclick=()=>{goPanel("2");toast("已跳到角色页，点各部位右下角的「重铸」即可洗词条","good");};
@@ -3499,7 +3508,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.45";
+const VER="4.46";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3565,6 +3574,7 @@ idbOpen(db=>{try{const tx=db.transaction("save","readonly");const r=tx.objectSto
 }
 function save(){
 S.ver=4;
+["lv","exp","hp","mp","gold","crystal","spirit","point","kills","bossKills","fame","soul","ticket","affPtr","grudge"].forEach(k=>{if(!isFinite(S[k]))S[k]=0;else if(S[k]<0&&k!=="hp")S[k]=0;});   // 战斗里任何一次 undefined 加法都会把 NaN 写进存档，下次 load 直接拒绝整份档
 if(rateAcc&&rateAcc.ms>0){const w=Math.max(1,rateAcc.ms/1000);S.rate={g:rateAcc.g/w,e:rateAcc.e/w};}
 S.offTs=Date.now();
 let js;try{js=JSON.stringify(S);}catch(e){return;}
@@ -3578,7 +3588,7 @@ if(!ok)storageFull();
 }
 // 快照只在体积可控时写，且每 3 次存档才轮换一份：原来 5 秒一次连主档带快照写两份 200KB
 if(js.length<260000&&saveIdx%3===0){
-lsSet(KEY+":s"+((saveIdx/3)%3),js);
+lsSet(KEY+":s"+((Math.floor(saveIdx/3))%3),js);   // saveIdx/3 不取整会写出 s0.333/s0.666 这种键，3 份快照永远轮不到 s2
 }
 saveIdx++;
 saveMeta.last=Date.now();saveMeta.size=js.length;
@@ -3596,7 +3606,7 @@ function normalizeState(o){
 o=o||{};o.ver=Math.min(4,Number(o.ver)||0);
 const num=(v,d,lo,hi)=>!isFinite(v)?d:(hi!==undefined?Math.min(hi,Math.max(lo===undefined?-Infinity:lo,v)):(lo!==undefined?Math.max(lo,v):v));
 const b=blank();
-const st=Object.assign(b,o||{});
+const st=Object.assign({},b,o||{});   // 原来直接改写 b，脏字段会污染后面所有兜底默认值（b.rec.q 被写成字符串）
 st.mat=Object.assign({},b.mat,st.mat||{});
 st.meri=Object.assign({},b.meri,st.meri||{});
 st.relic=Object.assign({},b.relic,st.relic||{});
@@ -3604,11 +3614,17 @@ st.supreme=Object.assign({},b.supreme,st.supreme||{});
 st.skills=Object.assign({},b.skills,st.skills||{});
 st.attr=Object.assign({},b.attr,st.attr||{});
 st.rec=Object.assign({},b.rec,st.rec||{});
-st.daily=Object.assign({},b.daily,st.daily||{});
-st.dailyClaim=st.dailyClaim||{};
+st.daily=Object.assign({},b.daily,(st.daily&&typeof st.daily==="object")?st.daily:{});
+["kills","gold","drops","boss","rec","merge"].forEach(k=>st.daily[k]=Math.floor(Math.max(0,num(st.daily[k],0,0))));
+st.daily.d=typeof st.daily.d==="string"?st.daily.d:"";
+st.dailyClaim=(st.dailyClaim&&typeof st.dailyClaim==="object")?st.dailyClaim:{};
 st.dailyChest=st.dailyChest||0;
-st.sign=Object.assign({d:"",days:0},st.sign||{});
-st.gift=st.gift||{};st.dex=st.dex||{};st.ach=st.ach||{};
+st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign:{});
+st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
+st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};
+st.rec=Object.assign({},b.rec,(st.rec&&typeof st.rec==="object")?st.rec:{});
+st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
+st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领
 st.rate=Object.assign({g:0,e:0},st.rate||{});
 st.dp=Object.assign({atk:0,def:0,hpm:0,crit:0,pts:0},st.dp||{});
 // 脏档数值清洗：NaN 会让「材料不足」判断直接通过，白嫖强化/经脉；NaN 属性还会污染全属性
@@ -3625,7 +3641,8 @@ st.art=Object.assign(artBlank(),st.art||{});
 Object.keys(st.art).forEach(k=>{
 const it=st.art[k];if(!it||typeof it!=="object")return;
 it.lv=Math.floor(num(it.lv,200,200,1000));
-it.q=Math.floor(Math.min(3,num(it.q,0,0,3)));it.sub=Math.floor(Math.min(2,num(it.sub,0,0,2)));   // 小数 q 会让 ART_Q[q] 取到 undefined
+it.q=Math.floor(Math.min(3,num(it.q,0,0,3)));it.sub=Math.floor(Math.min(2,num(it.sub,0,0,2)));
+if(!it.pr||typeof it.pr!=="object")it.pr={a:null,b:null};   // 小数 q 会让 ART_Q[q] 取到 undefined
 if(!Array.isArray(it.affs))it.affs=artRollAffs(it.q||0,it.sub||0,it.lv,!!it.grow,k);
 it.affs=it.affs.filter(a=>a&&typeof a==="object"&&ART_AFF.some(x=>x.k===a.k));
 it.affs.forEach(a=>{a.v=Math.abs(num(a.v,0,0));a.n=a.n||((ART_AFF.find(x=>x.k===a.k)||{}).n||a.k);});
@@ -3675,7 +3692,7 @@ if(st.quest&&typeof st.quest==="object"){
 st.quest.step=Math.floor(num(st.quest.step,0,0,NEWBIE.length));   // 脏 step 会让新手任务取到 undefined 卡死
 st.quest.c=Object.assign({aff:0,boss:0,trial:0},st.quest.c||{});
 Object.keys(st.quest.c).forEach(k=>st.quest.c[k]=Math.floor(num(st.quest.c[k],0,0)));
-st.quest.claim=st.quest.claim||{};
+st.quest.claim=(st.quest.claim&&typeof st.quest.claim==="object")?st.quest.claim:{};
 }
 ["bossReady","trialReady","shieldReady","fireReady","poisonReady","voidReady","voidEnd","tgEnd","sitReady","deadEnd","boostEnd","sweepReady"].forEach(k=>st[k]=Math.max(0,num(st[k],0,0,1e15)));   // 冷却字段是字符串时比较恒为 false，可直接绕过所有 CD
 st.tg=(st.tg&&typeof st.tg==="object")?st.tg:null;
@@ -3686,15 +3703,23 @@ st.prestige=Math.floor(num(st.prestige,0,0,4));   // 凡界最多 4 转，脏档
 st.nchain=Math.floor(num(st.nchain,0,0,12));
 st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};if(st.tower)delete st.tower.pv;st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
+st.nemArch.kills=Math.floor(num(st.nemArch.kills,0,0,1e9));st.nemArch.best=Math.floor(num(st.nemArch.best,0,0,12));
+if(!st.nemArch.byName||typeof st.nemArch.byName!=="object")st.nemArch.byName={};Object.keys(st.nemArch.byName).forEach(k=>st.nemArch.byName[k]=Math.floor(num(st.nemArch.byName[k],0,0,1e9)));
+st.sealed=(st.sealed&&typeof st.sealed==="object")?st.sealed:null;
+st.evAct=(st.evAct&&typeof st.evAct==="object"&&typeof st.evAct.k==="string")?st.evAct:null;
+st.offReport=(st.offReport&&typeof st.offReport==="object")?st.offReport:null;
 try{const ak=affDexKeys();Object.keys(st.affDex||{}).forEach(k=>{if(ak.indexOf(k)<0)delete st.affDex[k];});}catch(e){}
 st.worldEv=(st.worldEv&&typeof st.worldEv==="object")?st.worldEv:null;
-if(st.worldEv){st.worldEv.end=Math.max(0,num(st.worldEv.end,0,0,1e15));if(typeof st.worldEv.k!=="string")st.worldEv=null;}
+if(st.worldEv){st.worldEv.end=Math.max(0,num(st.worldEv.end,0,0,1e15));if(typeof st.worldEv.k!=="string"||!WEV[st.worldEv.k])st.worldEv=null;}   // 脏事件 key 会让 WEV[k].n 直接抛异常，福利/战斗页整页白
 st.worldEvNext=Math.max(0,num(st.worldEvNext,0,0,1e15));   // 脏字符串会让事件判定永远为 false
 st.towerPV=(st.towerPV&&typeof st.towerPV==="object")?st.towerPV:{};
+Object.keys(st.towerPV).forEach(k=>{if(!Array.isArray(st.towerPV[k]))delete st.towerPV[k];});
 st.soul=st.soul||0;
 st.soulLv=Math.floor(num(st.soulLv,0,0,30));
 st.legacyLv=Math.floor(num(st.legacyLv,0,0,30));
 st.transmog=Math.floor(num(st.transmog,0,0,5));
+st.title=Math.floor(num(st.title,0,0,TITLES.length-1));st.skyWin=!!st.skyWin;
+["voidClears","tgWins","mjFull","sitCount","equipCount","crystalKills","skyTries","ascendLose","avgKill","achNew"].forEach(k=>st[k]=Math.max(0,num(st[k],0,0,1e9)));
 st.zodiac=Math.floor(num(st.zodiac,0,0,12));
 st.specialRing=st.specialRing?1:0;
 st.uiMode=(st.uiMode==="dense"||st.uiMode==="big")?st.uiMode:"normal";
@@ -3728,8 +3753,9 @@ const score=(o)=>o?(Number(o.offTs)||0):-1;
 const list=[ns,ls].concat(snaps).filter(Boolean).sort((a,b)=>score(b)-score(a));
 for(const cand of list){
 try{
+const src=(cand===ns)?"原生存储":(cand===ls?"浏览器本地存储":"浏览器快照");
 S=normalizeState(cand);
-saveMeta.src="浏览器本地存储";saveMeta.last=Number(S.offTs)||0;
+saveMeta.src=src;saveMeta.last=Number(S.offTs)||0;
 S.mode="normal";cur=null;
 try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 try{if(window.NativeStore&&NativeStore.save)NativeStore.save(JSON.stringify(S));}catch(e){}
@@ -3875,7 +3901,7 @@ grid.appendChild(d);
 });
 box.appendChild(grid);
 const nearest=ACHS.find(a=>!S.ach[a.id]);
-const tip=D("foot");tip.textContent="成就在满足条件时自动解锁并入账水晶；灰灯是还没达成的目标。"+(nearest?" 最接近的一条："+nearest.n+"（"+nearest.d+"）":"");
+const tip=D("foot");tip.textContent="成就在满足条件时自动解锁并入账"+(S.realm===2?"灵晶":"水晶")+"；灰灯是还没达成的目标。"+(nearest?" 下一条："+nearest.n+"（"+nearest.d+"）":"");
 box.appendChild(tip);
 }
 function copyText(txt){
@@ -3928,7 +3954,7 @@ try{
 const o=await unpackSave(txt);if(!o||typeof o.lv!=="number")throw 0;
 S=normalizeState(o);S.deadEnd=0;S.auto=CONFIG.autoFight!==false;rehydrateUid();
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();   // 只在空血/空蓝时补满：无条件回满等于给玩家一个免费回血外挂
-cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
+cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
 }catch(e){
 notice(e&&e.message==="need-gz"?"这段存档需要在线版/新版APK才能解压，请更新后再导入。":"这段存档读不出来，确认复制完整。","warn");
@@ -3941,11 +3967,13 @@ SLOTS.forEach(sl=>{S.eq[sl.k]=mkItem(sl.k,1,0,0);});
 }
 function resetAll(){
 if(!confirm("确定清空存档重来吗？调参解锁状态保留。"))return;
-try{localStorage.removeItem(KEY);for(let i=0;i<3;i++)localStorage.removeItem(KEY+":s"+i);}catch(e){}
+try{localStorage.removeItem(KEY);for(let i=0;i<3;i++)localStorage.removeItem(KEY+":s"+i);
+for(const k in localStorage){if(k.indexOf(KEY+":s")===0)localStorage.removeItem(k);}   // 旧版小数快照键 s0.333 等也要清，否则重置后还能读回旧档
+}catch(e){}
 try{if(window.NativeStore&&NativeStore.clear)NativeStore.clear();}catch(e){}
 try{idbClear();}catch(e){}
 S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
-bagDirty=1;
+bagDirty=1;mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";
 starterKit();
 S.auto=CONFIG.autoFight!==false;S.hp=stats().hp;S.mp=maxMp();   // 新档不能 0 血开场，否则第一 tick 直接被判死
 applyUiMode(S.uiMode);$("#log").innerHTML="";spawn();renderChips();render();
@@ -3986,7 +4014,8 @@ sw.onclick=()=>{CONFIG[d.k]=!CONFIG[d.k];sw.className="sw"+(CONFIG[d.k]?" on":""
 row.appendChild(sw);
 }else{
 const ip=document.createElement("input");ip.type="number";ip.value=CONFIG[d.k];ip.step=d.step;ip.min=d.min;ip.max=d.max;
-ip.onchange=()=>{let v=parseFloat(ip.value);if(isNaN(v))v=CONFIG[d.k];v=Math.max(d.min,Math.min(d.max,v));ip.value=v;CONFIG[d.k]=v;saveCfg(true,d.k);};
+const applyV=()=>{let v=parseFloat(ip.value);if(isNaN(v))v=CONFIG[d.k];v=Math.max(d.min,Math.min(d.max,v));ip.value=v;if(CONFIG[d.k]!==v){CONFIG[d.k]=v;saveCfg(true,d.k);}};
+ip.oninput=applyV;ip.onchange=applyV;   // 手机数字键盘不失焦时 onchange 不触发，调参要立刻生效
 row.appendChild(ip);
 }
 box.appendChild(row);
@@ -4144,7 +4173,7 @@ offlineSettle();
 showOffReport();
 }else{
 starterKit();
-S.hp=stats().hp;S.mp=80;
+S.hp=stats().hp;S.mp=maxMp();   // 原来写死 80，1 级气力上限 68，开局显示 80/68
 log("你在新手村醒来，身上是一整套 1 级白装（10 部位）。","sys");
 log("挂机自动打怪、开盾、施毒、捡装回收；技能条可手动释放。","sys");
 log("养成页有泡点、经脉、转生、传世、生肖、图鉴、古物、魔魂、强化、升星。","sys");
