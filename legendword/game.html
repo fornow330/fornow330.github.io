@@ -452,14 +452,19 @@ if(n>=12){o.atk+=120;o.hp+=1200;o.amp+=12;o.red+=5;}
 return o;
 }
 function titleBonus(){const t=TITLES[S.title||0]||TITLES[0];return {atk:t.atk||0,hp:t.hp||0};}
+let __dexB=null,__dexN=-1,__dexRef=null;
 function dexBonus(){
+const dn=Object.keys(S.dex||{}).length;
+if(__dexB&&__dexRef===S.dex&&__dexN===dn)return __dexB;
 let atk=0,hp=0,fix=0;
 MAPS.forEach((m,i)=>{
 const names=m.mobs.concat([m.boss]);let lit=0;
 for(const n of names){if(S.dex[n]){lit++;atk+=2+i*0.8;hp+=18+i*22;fix+=0.6;}}
 if(lit===names.length){atk+=4+i*2;hp+=40+i*45;fix+=3+i;}
 });
-return {atk:Math.round(atk),hp:Math.round(hp),fix:r1(fix)};
+__dexB={atk:Math.round(atk),hp:Math.round(hp),fix:r1(fix)};
+__dexRef=S.dex;__dexN=dn;
+return __dexB;
 }
 function supremeBonus(){
 let atk=0,hp=0,def=0;
@@ -595,8 +600,7 @@ if(S.realm!==2){notice("天关只在大世界开启。","warn");return;}
 if(S.lv<300){notice("需 Lv300 才能挑战天关。","warn");return;}
 const tg=tgEnsure();
 if(tg.used>=3){notice("今日天关次数已用完（3/3），明天再来。","warn");return;}
-if(cur&&cur.heaven&&cur.hp>0){notice("天道在上，先了结这一战。","warn");return;}
-if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，稍后再战。","warn");return;}
+if(!fightGuard())return;
 tg.used++;
 const m=curMap(),p=monPack(S.lv,3.6,m);
 const hp=Math.round(p.hp*2.4),atm=Math.round(p.atkMax*1.3);
@@ -654,7 +658,7 @@ function xmPct(){return Math.min(20,(S.xmWin||0)*4);}
 function spawnMirror(){
 if(S.realm!==2){notice("心魔只在大世界显形。","warn");return;}
 if(S.lv<xmNextLv()){notice("需修到 Lv"+xmNextLv()+" 才能引来下一重心魔（当前 Lv"+S.lv+"）。","warn");return;}
-if(cur&&cur.hp>0&&cur.mirror){notice("心魔还在眼前，先打完。","warn");return;}
+if(!fightGuard())return;
 const st=stats();
 const hp=Math.round(st.hp*1.15),atm=Math.round(st.atkMax*0.85);
 cur={name:"心魔·你的镜像",lv:S.lv,boss:true,mirror:true,ele:0,hp:hp,maxhp:hp,
@@ -679,7 +683,7 @@ if(S.realm!==2){notice("虚空裂隙只在大世界开放。","warn");return;}
 if(S.lv<VOID_LV){notice("需 Lv"+VOID_LV+" 才可进入虚空裂隙。","warn");return;}
 const now=Date.now();
 if(now<(S.voidReady||0)){notice("裂隙未开，还要 "+Math.ceil(((S.voidReady||0)-now)/60000)+" 分钟。","warn");return;}
-if(cur&&cur.tian){notice("天道还在场，先了结这一战。","warn");return;}
+if(!fightGuard())return;
 S.voidReady=now+VOID_CD;
 const m=curMap();const p=monPack(S.lv,1.0,m);
 const hp=Math.round(p.hp*6),atm=Math.round(p.atkMax*2.1);
@@ -698,6 +702,7 @@ if(!cfg){notice("秘境没有这一层。","warn");return;}
 if(S.realm!==2){notice("秘境深处只在大世界开放。","warn");return;}
 if(S.lv<cfg.lv){notice("需 Lv"+cfg.lv+" 才能进"+cfg.n+"。","warn");S.mjChain=0;if(chain)spawn();return;}
 if(!chain){
+if(!fightGuard())return;
 if(Date.now()<(S.trialReady||0)){notice("历练冷却中，还要 "+Math.ceil((S.trialReady-Date.now())/1000)+" 秒。","warn");return;}
 S.trialReady=Date.now()+120000;
 }
@@ -1350,7 +1355,6 @@ const nem=!!S.nemesis;
 const nt=nem?nemTier():0;
 const p=monPack(mlv,3.4,m);
 if(nem){
-S.nemesis=false;
 p.hp=Math.round(p.hp*(1.8+nt*0.5));p.atkMin=Math.round(p.atkMin*(1.3+nt*0.12));p.atkMax=Math.round(p.atkMax*(1.35+nt*0.12));
 p.exp=Math.round(p.exp*(2+nt*0.6));p.gold=Math.round(p.gold*(2+nt*0.6));
 }
@@ -1401,6 +1405,13 @@ function setMonAffs(c,affs){
 c.affs=affs||[];c.shield=0;
 if(c.affs.indexOf("shield")>=0)c.shield=Math.round(c.maxhp*0.25);
 return c;
+}
+// 是否有正在进行的战斗（塔/秘境/虚空/天关/心魔/天道/界门/BOSS），防止新玩法直接覆盖掉当前这只
+function busyFight(){return !!(cur&&cur.hp>0&&(cur.boss||cur.tower||cur.mijing||cur.voudn||cur.tian||cur.mirror||cur.heaven||cur.gate));}
+function fightGuard(){
+if(busyFight()){notice("眼前这一战还没打完，先了结它。","warn");return false;}
+if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，还需 "+Math.max(1,Math.ceil((S.deadEnd-Date.now())/1000))+" 秒。","warn");return false;}
+return true;
 }
 function spawn(){
 if(S.mode==="boss"&&cur&&cur.hp>0)return;
@@ -1602,7 +1613,7 @@ render();save();
 const nxt=MIJING[layer];
 if(nxt&&S.lv>=nxt.lv){
 S.mjChain=layer+1;
-setTimeout(()=>spawnMijing(layer+1,true),900);
+setTimeout(()=>{if(S.mjChain===layer+1)spawnMijing(layer+1,true);},900);
 }else{
 S.mjChain=0;
 if(nxt)notice("下一层「"+nxt.n+"」需 Lv"+nxt.lv+"，本次秘境结束。","warn");
@@ -1650,8 +1661,8 @@ if(artCh>0&&Math.random()<artCh)equipArt(dropArtQ(cur.lv,cur.elite&&cur.affs&&cu
 }
 log("你击败了【"+name+"】，经验 "+nf(gain)+(decay<1?"（等级压制 "+Math.round(decay*100)+"%）":"")+"，灵晶 +"+sp+"。","good");
 }else{
-const first=!S.dex[name];
-S.dex[name]=(S.dex[name]||0)+1;
+const dexName=String(name).replace(/^(精英·|词缀·)/,""),first=!S.dex[dexName];
+S.dex[dexName]=(S.dex[dexName]||0)+1;
 if(first&&!boss){S.mat.enh+=2;S.crystal+=3;log("◆ 图鉴点亮【"+name+"】：强化石 ×2、水晶 ×3","drop");}
 }
 if(boss&&!cur.heaven&&!cur.gate&&!cur.mirror&&!cur.mijing&&S.realm===2){
@@ -1783,8 +1794,9 @@ const x=S.bag[i];
 if(pred(x)){S.bag.splice(i,1);g+=Math.round(score(x)*1.2);n++;}else i++;
 }
 };
-sellAt(x=>!isLocked(x)&&!hasRare(x),Math.max(8,S.bagCap-8));
-sellAt(x=>!isLocked(x)&&hasRare(x),Math.max(8,S.bagCap-8));
+const prot=x=>isLocked(x)||(S.rec.keepRare&&hasRare(x));
+sellAt(x=>!prot(x),Math.max(8,S.bagCap-8));
+sellAt(x=>!prot(x),Math.max(8,S.bagCap));
 sellAt(x=>!isLocked(x),Math.max(8,S.bagCap));
 if(g)S.gold+=g;
 if(n)log("背包塞满，自动清出 "+n+" 件，得 "+nf(g)+" 金币。","sys");
@@ -1882,7 +1894,10 @@ notice("背包扩到 "+S.bagCap+" 格。","gold");render();save();
 }
 function mergeItems(silent){
 const groups={};
-for(const it of S.bag){const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);}
+for(const it of S.bag){
+if(isLocked(it)||(S.rec.keepRare&&hasRare(it)))continue;
+const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);
+}
 let key=null;
 for(const k in groups){
 const q=parseInt(k.split("|")[1],10);
@@ -2032,10 +2047,11 @@ if(S.crystal<cost){notice("幻化需要 "+cost+" 水晶。","warn");return;}
 S.crystal-=cost;S.transmog++;
 notice("★ 幻化 "+S.transmog+" 阶：攻速 +1.2%、幸运 +0.4。","gold");render();save();
 }
-const PRESTIGE_LV=35,PRESTIGE_STEP=35,PRESTIGE_COST=5,PRESTIGE_DAILY=99;
+const PRESTIGE_LV=35,PRESTIGE_STEP=35,PRESTIGE_COST=5,PRESTIGE_DAILY=3;
 // 转生门槛：第 1 转 35 级，之后每转 +35 级（第 4 转要 140 级）
 function prestigeReq(){return PRESTIGE_LV+(S.prestige||0)*PRESTIGE_STEP;}
 function doPrestige(){
+if((S.prestigeToday||0)>=PRESTIGE_DAILY){notice("今日转生次数已用完（"+PRESTIGE_DAILY+"/"+PRESTIGE_DAILY+"），明天再来。","warn");return;}
 const req=prestigeReq();
 if(S.lv<req){notice("第 "+(S.prestige+1)+" 转要 Lv"+req+"，你现在 Lv"+S.lv+"。","warn");return;}
 const from=S.lv;
@@ -2108,7 +2124,6 @@ const sp=towerSweepSp(f);
 S.sweepReady=now+45000;
 S.spirit=(S.spirit||0)+sp;S.mat.enh=(S.mat.enh||0)+1;
 if(f%10===0)S.mat.star=(S.mat.star||0)+1;
-dailyAdd("trial",1);
 log("扫荡第 "+f+" 层：灵晶 +"+nf(sp)+"、强化石 ×1"+(f%10===0?"、升星石 ×1":"")+"。","gold");
 save();renderTowerList();
 }
@@ -2215,6 +2230,7 @@ box.appendChild(tip);
 }
 function startTower(f){
 if(!towerOpen()){notice("500 级之后才能登上试炼塔。","warn");return;}
+if(!fightGuard())return;
 const best=S.tower.best||0;
 if(f>TOWER_MAX&&best<TOWER_MAX){notice("先把 50 层试炼塔走完，浮屠塔才会开门。","warn");return;}
 f=Math.max(1,f||towerNext());
@@ -2287,6 +2303,7 @@ log("★ 试炼塔第 "+f+" 层攻克，灵晶 +"+nf(sp)+(first?"、保底券 ×
 notice(first?"第 "+f+" 层攻克（"+f+"/50）"+(f<TOWER_MAX?"，第 "+(f+1)+" 层已解锁":"，塔顶登临，浮屠塔开门"):"第 "+f+" 层再次清剿，灵晶 +"+nf(sp),"gold");
 }
 function towerDie(){
+S.towerRun=null;
 log("试炼塔第 "+(cur.tower||1)+" 层失守，退守塔下，无损。","warn");
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;
 notice("这层没过，调整灵器词条再来。","warn");
@@ -2328,8 +2345,12 @@ if(S.realm===2)syncGrowArt();
 notice("历练完成：经验 "+nf(gain)+"、强化石 ×3、水晶 ×5"+(up?"，升 "+up+" 级":""),"gold");
 checkAch();render();save();
 }
+function resetDaily(){
+S.daily={d:dayKey(),kills:0,gold:0,drops:0,boss:0,rec:0,merge:0};
+S.dailyClaim={};S.dailyChest=0;S.prestigeToday=0;
+}
 function dailyAdd(k,v){
-if(S.daily.d!==dayKey()){S.daily={d:dayKey(),kills:0,gold:0,drops:0,boss:0,rec:0,merge:0};S.dailyClaim={};S.dailyChest=0;S.prestigeToday=0;}
+if(S.daily.d!==dayKey())resetDaily();
 S.daily[k]=(S.daily[k]||0)+v;
 }
 const DAILY=[
@@ -2541,7 +2562,8 @@ let runStat={t0:Date.now(),sp:0,exp:0,drop:0};
 function renderFast(st){
 if(!st)st=stats();
 if(S.hp>st.hp)S.hp=st.hp;
-if(S.mp>maxMp())S.mp=maxMp();
+const maxm=maxMp();
+if(S.mp>maxm)S.mp=maxm;
 $("#hGoldTxt").textContent=nf(S.gold)+" 金币";
 $("#hPower").textContent=nf(calcPower(st));
 if(S.realm===2){$("#hCurLbl").textContent="灵晶";$("#hCrystal").textContent=nf(S.spirit||0);}
@@ -2549,12 +2571,11 @@ else{$("#hCurLbl").textContent="水晶";$("#hCrystal").textContent=nf(S.crystal)
 $("#bagCap").textContent=S.bag.length+" / "+S.bagCap;
 $("#pHp").style.width=Math.max(0,S.hp/st.hp*100)+"%";
 $("#tHp").textContent="生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp;
-const maxm=maxMp();
 $("#pMp").style.width=Math.min(100,S.mp/maxm*100)+"%";
 $("#tMp").textContent="气力 "+Math.round(S.mp)+" / "+maxm;
-const nv=need(S.lv);
-$("#pExp").style.width=(S.lv>=levelCap()?100:Math.min(100,S.exp/nv*100))+"%";
-$("#tExp").textContent="经验 "+Math.round(S.exp/nv*100)+"% Lv"+S.lv;
+const nv=need(S.lv),capd=S.lv>=levelCap();
+$("#pExp").style.width=(capd?100:Math.min(100,S.exp/nv*100))+"%";
+$("#tExp").textContent="经验 "+(capd?100:Math.round(S.exp/nv*100))+"% Lv"+S.lv;
 renderMon();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
 const bb=$("#btnBoss");if(bb)bb.textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
@@ -3077,7 +3098,7 @@ sec("转生","35 级首转 · 每转门槛 +35 级");
 const req=prestigeReq();
 const can=S.lv>=req;
 const c2=D("card");
-c2.innerHTML='<div class="row"><span style="color:#f0d093">'+S.prestige+' 转</span><span class="muted">今日剩 '+(PRESTIGE_DAILY-(S.prestigeToday||0))+' / 3</span></div>'+
+c2.innerHTML='<div class="row"><span style="color:#f0d093">'+S.prestige+' 转</span><span class="muted">今日剩 '+(PRESTIGE_DAILY-(S.prestigeToday||0))+' / '+PRESTIGE_DAILY+'</span></div>'+
 '<div class="sub">每次消耗 5 级修为（等级 -5），+3 属性点；每转 +10% 攻、+8% 生命防御。</div>'+
 '<div class="sub">第 '+(S.prestige+1)+' 转需要 Lv'+req+'（当前 Lv'+S.lv+'）</div>'+
 '<div class="sub" style="color:'+(can?"#9be0a2":"#e9a39a")+'">'+(can?"条件已满足：转完下次要 Lv"+(req+PRESTIGE_STEP)+"。":"还差 "+(req-S.lv)+" 级。")+'</div>'+
@@ -3269,7 +3290,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.33";
+const VER="4.34";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3398,7 +3419,7 @@ st.spirit=st.spirit||0;st.point=st.point||0;
 st.ticket=st.ticket||0;st.rerollCnt=st.rerollCnt||0;
 st.tower=Object.assign({lv:1,best:0,end:0},st.tower||{});
 st.quest=st.quest||null;st.affDex=st.affDex||{};st.chain=st.chain||null;st.nemesis=!!st.nemesis;
-st.xmWin=st.xmWin||0;st.mapTier=st.mapTier||{};st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
+st.xmWin=st.xmWin||0;st.prestigeToday=num(st.prestigeToday,0,0);st.mapTier=st.mapTier||{};st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
 try{const ak=affDexKeys();Object.keys(st.affDex||{}).forEach(k=>{if(ak.indexOf(k)<0)delete st.affDex[k];});}catch(e){}
 st.worldEv=st.worldEv||null;st.worldEvNext=st.worldEvNext||0;
@@ -3664,6 +3685,9 @@ S.mat.enh+=30;S.mat.stone+=20;S.mat.star+=10;S.mat.relic+=20;S.mat.zodiac+=10;S.
 notice("★ 大礼包：水晶 ×1888、金币 ×300万、强化石 30、洗炼石 20、升星石 10、碎片 20、生肖石 10、传世令 5、至尊石 5。","gold");
 inp.value="";checkAch();render();save();
 }else if(code==="fornowai"){
+S.gift=S.gift||{};
+if(S.gift.ai===dayKey()){notice("今天的双倍增益已领过了，明天再来。","warn");inp.value="";return;}
+S.gift.ai=dayKey();
 S.boostEnd=Date.now()+3600000;
 notice("兑换成功：1 小时全时双倍经验与掉落。","gold");inp.value="";render();save();
 }else{notice("激活码无效。","warn");}
@@ -3805,7 +3829,7 @@ if(!o||typeof o.lv!=="number")return;
 if(Number(o.offTs||0)<=Number(S.offTs||0))return;
 S=normalizeState(o);cur=null;S.auto=true;rehydrateUid();
 saveMeta.src="IndexedDB";saveMeta.last=Number(o.offTs)||0;
-if(S.daily.d!==dayKey()){S.daily={d:dayKey(),kills:0,gold:0,drops:0,boss:0,rec:0,merge:0};S.dailyClaim={};S.dailyChest=0;}
+if(S.daily.d!==dayKey())resetDaily();
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();
 enforceBag();renderChips();spawn();render();restartTimers();
 log("从浏览器数据库恢复最新进度：Lv"+S.lv+"。","good");
@@ -3830,7 +3854,7 @@ log("养成页有泡点、经脉、转生、传世、生肖、图鉴、古物、
 }
 if(S.lv<=5&&Object.keys(S.eq||{}).length===0)starterKit();
 S.auto=true;
-if(S.daily.d!==dayKey()){S.daily={d:dayKey(),kills:0,gold:0,drops:0,boss:0,rec:0,merge:0};S.dailyClaim={};S.dailyChest=0;}
+if(S.daily.d!==dayKey())resetDaily();
 if(S.hp<=0)S.hp=stats().hp;
 if(S.mp<=0)S.mp=maxMp();
 spawn();renderChips();applyUiMode(S.uiMode);enforceBag();render();restartTimers();startI18n();
