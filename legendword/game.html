@@ -1381,6 +1381,7 @@ const d=S.dp||{};const n=(kind==="hpm"?d.hpm:(d[kind]||0))||0;
 return Math.round(60*Math.pow(n+1,2.0));
 }
 function worldUp(kind){
+if(["atk","def","hpm","crit"].indexOf(kind)<0)return;   // 别让外部调用往 S.dp 里写野键
 const c=worldUpCost(kind);
 if((S.spirit||0)<c){notice("灵晶不足，需要 "+nf(c)+"。","warn");return;}
 S.spirit-=c;S.dp[kind]=(S.dp[kind]||0)+1;
@@ -1499,7 +1500,8 @@ renderMon();
 }
 function autoAdvance(){
 if(!CONFIG.autoAdvance)return;
-if(cur&&cur.boss)return;
+if(busyFight())return;   // 塔/秘境/天关/虚空/心魔/天道/界门也会被换图直接清掉，不只 BOSS
+if(cur&&cur.hp<=0)return; // 已打死还没结算的怪，先让 winMonster 把奖励结掉
 const ms=curMaps();
 let best=0;
 for(let i=0;i<ms.length;i++)if(S.lv>=ms[i].lv[0])best=i;
@@ -1859,9 +1861,9 @@ const prot=x=>isLocked(x)||(S.rec.keepRare&&hasRare(x));
 const lo=k=>Math.max(Math.min(8,S.bagCap),Math.max(0,S.bagCap-k));
 sellAt(x=>!prot(x),lo(8));
 sellAt(x=>!prot(x),lo(0));
-sellAt(x=>!isLocked(x),lo(0));
+sellAt(x=>!prot(x),lo(0));   // 原来最后一轮只判 isLocked，会把「保护稀有词条」的件也卖掉
 if(g)S.gold+=g;
-if(n)log("背包塞满，自动清出 "+n+" 件，得 "+nf(g)+" 金币。","sys");
+if(n){bagDirty=1;log("背包塞满，自动清出 "+n+" 件，得 "+nf(g)+" 金币。","sys");}
 if(S.bag.length>S.bagCap)log("背包超出上限（锁定/成长件太多），先手动清理。","warn");
 }
 function addItem(it){
@@ -1882,7 +1884,7 @@ const old=S.eq[it.slot];
 if(old&&isLocked(old))return;   // 锁定=不想被换，别把它挤进背包占格
 if(!old||score(it)>score(old)){
 const i=S.bag.indexOf(it);if(i>=0)S.bag.splice(i,1);
-S.eq[it.slot]=it;
+S.eq[it.slot]=it;bagDirty=1;
 S.equipCount=(S.equipCount||0)+1;   // 新手任务「穿上一件打到的装备」也认自动换装
 if(old){S.bag.push(old);enforceBag();}
 log("你换上了 "+fullName(it)+"（"+it.slotName+"）。","good");
@@ -1895,7 +1897,7 @@ const i=S.bag.findIndex(x=>x.id===id);
 if(i<0){toast("装备已不在背包。","warn");return;}
 const it=S.bag[i],old=S.eq[it.slot];
 S.eq[it.slot]=it;S.bag.splice(i,1);if(old)S.bag.push(old);S.equipCount=(S.equipCount||0)+1;
-enforceBag();
+bagDirty=1;enforceBag();
 notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）"),"good");
 render();save();
 }
@@ -1905,7 +1907,7 @@ if(i<0){toast("装备已不在背包。","warn");return;}
 const it=S.bag[i];
 if(isLocked(it)){notice("这件装备锁着，先解锁再回收。","warn");return;}
 const g=Math.round(score(it)*1.25);
-S.gold+=g;S.bag.splice(i,1);dailyAdd("rec",1);
+S.gold+=g;S.bag.splice(i,1);bagDirty=1;dailyAdd("rec",1);
 notice("回收 "+fullName(it)+"，得 "+nf(g)+" 金币。","gold");render();save();
 }
 function sellAll(){
@@ -1915,7 +1917,7 @@ for(const it of S.bag){
 if(isLocked(it)||(S.rec.keepRare&&hasRare(it))){left.push(it);keep++;continue;}
 g+=Math.round(score(it)*1.25);n++;
 }
-S.bag=left;S.gold+=g;dailyAdd("rec",n);
+S.bag=left;S.gold+=g;bagDirty=1;dailyAdd("rec",n);
 notice("回收 "+n+" 件，得 "+nf(g)+" 金币"+(keep?"（保留 "+keep+" 件稀有词条）":""),"gold");render();save();
 }
 function smartTidy(){
@@ -1932,7 +1934,7 @@ if(it===bestBag[it.slot]&&sOf(it)>ownSc){left.push(it);keep++;continue;}
 g+=Math.round(sOf(it)*1.25);n++;
 }
 if(!n){notice("没有可清的了：剩下的都是锁定件/稀有词条/能穿的强件。","warn");return;}
-S.bag=left;S.gold+=g;dailyAdd("rec",n);
+S.bag=left;S.gold+=g;bagDirty=1;dailyAdd("rec",n);
 notice("清理弱件 "+n+" 件，得 "+nf(g)+" 金币；保留 "+keep+" 件（锁定/稀有/更强）。","gold");
 render();save();
 }
@@ -1946,8 +1948,11 @@ for(const it of S.bag){const s=sOf(it);if(s>th[it.slot]){th[it.slot]=s;pick[it.s
 for(const s of SLOTS){
 const it=pick[s.k];if(!it)continue;
 const i=S.bag.indexOf(it);if(i<0)continue;
-const old=S.eq[s.k];S.eq[s.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old);changed++;
+const old=S.eq[s.k];
+if(old&&isLocked(old))continue;   // 锁定=不想被换，一键换装也不能把它挤进背包
+S.eq[s.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old);changed++;
 }
+if(changed){bagDirty=1;enforceBag();}
 notice(changed?"一键换装完成，换上 "+changed+" 件更好的。":"背包里没有更好的装备。",changed?"good":"warn");
 render();save();
 }
@@ -1975,7 +1980,7 @@ const slotKey=list[0].slot,lv=Math.max(...list.map(x=>x.lv)),tier=list[0].tier,q
 const merged=new Set(list);
 S.bag=S.bag.filter(x=>!merged.has(x));
 const it=mkItem(slotKey,lv,tier,q);
-S.bag.push(it);dailyAdd("merge",1);enforceBag();
+S.bag.push(it);bagDirty=1;dailyAdd("merge",1);enforceBag();
 if(silent)log("自动合成："+fullName(it)+"（"+it.slotName+"）。","drop");
 else notice("合成成功："+fullName(it)+"（"+it.slotName+"）","gold");
 autoEquip(it);
@@ -2014,7 +2019,7 @@ function toggleLock(k,idx){
 const it=S.eq[k];if(!it)return;
 const a=(it.affs||[])[idx];if(!a){return;}
 a.lock=!a.lock;
-toast((a.lock?"锁定「":"解锁「")+affName(a.k)+"」，洗炼时"+(a.lock?"保留":"可能被换掉"),"good");render();
+toast((a.lock?"锁定「":"解锁「")+affName(a.k)+"」，洗炼时"+(a.lock?"保留":"可能被换掉"),"good");render();save();   // 词条锁也要落盘，否则刷新就丢
 }
 function starCost(it){return Math.round(60*Math.pow(it.star+1,1.8)*(1+it.lv*0.05));}
 function starUp(k){
@@ -2209,7 +2214,9 @@ function towerMaxOpen(){return (S.tower.best>=TOWER_MAX)?(TOWER_MAX+towerEndN()+
 function towerRerollCost(f){return Math.round((300+f*40)*CONFIG.spiritRate);}
 function towerSweepSp(f){return Math.round((260+f*110)*CONFIG.spiritRate*(worldEvNow()==="horde"?1.5:1));}
 function sweepTower(f){
+if(!fightGuard())return;   // 战斗中扫荡会白拿灵晶，还容易和当前战叠加
 const best=S.tower.best||0;
+if(!(f>=1))return;
 if(f>best){notice("没通关过的层不能扫荡。","warn");return;}
 if(f<best-2){notice("只可扫荡最高三层，免得一直刷低级层。","warn");return;}
 const now=Date.now();
@@ -2473,6 +2480,7 @@ const m={k:[15,"强化石 ×5"],b:[20,"升星石 ×2"],r:[10,"洗炼石 ×2"],m:
 return crystalTxt(m[0])+"、"+m[1];
 }
 function claimDailyChest(){
+if(S.daily.d!==dayKey())resetDaily();   // 跨天不重置的话，能拿昨天的进度再领一次今天的宝箱
 if(S.dailyChest){notice("今天的日常宝箱已领过了。","warn");return;}
 if(!dailyAllDone()){notice("需先领完全部 4 项每日任务。","warn");return;}
 S.dailyChest=1;
@@ -2537,7 +2545,10 @@ legacy:{n:"传世令",cost:40,fn:q=>{S.mat.legacy+=q;}},
 supreme:{n:"至尊石",cost:50,fn:q=>{S.mat.supreme+=q;}}
 };
 function buy(key,q){
-q=q||1;const s=SHOP[key];if(!s)return;
+const s=SHOP[key];if(!s)return;
+q=Math.floor(Number(q)||1);
+if(!(q>0)){notice("购买数量不正常。","warn");return;}
+if(q>999)q=999;
 const total=s.cost*q;
 if(s.gold){if(S.gold<total){notice("金币不足，需要 "+nf(total)+"。","warn");return;}S.gold-=total;}
 else{
@@ -2798,7 +2809,7 @@ evLine.textContent=left<=0?"下一场大世界事件即将开启":"下一场大�
 }
 if(E("towerPanel")&&E("towerPanel").style.display!=="none")renderTowerList();
 if(refreshPanes){
-if(E("pane1").classList.contains("on"))renderBag();
+if(bagDirty&&E("pane1").classList.contains("on"))renderBag();   // 没变就不重排背包
 if(E("pane2").classList.contains("on"))renderChar();
 if(E("pane3").classList.contains("on"))renderGrow();
 if(E("pane4").classList.contains("on"))renderWelfare();
@@ -2928,7 +2939,7 @@ if(!S.art)S.art=artBlank();
 const rsn=artResonance();
 const rline=D("sub");
 rline.style.cssText="padding:0 2px 6px;color:#8a877e";
-rline.textContent="共鸣：已佩戴 "+rsn.n+"/6 件"+(rsn.n>=4?("，伤害加成 +"+rsn.amp+"%（4 件起 / 5 件 1.5 倍 / 6 件 2 倍且词条上限 13）"):"（满 4 件起生效）")+"；保底券 ×"+(S.ticket||0)+"、词缀自选券 ×"+(S.affPtr||0)+"。";
+rline.textContent="共鸣：已佩戴 "+rsn.n+"/6 件"+(rsn.n>=4?("，伤害加成 +"+rsn.amp+"%（4 件起 / 5 件 1.5 倍 / 6 件 2 倍；普通灵器词条上限 12/13，专属灵器 6）"):"（满 4 件起生效）")+"；保底券 ×"+(S.ticket||0)+"、词缀自选券 ×"+(S.affPtr||0)+"。";
 box.appendChild(rline);
 ART_KINDS.forEach(sl=>{
 const it=(S.art||{})[sl];
@@ -3030,7 +3041,7 @@ else c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+fullNa
 if(it){
 const acts=D("acts");
 const b=D("mini r");b.textContent="卸下";
-b.onclick=()=>{S.bag.push(it);delete S.eq[s.k];enforceBag();notice("卸下 "+fullName(it)+"。","sys");render();save();};
+b.onclick=()=>{S.bag.push(it);delete S.eq[s.k];bagDirty=1;enforceBag();notice("卸下 "+fullName(it)+"。","sys");render();save();};
 acts.appendChild(b);c.appendChild(acts);
 }
 box.appendChild(c);
@@ -3319,7 +3330,7 @@ function renderWelfare(){
 $("#signState").textContent=S.sign.d===dayKey()?"今日已签到":"未签到";
 const sb=$("#signBox");sb.innerHTML="";
 const c=D("card");
-c.innerHTML='<div class="row"><span>连续签到 '+(S.sign.days||0)+' 天</span><span class="muted">每日 20 水晶 + 5 强化石</span></div><div class="sub">连续 7 天额外 +50 水晶。</div>';
+c.innerHTML='<div class="row"><span>连续签到 '+(S.sign.days||0)+' 天</span><span class="muted">每日 '+crystalTxt(20)+' + 强化石 ×5</span></div><div class="sub">连续 7 天额外 +'+crystalTxt(50)+'。</div>';
 const a=D("acts");
 const b=D("mini y");b.textContent=S.sign.d===dayKey()?"今日已签到":"签到";b.onclick=claimSign;
 a.appendChild(b);c.appendChild(a);sb.appendChild(c);
@@ -3426,7 +3437,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.39";
+const VER="4.40";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3638,7 +3649,7 @@ return false;
 }
 function offlineSettle(){
 const gap=Math.min(8*3600,Math.max(0,(Date.now()-(S.offTs||Date.now()))/1000));
-if(gap<60)return;
+if(gap<60){S.offReport=null;return;}   // 上次没领的旧报告要清掉，否则刷新后还能再点一次「双倍领取」
 const offR=typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5;
 const p=Math.floor(CONFIG.pointRate*gap*0.6);
 const g=Math.round((S.rate.g||0)*gap*offR);
@@ -3839,7 +3850,9 @@ try{localStorage.removeItem(KEY);for(let i=0;i<3;i++)localStorage.removeItem(KEY
 try{if(window.NativeStore&&NativeStore.clear)NativeStore.clear();}catch(e){}
 try{idbClear();}catch(e){}
 S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
+bagDirty=1;towerPV={};
 starterKit();
+S.auto=true;S.hp=stats().hp;S.mp=maxMp();   // 新档不能 0 血开场，否则第一 tick 直接被判死
 applyUiMode(S.uiMode);$("#log").innerHTML="";spawn();renderChips();render();
 log("新的旅程开始了，你套上一身新手白装走出了新手村。","gold");
 }
