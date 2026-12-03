@@ -553,9 +553,10 @@ const QUESTS=[
 {k:"trial",n:"完成历练秘境",goal:2,rew:"强化石 ×3 + 灵晶",rew0:"强化石 ×3 + 水晶 ×10"}
 ];
 function questEnsure(){
-if(!S.quest||S.quest.d!==dayKey()){
+// 跨天要重置；跨境界（进大世界）也要重置，否则同一天在仙界领过的除魔任务会带到大世界
+if(!S.quest||S.quest.d!==dayKey()||S.quest.r!==S.realm){
 const step0=(S.quest&&S.quest.step)||0;   // 新手任务和除魔任务共用 S.quest，跨天重置时别把 step 一起清了
-S.quest={d:dayKey(),c:{aff:0,boss:0,trial:0},claim:{},step:step0};
+S.quest={d:dayKey(),r:S.realm,c:{aff:0,boss:0,trial:0},claim:{},step:step0};
 }
 S.quest.c=S.quest.c||{aff:0,boss:0,trial:0};
 S.quest.claim=S.quest.claim||{};
@@ -2167,6 +2168,18 @@ if(S.realm===2){if((S.spirit||0)<n*3)return false;S.spirit-=n*3;}
 else{if((S.crystal||0)<n)return false;S.crystal-=n;}
 return true;
 }
+// 大世界拿到的洗炼石/升星石/古物/生肖/传世/至尊都是旧养成材料，用不上；一键折成灵晶
+const MELT_MAT=[["stone",6],["star",8],["relic",5],["zodiac",5],["legacy",10],["supreme",12]];
+function meltOldMats(){
+if(S.realm!==2){notice("只有大世界才需要熔炼旧材料（凡界/仙界它们都能用）。","warn");return;}
+let sp=0,cnt=0;
+MELT_MAT.forEach(([k,v])=>{const n=Math.floor(Number(S.mat[k])||0);if(n>0){sp+=n*v;cnt+=n;S.mat[k]=0;}});
+if(!cnt){notice("没有可熔炼的旧材料。","warn");return;}
+S.spirit=(S.spirit||0)+sp;
+log("旧材料熔炼："+cnt+" 件 → 灵晶 +"+nf(sp)+"。","gold");
+notice("熔炼 "+cnt+" 件旧材料，灵晶 +"+nf(sp),"gold");
+render();save();
+}
 // 大世界已封印的旧养成：不计属性，别让玩家白花水晶
 function sealedGrow(){
 if(S.realm===2){notice("这套养成在大世界已封印（不计属性），省着花。","warn");return true;}
@@ -2577,7 +2590,7 @@ S.daily[k]=(S.daily[k]||0)+v;
 }
 const DAILY=[
 {id:"k",n:"击杀 300 只怪",goal:300,cur:()=>S.daily.kills,rew:"水晶 ×15、强化石 ×5"},
-{id:"b",n:"挑战 BOSS 3 次",goal:3,cur:()=>S.daily.boss,rew:"水晶 ×20、升星石 ×2"},
+{id:"b",n:"击杀 BOSS 3 次",goal:3,cur:()=>S.daily.boss,rew:"水晶 ×20、升星石 ×2"},
 {id:"r",n:"回收 20 件装备",goal:20,cur:()=>S.daily.rec,rew:"水晶 ×10、洗炼石 ×2"},
 {id:"m",n:"合成 3 次",goal:3,cur:()=>S.daily.merge,rew:"水晶 ×10、古物碎片 ×2"}
 ];
@@ -2706,6 +2719,11 @@ next.onclick=()=>{if(i+1<list.length)goMapIdx(i+1);else notice("已经到最后�
 const all=D("chip");all.textContent="全部";all.style.flex="0 0 46px";
 all.onclick=()=>{mapOpen=true;renderChips();};
 box.appendChild(prev);box.appendChild(mid);box.appendChild(next);box.appendChild(all);
+if(S.mapSel!==undefined){   // 手动选图会锁住自动推图，之前没有任何解除入口
+const ul=D("chip");ul.textContent="解除锁定";ul.style.flex="0 0 66px";
+ul.onclick=()=>{S.mapSel=undefined;log("已解除地图锁定，恢复自动推图。","sys");renderChips();render();save();};
+box.appendChild(ul);
+}
 }else{
 list.forEach((mm,ii)=>{
 const lock=S.lv<mm.lv[0];
@@ -3523,13 +3541,24 @@ const dw=D("card");
 dw.innerHTML='<div class="sub">大世界成长消耗统一用【灵晶】：水晶类材料按 3:1 折灵晶结算（面板已换算）。灵晶来自精英怪、BOSS、熔炼与历练。</div>';
 sl.appendChild(dw);
 }
-const h2=D("sec-t");h2.textContent=big?"材料商店（灵晶结算）":"水晶商店";sl.appendChild(h2);
-CRY.forEach(([k,n,c])=>sl.appendChild(mk(k,n,big?c*3:c,big?"灵晶":"水晶")));
+if(big){
+// 大世界里洗炼石/升星石/古物/生肖/传世/至尊都随旧养成封印了，再花灵晶买等于买废料
+const hx=D("sec-t");hx.textContent="材料商店";sl.appendChild(hx);
+const dx=D("card");
+dx.innerHTML='<div class="sub">洗炼石、升星石、古物碎片、生肖石、传世令、至尊石在凡界/仙界才有用；进入大世界后这套养成已封印，本店暂不上架，别花灵晶买废料。</div>';
+const da=D("acts");
+const mb=D("mini y");mb.textContent="熔炼旧材料 → 灵晶";mb.onclick=meltOldMats;
+da.appendChild(mb);dx.appendChild(da);sl.appendChild(dx);
+}else{
+const h2=D("sec-t");h2.textContent="水晶商店";sl.appendChild(h2);
+CRY.forEach(([k,n,c])=>sl.appendChild(mk(k,n,c,"水晶")));
+}
 renderQuest();renderAffDex();renderAchWall();
 const rb0=$("#resoBox");if(rb0)rb0.innerHTML='<div class="card">'+resoHintHtml()+'</div>';
 const hold=D("foot");
-hold.textContent="持有：强化石 "+S.mat.enh+" · 洗炼石 "+S.mat.stone+" · 升星石 "+S.mat.star+
-" · 古物碎片 "+S.mat.relic+" · 生肖石 "+S.mat.zodiac+" · 传世令 "+S.mat.legacy+" · 至尊石 "+S.mat.supreme;
+hold.textContent=big?("持有：强化石 "+S.mat.enh+" · 金创药 "+S.mat.hp+" · 气力药 "+S.mat.mp+"（其余材料已随旧养成封印）")
+:("持有：强化石 "+S.mat.enh+" · 洗炼石 "+S.mat.stone+" · 升星石 "+S.mat.star+
+" · 古物碎片 "+S.mat.relic+" · 生肖石 "+S.mat.zodiac+" · 传世令 "+S.mat.legacy+" · 至尊石 "+S.mat.supreme);
 sl.appendChild(hold);
 }
 function renderQuest(){
@@ -3565,7 +3594,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.48";
+const VER="4.49";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
