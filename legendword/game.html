@@ -380,6 +380,7 @@ function log(t,cls){
 logBuf.unshift({t:t,cls:cls||""});
 while(logBuf.length>CONFIG.maxLog)logBuf.pop();
 logPending.push({t:t,cls:cls||""});
+if(logPending.length>Math.max(40,CONFIG.maxLog))logPending.splice(0,logPending.length-Math.max(40,CONFIG.maxLog));   // 后台标签页 rAF 会停，积压太久恢复时要一次性插几千条
 if(!logFrame)logFrame=(typeof requestAnimationFrame==="function")?requestAnimationFrame(flushLog):0;
 if(!logFrame)flushLog();
 }
@@ -603,7 +604,9 @@ return (t===1||t===2)?t:0;
 function setMapTier(t){
 t=Number(t);
 if(!(t===0||t===1||t===2))return;   // 只接受三档，别把野值写进存档
-S.mapTier=S.mapTier||{};S.mapTier[S.map||0]=t;log("【天罚】"+curMap().n+" 调整为「"+TIANFA[t].n+"」：怪物强度 ×"+TIANFA[t].mul+"、掉落 ×"+TIANFA[t].drop+"。","boss");render();save();}
+S.mapTier=S.mapTier||{};S.mapTier[S.map||0]=t;log("【天罚】"+curMap().n+" 调整为「"+TIANFA[t].n+"」：怪物强度 ×"+TIANFA[t].mul+"、掉落 ×"+TIANFA[t].drop+"。","boss");
+if(!busyFight()){cur=null;spawn();}   // 设置页写着「立刻生效」，但眼前这只还是旧档位的怪，要重刷
+render();save();}
 function resoRule(k){
 return ({atk:["atkP",8,15,"攻击"],atkp:["atkP",6,12,"攻击加成"],def:["defP",6,12,"防御"],defp:["defP",6,12,"防御加成"],
 hp:["hpP",6,12,"生命"],hpp:["hpP",6,12,"生命加成"],crit:["cdmg",30,60,"暴击伤害"],amp:["amp",6,12,"伤害加深"],red:["red",5,10,"伤害减免"]})[k]||null;
@@ -685,7 +688,11 @@ hp  :{n:"磐石",d:"生命 +15%"},
 combo:{n:"疾风",d:"12% 概率追加一击"}
 };
 function awakeKeys(){return ART_KINDS.map(k=>{const it=(S.art||{})[k];return it&&it.grow&&it.awake?it.awake:null;}).filter(Boolean);}
-function awakePct(key){return awakeKeys().filter(x=>x===key).length;}
+function awakePct(key){   // 每次命中都在调，别再为一次计数建两个数组
+let n=0;const A=S.art||{};
+for(let i=0;i<ART_KINDS.length;i++){const it=A[ART_KINDS[i]];if(it&&it.grow&&it.awake===key)n++;}
+return n;
+}
 function canAwake(it){return !!(it&&it.grow&&!it.awake&&it.affs.length>=artAffCapOf(it));}
 function awakeCost(it){return Math.round(400*(it.q+1)*(it.sub+1));}
 function awakeState(it){return it&&it.grow?(it.awake?{"n":AWAKEN[it.awake].n,"d":AWAKEN[it.awake].d}:null):null;}
@@ -807,7 +814,9 @@ let atk=200+w*120+(d.atk||0)*140+(ab.atk||0);
 let def=100+w*25+(d.def||0)*90+(ab.def||0);
 let hpm=6000+w*760+(d.hpm||0)*2400+(ab.hp||0);
 const crit=Math.min(60,8+(d.crit||0)*2+(ab.crit||0));
-const awKeys=awakeKeys();const awAtk=awKeys.filter(x=>x==="atk").length*12, awHp=awKeys.filter(x=>x==="hp").length*15;
+let awAtk=0,awHp=0;   // 一次遍历数完，别 filter 三遍
+{const A=S.art||{};for(let i=0;i<ART_KINDS.length;i++){const it=A[ART_KINDS[i]];if(!it||!it.grow||!it.awake)continue;if(it.awake==="atk")awAtk++;else if(it.awake==="hp")awHp++;}}
+awAtk*=12;awHp*=15;
 const dkp=dkp0*(1+xmPct()/100);
 const dpA=dpMile("atk")*3,dpD=dpMile("def")*3,dpH=dpMile("hpm")*3,dpC=dpMile("crit")*10;
 atk=Math.round(atk*(1+(ab.atkp||0)/100+awAtk/100+rs.atkP/100+dpA/100)*dkp);
@@ -1123,6 +1132,18 @@ function capArtAffs(it){
 if(!it||!it.affs)return it;
 const lv=Math.max(200,it.lv||S.lv||200),mul=artCapMul(it);
 it.affs.forEach(a=>{const c=artAffCap(a.k,lv,mul);if(c>0&&a.v>c)a.v=c;});
+const capCnt=artAffCapOf(it);
+if(it.affs.length>capCnt){   // 锁太多时 mergeNoDowngrade 保不住条数上限：专属灵器会养出 8 条，先丢非锁定再丢锁定
+let guard=0;
+while(it.affs.length>capCnt&&guard++<40){
+let wi=-1;
+for(let i=0;i<it.affs.length;i++){const a=it.affs[i];if(a.lock)continue;if(wi<0||affWeight(it.affs[wi])<affWeight(a))wi=i;}
+if(wi<0)for(let i=0;i<it.affs.length;i++){if(wi<0||affWeight(it.affs[wi])<affWeight(it.affs[i]))wi=i;}
+if(wi<0)break;
+it.affs.splice(wi,1);
+}
+it.lk=artLockIdx(it);
+}
 return it;
 }
 function artRollAffs(q,sub,lv,grow,kind){
@@ -1606,7 +1627,7 @@ if(cur&&cur.hp<=0)return; // 已打死还没结算的怪，先让 winMonster 把
 const ms=curMaps();
 let best=0;
 for(let i=0;i<ms.length;i++)if(S.lv>=ms[i].lv[0])best=i;
-if(S.mapSel!==undefined&&S.mapSel===S.map)return;   // 玩家手动锁定在这张图，别弹回最高图
+if(S.mapSel!==undefined){ if(S.map!==S.mapSel){S.map=S.mapSel;} return; }   // 手动锁图就钉在这张，别弹回最高图；map 被别处改过也要拉回来
 if(best!==S.map){S.map=best;cur=null;log("你走进了 "+ms[best].n+"。","sys");renderChips();spawn();}
 }
 function playerAttack(forceFire,st){
@@ -1974,8 +1995,8 @@ const lo=k=>Math.max(Math.min(8,S.bagCap),Math.max(0,S.bagCap-k));
 sellAt(x=>!prot(x),lo(8));
 sellAt(x=>!prot(x),lo(0));
 sellAt(x=>!prot(x),lo(0));   // 原来最后一轮只判 isLocked，会把「保护稀有词条」的件也卖掉
-if(g)S.gold+=g;
-if(n){dailyAdd("rec",n);bagDirty=1;log("背包塞满，自动清出 "+n+" 件，得 "+nf(g)+" 金币。","sys");}
+const gt=g?sellCoin(g):"";
+if(n){dailyAdd("rec",n);bagDirty=1;log("背包塞满，自动清出 "+n+" 件，得 "+gt+"。","sys");}
 if(S.bag.length>S.bagCap)log("背包超出上限（锁定/成长件太多），先手动清理。","warn");
 }
 function addItem(it){
@@ -2014,14 +2035,19 @@ bagDirty=1;enforceBag();
 notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）"),"good");
 render();save();
 }
+function sellCoin(g){   // 大世界只认灵晶：金币在那儿是废币，回收装备不能给金币
+if(!(g>0))return "0";
+if(S.realm===2){const sp=Math.max(1,Math.round(g/120));S.spirit=(S.spirit||0)+sp;return nf(sp)+" 灵晶";}
+S.gold+=g;return nf(g)+" 金币";
+}
 function sell(id){
 const i=S.bag.findIndex(x=>x.id===id);
 if(i<0){toast("装备已不在背包。","warn");return;}
 const it=S.bag[i];
 if(isManualLocked(it)){notice("这件装备锁着，先解锁再回收。","warn");return;}
-const g=Math.round(score(it)*1.25);
-S.gold+=g;S.bag.splice(i,1);bagDirty=1;dailyAdd("rec",1);
-notice("回收 "+fullName(it)+"，得 "+nf(g)+" 金币。","gold");render();save();
+const gainTxt=sellCoin(Math.round(score(it)*1.25));
+S.bag.splice(i,1);bagDirty=1;dailyAdd("rec",1);
+notice("回收 "+fullName(it)+"，得 "+gainTxt+"。","gold");render();save();
 }
 function sellAll(){
 if(!S.bag.length){notice("背包是空的。","warn");return;}
@@ -2030,8 +2056,8 @@ for(const it of S.bag){
 if(isManualLocked(it)||(S.rec.keepRare&&hasRare(it))){left.push(it);keep++;continue;}
 g+=Math.round(score(it)*1.25);n++;
 }
-S.bag=left;S.gold+=g;bagDirty=1;dailyAdd("rec",n);
-notice("回收 "+n+" 件，得 "+nf(g)+" 金币"+(keep?"（保留 "+keep+" 件稀有词条）":""),"gold");render();save();
+S.bag=left;const gt=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
+notice("回收 "+n+" 件，得 "+gt+(keep?"（保留 "+keep+" 件稀有词条）":""),"gold");render();save();
 }
 function smartTidy(){
 if(!S.bag.length){notice("背包是空的。","warn");return;}
@@ -2123,6 +2149,7 @@ function reroll(k){
 const it=worn(k);if(!it)return;
 const cost=rerollCost(it);
 if(S.mat.stone<1||S.gold<cost){notice("洗炼需要洗炼石 ×1 + "+nf(cost)+" 金币。","warn");return;}
+if((it.affs||[]).length&&it.affs.every(a=>a.lock)){notice("这件装备的词条已全部锁定，洗炼不会产生任何变化，先解锁一两条。","warn");return;}   // 全锁还扣石扣钱，纯亏
 S.mat.stone--;S.gold-=cost;
 rollAffs(it,4+it.lv*0.9,it.tier);
 if(!it.stoneBack&&it.affs.filter(a=>["amp","red","luck"].includes(a.k)).length>=3){it.stoneBack=1;S.mat.stone++;}
@@ -2282,9 +2309,11 @@ if((S.prestige||0)>=4){notice("凡界最多 4 转，转满就去渡雷劫吧。"
 if((S.prestigeToday||0)>=PRESTIGE_DAILY){notice("今日转生次数已用完（"+PRESTIGE_DAILY+"/"+PRESTIGE_DAILY+"），明天再来。","warn");return;}
 const req=prestigeReq();
 if(S.lv<req){notice("第 "+(S.prestige+1)+" 转要 Lv"+req+"，你现在 Lv"+S.lv+"。","warn");return;}
+if(deadBlocked())return;
+if(!fightGuard())return;   // 塔/秘境/当前 BOSS 中途转生会当场掉级掉属性，还把这一战接着打
 const from=S.lv;
 S.lv=Math.max(1,S.lv-PRESTIGE_COST);S.exp=0;S.prestige++;S.prestigeToday++;S.attr.pts+=3;S.fame+=100;
-S.hp=stats().hp;S.mp=maxMp();
+S.hp=stats().hp;S.mp=maxMp();cur=null;S.mode="normal";spawn();   // 转生后按新等级重刷怪，别拿着旧等级的怪继续打
 notice("★ 转生成功！第 "+S.prestige+" 转，等级 "+from+"→"+S.lv+"，+3 属性点（下次需 Lv"+prestigeReq()+"）。","gold");
 checkAch();render();save();
 }
@@ -2553,6 +2582,7 @@ notice("这层没过，调整灵器词条再来。","warn");
 render();save();
 }
 function pointToExp(){
+if(S.lv>=levelCap()){notice("已到当前境界等级上限，泡点换经验会全被吞掉；先渡劫/破界，或换金币。","warn");return;}   // 满级后经验会被钳掉，泡点白烧
 const p=Math.floor(S.point);
 if(p<10){notice("泡点不足 10 点。","warn");return;}
 S.point-=p;
@@ -2566,6 +2596,11 @@ const p=Math.floor(S.point);
 if(p<10){notice("泡点不足 10 点。","warn");return;}
 S.point-=p;
 const gain=Math.round(p*S.lv*8);
+if(S.realm===2){   // 大世界金币是废币，泡点换金币等于白烧
+const sp=Math.max(1,Math.round(gain/2000));
+S.spirit=(S.spirit||0)+sp;
+notice("用 "+p+" 泡点换 "+nf(sp)+" 灵晶（大世界不产金币）。","gold");render();save();return;
+}
 S.gold+=gain;dailyAdd("gold",gain);
 notice("用 "+p+" 泡点换 "+nf(gain)+" 金币。","gold");render();save();
 }
@@ -2707,7 +2742,7 @@ function goMapIdx(i){
 const list=curMaps();const m=list[i];if(!m)return;
 if(busyFight()){notice("眼前这一战还没打完，先了结它再换图。","warn");return;}   // 切图会把 BOSS/天关/秘境的当前战斗直接清掉
 if(S.lv<m.lv[0]){notice("修为不够，"+m.n+" 需要 Lv"+m.lv[0]+"。","warn");return;}
-S.mjChain=0;S.map=i;S.mapSel=i;S.mode="normal";cur=null;spawn();renderChips();render();
+S.mjChain=0;S.map=i;S.mapSel=i;S.mode="normal";S.chain=0;cur=null;spawn();renderChips();render();   // 换图不继承上一张图的连斩加成
 }
 function renderChips(){
 const box=$("#mapChips");if(!box)return;
@@ -3608,7 +3643,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.51";
+const VER="4.52";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3804,7 +3839,8 @@ st.prestige=Math.floor(num(st.prestige,0,0,4));   // 凡界最多 4 转，脏档
 st.nchain=Math.floor(num(st.nchain,0,0,12));
 st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0); st.mapTier=(st.mapTier&&typeof st.mapTier==="object")?st.mapTier:{};
 Object.keys(st.mapTier).forEach(k=>st.mapTier[k]=Math.floor(num(st.mapTier[k],0,0,999)));
-st.mapSel=(typeof st.mapSel==="string"||typeof st.mapSel==="number")?st.mapSel:undefined;
+st.mapSel=(typeof st.mapSel==="string"||typeof st.mapSel==="number")?Math.floor(num(st.mapSel,0,0,99999)):undefined;
+if(st.mapSel!==undefined&&st.mapSel>=curMaps(st.realm).length)st.mapSel=undefined;   // 越界的锁图号会让自动推图永远卡死
 st.auto=!!st.auto;st.starterGiven=!!st.starterGiven;
 st.offTs=Math.min(Date.now(),Math.max(0,num(st.offTs,Date.now(),0)));   // 未来时间会压住所有正常快照
 st.towerRun=(st.towerRun&&typeof st.towerRun==="object")?st.towerRun:null;

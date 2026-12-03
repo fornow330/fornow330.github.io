@@ -1,22 +1,16 @@
-v4.51
-bytes 258175
-md5 53dd8177b1fde7478d35889cf52a5a6b
-source 传奇文字.html 267064 bytes
-
-v4.51 修复
-P0 卡死/状态
-1. 在秘境链式挑战中途刷新，存档里 S.mjChain>0 而 cur 已空，busyFight() 恒真：塔、历练、BOSS、虚空全部点不了，且没有任何解除入口（永久卡死）。boot 发现 mjChain 无对应当前战即断链。
-2. IndexedDB 接管较新存档时同样可能带进 mjChain/towerRun，一并清掉。
-3. 导入别的设备存档会带进对方的 mjChain/tgEnd/voidEnd/offReport；导入时统一清空，避免“刚导入就弹出别人的离线报告”。
-
-P1 i18n
-4. 规则替换里缺失捕获组会拼出字面 "undefined"（如“你对【…】”类规则匹配到空组）；加空值兜底。
-5. i18nApply 直接把 INPUT/TEXTAREA/SELECT 整个跳过，控件自身的 placeholder/title 永远翻不到；改为只翻属性、不翻子树。
-
-性能
-6. 沿用 v4.48–v4.50：score 单次遍历、enforceBag 评分缓存、图鉴面板指纹缓存、商城大世界分支不做废卡。
-
-回归
-29 套断言全绿（playtest 117 / savetest 23 / newfeat 49 / arttest 35 / locktest 18 / ascend 11 /
-rtest 8 / fight 2 / deb1-14），invfuzz 4000 步 0 违反，fuzz2/fuzz3/bugfuzz 0 异常。
-rtest/skytest 存在已知随机抖动（单独重跑均 0 失败）。压缩件 258175 bytes。
+version 4.52
+built 2026-12-03
+game.html bytes 260788
+game.html md5 4663fbcb29c0e4d0928c1f9a4ad784d5
+source 传奇文字.html bytes 269727
+changes:
+- 大世界回收装备/塞满自动清理/泡点换金币原来都给金币（大世界废币），改为按 120:1 / 2000:1 折灵晶
+- 转生补 fightGuard/deadBlocked 并重刷当前怪：塔/秘境/天劫中途转生不再掉级掉属性还接着打
+- 满级后泡点换经验会被经验钳位吞掉，改为直接拦截并提示
+- 后台标签页 rAF 停摆时 logPending 无上限积压，恢复时一次性插几千条日志；改为按 maxLog 截断
+- 手动锁图判定改为只看 mapSel 是否为空并强制钉回；载入时越界 mapSel 直接丢弃，避免自动推图永久卡死
+- 换图不再继承上一张图的连斩加成
+- 设置页改天罚档位现在重刷当前怪（文案说「立刻生效」但原来眼前那只还是旧档）
+- 洗炼词条全锁时不再白扣洗炼石与金币
+- 专属灵器锁定词条过多时词条数会突破 6 条（invfuzz 复现 8 条），capArtAffs 收口并按权重裁剪
+- 器灵计数 awakePct 不再每次命中建两个数组，worldStats 一次遍历数完 atk/hp
