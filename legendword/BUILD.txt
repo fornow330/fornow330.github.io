@@ -1,24 +1,22 @@
-v4.50
-bytes 257380
-md5 8b9fe7dc20f4729ad85c69bdbbfcd1e7
-source 传奇文字.html 266251 bytes
+v4.51
+bytes 258175
+md5 53dd8177b1fde7478d35889cf52a5a6b
+source 传奇文字.html 267064 bytes
 
-v4.50 修复（第三轮：技能/塔/日志口径）
-P0 数值
-1. 魔法盾减伤按 level 起算，1 级就 56%，比描述多送一级；改 (lv-1) 起算。
-2. 施毒同样多算一级（1 级 19.2%），改 (lv-1) 起算，与致命一击口径统一。
-3. 暴击 + 烈火时日志 tag 被“烈火剑法”覆盖，看不出暴击；改为“暴击·烈火”。
+v4.51 修复
+P0 卡死/状态
+1. 在秘境链式挑战中途刷新，存档里 S.mjChain>0 而 cur 已空，busyFight() 恒真：塔、历练、BOSS、虚空全部点不了，且没有任何解除入口（永久卡死）。boot 发现 mjChain 无对应当前战即断链。
+2. IndexedDB 接管较新存档时同样可能带进 mjChain/towerRun，一并清掉。
+3. 导入别的设备存档会带进对方的 mjChain/tgEnd/voidEnd/offReport；导入时统一清空，避免“刚导入就弹出别人的离线报告”。
 
-P1 状态/缓存
-4. 分裂词缀触发后从 affs 里删掉，但 _affTxt 缓存没失效，怪物名后一直挂着“分裂”；补失效。
-5. 换词缀允许对已通关楼层花钱刷新，纯白扣灵晶；限制只能换下一层。
-6. IndexedDB 接管较新存档后不弹离线报告，那份待领奖励看不见；接管时补 showOffReport。
+P1 i18n
+4. 规则替换里缺失捕获组会拼出字面 "undefined"（如“你对【…】”类规则匹配到空组）；加空值兜底。
+5. i18nApply 直接把 INPUT/TEXTAREA/SELECT 整个跳过，控件自身的 placeholder/title 永远翻不到；改为只翻属性、不翻子树。
 
 性能
-7. 图鉴面板 28 格每次打开福利页整块重建；加指纹缓存，图鉴没变直接跳过。
-8. 沿用 v4.48/v4.49：score 单次遍历、enforceBag 评分缓存、商城大世界分支不再建 6 组废卡。
+6. 沿用 v4.48–v4.50：score 单次遍历、enforceBag 评分缓存、图鉴面板指纹缓存、商城大世界分支不做废卡。
 
 回归
-29 套全绿（playtest 117 / savetest 23 / newfeat 49 / arttest 35 / locktest 18 / ascend 11 / rtest 8 /
-fight 2 / deb1-14 共 267 条），invfuzz 4000 步 0 违反，bugfuzz 0 异常。
-压缩件 257380 bytes；bench1 tick 52ms/300、fast 5ms、render 45ms。
+29 套断言全绿（playtest 117 / savetest 23 / newfeat 49 / arttest 35 / locktest 18 / ascend 11 /
+rtest 8 / fight 2 / deb1-14），invfuzz 4000 步 0 违反，fuzz2/fuzz3/bugfuzz 0 异常。
+rtest/skytest 存在已知随机抖动（单独重跑均 0 失败）。压缩件 258175 bytes。

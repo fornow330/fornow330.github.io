@@ -284,7 +284,8 @@ if(I18N_CACHE.has(raw))return I18N_CACHE.get(raw);
 let out=t;
 const hit=I18N_DICT[key];
 if(hit)out=t.replace(key,hit);
-else for(const r of I18N_RULES){const m=key.match(r[0]);if(m){let o=r[1];m.slice(1).forEach((g,i)=>{o=o.replace("$"+(i+1),(I18N_DICT[g]||g));});out=t.replace(key,o);break;}}
+else for(const r of I18N_RULES){const m=key.match(r[0]);if(m){let o=r[1];m.slice(1).forEach((g,i)=>{o=o.replace("$"+(i+1),(g&&I18N_DICT[g])||g||"");});   // 缺失的捕获组会拼出字面 undefined
+out=t.replace(key,o);break;}}
 if(I18N_CACHE.size<1200)I18N_CACHE.set(raw,out);
 return out;
 }
@@ -295,7 +296,11 @@ try{
 if(root.nodeType===3){const v=i18nText(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v;return;}
 if(root.nodeType!==1)return;
 const tag=(root.tagName||"").toUpperCase();
-if(tag==="SCRIPT"||tag==="STYLE"||tag==="TEXTAREA"||tag==="INPUT")return;
+if(tag==="SCRIPT"||tag==="STYLE")return;
+if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"){   // 表单控件没有文本子节点，但自己的 placeholder/title 要翻
+["title","placeholder"].forEach(a=>{const v=root.getAttribute&&root.getAttribute(a);if(v){const nv=i18nText(v);if(nv!==v)root.setAttribute(a,nv);}});
+return;
+}
 {
 const w=document.createTreeWalker(root,4,null,false);let n;
 while(n=w.nextNode()){const v=i18nText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}
@@ -3603,7 +3608,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.50";
+const VER="4.51";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4058,6 +4063,7 @@ if(!txt){notice("先把存档粘进框里。","warn");return;}
 try{
 const o=await unpackSave(txt);if(!o||typeof o.lv!=="number")throw 0;
 S=normalizeState(o);S.deadEnd=0;S.auto=CONFIG.autoFight!==false;rehydrateUid();
+S.mjChain=0;S.towerRun=null;S.tgEnd=0;S.voidEnd=0;S.offReport=null;   // 导入别的设备的存档，别把对方的限时/链式/离线报告一起带进来
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();   // 只在空血/空蓝时补满：无条件回满等于给玩家一个免费回血外挂
 cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
@@ -4251,6 +4257,7 @@ if(!o||typeof o.lv!=="number")return;
 // 数据库里只要比当前内存/本地存档更新就接管（本地写满时靠这条兜底）
 if(Number(o.offTs||0)<=Number(S.offTs||0))return;
 S=normalizeState(o);cur=null;S.auto=CONFIG.autoFight!==false;rehydrateUid();
+if(S.mjChain){S.mjChain=0;S.towerRun=null;}   // 接管的是存档，链式秘境没有对应 cur，直接断链
 saveMeta.src="IndexedDB";saveMeta.last=Number(o.offTs)||0;
 if(S.daily.d!==dayKey())resetDaily();
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();
@@ -4289,6 +4296,7 @@ S.auto=CONFIG.autoFight!==false;   // 自动挂机以设置页为准，S.auto �
 if(S.daily.d!==dayKey())resetDaily();
 if(S.hp<=0)S.hp=stats().hp;
 if(S.mp<=0)S.mp=maxMp();
+if(S.mjChain&&!cur){S.mjChain=0;S.towerRun=null;log("上次秘境链式挑战已中断，恢复常规挂机。","sys");}   // 存档里有 mjChain 但没有当前战 = 刷新断链，之前会永久卡住
 spawn();renderChips();applyUiMode(S.uiMode);enforceBag();render();restartTimers();startI18n();
 idbBootLoad();
 window.addEventListener("pagehide",save);
