@@ -932,8 +932,9 @@ function hasRare(it){return (it.affs||[]).some(a=>a.k==="luck"||a.k==="amp"||a.k
 function SkillLevel(k){return Math.min(SKILLS[k].max,S.skills[k]||1);}
 function procChance(luck){if(luck===undefined)luck=stats().luck;return Math.min(45,8+SkillLevel("strike")*1.2+luck*0.6);}
 function strikeMul(){return 2.6+(SkillLevel("strike")-1)*0.08;}
-function shieldReduce(){return Math.min(0.85,0.55+SkillLevel("shield")*0.01);}
-function poisonPct(){return 0.18+SkillLevel("poison")*0.012;}
+// 1 级就是面板写的 55% / 18%，之前按 2 级起算，白送一级；与 strikeMul 的 (lv-1) 口径统一
+function shieldReduce(){return Math.min(0.85,0.55+(SkillLevel("shield")-1)*0.01);}
+function poisonPct(){return 0.18+(SkillLevel("poison")-1)*0.012;}
 // 新手保护：1~10 级怪物血量/攻击按 50%→100% 缓步放开
 function earlyEase(mlv){return mlv>=10?1:0.4+mlv*0.06;}
 function mHp(mlv,mult,rate,tier,skyBoost){return Math.round(mlv*50*mult*rate*(1+tier*0.11)*(mlv<10?earlyEase(mlv):1)*(skyBoost||1));}
@@ -1616,7 +1617,7 @@ let fire=false;
 if((forceFire||CONFIG.autoCast)&&Date.now()>=(S.fireReady||0)&&S.mp>=SKILLS.fire.mp){
 S.mp-=SKILLS.fire.mp;S.fireReady=Date.now()+SKILLS.fire.cd;
 dmg*=1.7+SkillLevel("fire")*0.05;fire=true;
-tag=tag==="致命一击！"?"致命一击·烈火":"烈火剑法";
+tag=tag.indexOf("暴击")>=0?"暴击·烈火":(tag==="致命一击！"?"致命一击·烈火":"烈火剑法");   // 暴击被“烈火剑法”盖掉，日志看不出暴击
 }
 dmg-=cur.def*0.5;
 dmg=Math.max(1,Math.round(dmg));
@@ -1719,6 +1720,7 @@ S.mode="normal";enterWorld();return;
 if(cur.affs&&cur.affs.indexOf("split")>=0&&!cur.splitUsed){
 cur.splitUsed=true;
 cur.affs=cur.affs.filter(k=>k!=="split");
+cur._affTxt=undefined;   // 分裂用完就没了，怪物名后的词缀文本要跟着刷新
 cur.maxhp=Math.max(1,Math.round(cur.maxhp*0.5));
 cur.hp=cur.maxhp;cur.shield=0;
 cur.exp=Math.round(cur.exp*0.6);cur.gold=Math.round(cur.gold*0.5);
@@ -2364,6 +2366,7 @@ if(S.deadEnd){notice("复活等待中不能换塔词缀。","warn");return;}
 f=Math.floor(Number(f)||0);
 const openF=(S.tower&&S.tower.best>=TOWER_MAX)?(TOWER_MAX+towerEndN()+1):Math.min(TOWER_MAX,((S.tower&&S.tower.best)||0)+1);
 if(f<1||f>openF){notice("这一层现在还不能预览（有效范围 1~"+openF+"）。","warn");return;}
+if(f!==openF){notice("只能换下一层（第 "+openF+" 层）的词缀，已过的层换了也用不上。","warn");return;}   // 原来第 1 层也能刷，纯白扣灵晶
 const cost=towerRerollCost(f);
 if((S.spirit||0)<cost){notice("灵晶不够（需 "+nf(cost)+"）。","warn");return;}
 S.spirit-=cost;
@@ -3575,8 +3578,14 @@ if(!got)b.onclick=()=>questClaim(t.k);
 acts.appendChild(b);c.appendChild(acts);box.appendChild(c);
 });
 }
+let _affDexSig="";
 function renderAffDex(){
-const box=$("#affDexBox");if(!box)return;box.innerHTML="";
+const box=$("#affDexBox");if(!box)return;
+// 福利页每次整块重建时会连带重画这张 28 格图鉴；图鉴没变就跳过
+const sig0=Object.keys(S.affDex||{}).length+"|"+(S.affPtr||0);
+if(sig0===_affDexSig&&box.firstChild)return;
+_affDexSig=sig0;
+box.innerHTML="";
 S.affDex=S.affDex||{};
 const list=affDexKeys(),singles=list.slice(0,7),pairs=list.slice(7);
 const s=singles.filter(k=>S.affDex[k]).length,p=pairs.filter(k=>S.affDex[k]).length;
@@ -3594,7 +3603,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.49";
+const VER="4.50";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4248,6 +4257,7 @@ if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();
 enforceBag();renderChips();spawn();render();restartTimers();
 log("从浏览器数据库恢复最新进度：Lv"+S.lv+"。","good");
 toast("已恢复较新的本地存档 Lv"+S.lv,"good");
+if(S.offReport)showOffReport();   // 接管的是较新档，里面可能还压着一份没领的离线报告
 save();
 }catch(e){}
 });}catch(e){}
