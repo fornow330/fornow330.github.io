@@ -942,7 +942,14 @@ return aMin*1.0+aMax*1.2+dMin*1.0+dMax*1.2+hp*0.22+fix*2+amp*4+red*3+spd*2.4+luc
 // 自动回收要保守（传说/成长件默认不卖），手动回收只认玩家自己按下的锁定
 function isLocked(it){return it.q>=4||!!it.grow||!!it.lock;}
 function isManualLocked(it){return !!(it&&(it.lock||it.grow));}
-function hasRare(it){return (it.affs||[]).some(a=>a.k==="luck"||a.k==="amp"||a.k==="red");}
+const _hrCache=typeof WeakMap==="function"?new WeakMap():null;
+function hasRare(it){
+const arr=(it&&it.affs)||[];
+if(_hrCache){const hit=_hrCache.get(arr);if(hit!==undefined)return hit;}
+const v=arr.some(a=>a.k==="luck"||a.k==="amp"||a.k==="red");
+if(_hrCache)_hrCache.set(arr,v);
+return v;
+}
 function SkillLevel(k){return Math.min(SKILLS[k].max,S.skills[k]||1);}
 function procChance(luck){if(luck===undefined)luck=stats().luck;return Math.min(45,8+SkillLevel("strike")*1.2+luck*0.6);}
 function strikeMul(){return 2.6+(SkillLevel("strike")-1)*0.08;}
@@ -1314,6 +1321,35 @@ log("◆ 换上 "+artTitle(it)+"（"+it.affs.length+" 条词条，评分 "+nf(ar
 return true;
 }
 function artLockCount(it){return (it.affs||[]).filter(a=>a.lock).length;}
+function fixDupKeys(affs,lv,mul,kind){   // 专属灵器只有 6 条：同 key 重复会让共鸣/评分重复计入，就地换成本类型外的词条，位置不动
+const used={},dups=[];
+(affs||[]).forEach((a,i)=>{if(used[a.k])dups.push(i);else used[a.k]=1;});
+if(!dups.length)return affs;
+const focus=ART_FOCUS[kind]||[];
+let free=ART_AFF.filter(x=>!used[x.k]);
+if(free.length&&focus.length){const f=free.filter(x=>focus.indexOf(x.k)>=0);if(f.length)free=f;}
+dups.forEach((i,di)=>{
+const a=affs[i];
+if(a.lock||!free.length)return;   // 锁定的那条保留，改别的重复项
+const pick=free[di%free.length];
+affs[i]={k:pick.k,n:pick.n,v:artAffVal(pick.k,Math.max(200,lv||200),mul||1),lock:false};
+});
+return affs;
+}
+function fillAffsTo(affs,q,sub,lv,grow,kind,cap){   // 去重后补满条数，别让重铸悄悄少一条
+const mul=(grow?1.5:1)*ART_MUL[q||0];
+const focus=ART_FOCUS[kind]||[];
+let guard=0;
+while(affs.length<cap&&guard++<40){
+let cand=ART_AFF.filter(x=>!affs.some(y=>y.k===x.k));
+if(!cand.length)break;
+const f=cand.filter(x=>focus.indexOf(x.k)>=0);
+if(f.length&&Math.random()<0.7)cand=f;
+const pick=cand[Math.floor(Math.random()*cand.length)];
+affs.push({k:pick.k,n:pick.n,v:artAffVal(pick.k,Math.max(200,lv||200),mul)});
+}
+return affs;
+}
 function artLockIdx(it){const o=[];(it.affs||[]).forEach((a,i)=>{if(a.lock)o.push(i);});return o.slice(0,11);}
 function artPresetSave(slot,which){
 const it=(S.art||{})[slot];if(!it||!it.affs)return;
@@ -1369,6 +1405,7 @@ function rerollArt(slot,opt){
 opt=opt||{};
 const it=(S.art||{})[slot];if(!it){notice("该部位还没有灵器。","warn");return;}
 if(it.lock){notice("这件灵器已锁定，先解锁再重铸。","warn");return;}
+if((it.affs||[]).length&&it.affs.every(a2=>a2.lock)){notice("词条已全部锁定，重铸不会改变任何东西，先解一条。","warn");return;}
 if(opt.ptr){
 if((S.affPtr||0)<1){notice("没有词缀自选券：词缀图鉴每集满 7 条送 1 张。","warn");return;}
 }else if(opt.ticket){
@@ -1382,7 +1419,7 @@ const kindKey=opt.kind||null;
 const kindName=kindKey?((ART_AFF.find(x=>x.k===kindKey)||{}).n||kindKey):"";
 const old=(it.affs||[]).map(a2=>({k:a2.k,n:a2.n,v:a2.v,lock:!!a2.lock}));
 const lkIdx=artLockIdx({affs:old});
-const cap=it.grow?GROW_AFF_CAP:Math.min(maxAffCount(),artCount(it.q,it.sub));
+const cap=it.grow?Math.min(GROW_AFF_CAP,Math.max(1,growAffCount(it.lv))):Math.min(maxAffCount(),artCount(it.q,it.sub));   // 专属条数跟等级走，别一次重铸就顶到 6
 const mul=(it.grow?1.5:1)*ART_MUL[it.q];
 const gen=()=>{
 let base=artRollAffs(it.q,it.sub,it.lv,it.grow,it.kind);
@@ -1412,6 +1449,8 @@ const keep={k:L.k,n:L.n,v:L.v,lock:true};
 if(i<out.length)out[i]=keep;else out.push(keep);
 });
 }
+// 普通灵器只有 9 种词条却有 12 条，同类重复是设计允许的；专属灵器 6 条必须互不相同
+if(it.grow)out=fillAffsTo(fixDupKeys(out,it.lv,(it.grow?1.5:1)*ART_MUL[it.q],it.kind),it.q,it.sub,it.lv,true,it.kind,cap);
 out.forEach(a2=>{if(!a2.n){const d=ART_AFF.find(x=>x.k===a2.k);a2.n=d?d.n:a2.k;}});
 while(out.length>cap){
 let wi=-1;for(let i=0;i<out.length;i++){if(out[i].lock)continue;if(wi<0||affWeight(out[wi])<affWeight(out[i]))wi=i;}
@@ -2362,7 +2401,7 @@ if(!S.worldEvNext)S.worldEvNext=Date.now()+Math.round(rnd(8,12))*60000;
 function tickWorldEvent(){
 if(S.realm!==2)return;
 worldEvEnsure();
-if(S.worldEv&&Date.now()>=(S.worldEv.end||0))S.worldEv=null;
+if(S.worldEv&&Date.now()>=(S.worldEv.end||0)){S.worldEv=null;S.evAct=null;}   // 事件结束，参与进度别留到下一场
 if(Date.now()>=S.worldEvNext&&!worldEvNow())startWorldEvent();
 }
 const TOWER_MAX=50;
@@ -2663,6 +2702,12 @@ if(S.dailyChest){notice("今天的日常宝箱已领过了。","warn");return;}
 if(!dailyAllDone()){notice("需先领完全部 4 项每日任务。","warn");return;}
 S.dailyChest=1;
 const g=Math.round(2000*(1+S.lv*2));
+if(S.realm===2){   // 大世界只认灵晶：金币与旧材料在这里都是废料
+const sp=Math.max(50,Math.round(g/2000));
+S.spirit=(S.spirit||0)+sp;gainCrystal(30);
+log("🎁 日常全清宝箱："+crystalTxt(30)+"、灵晶 +"+nf(sp)+"（大世界折算）。","boss");
+notice("日常全清宝箱已开启：灵晶 +"+nf(sp),"gold");render();save();return;
+}
 gainCrystal(30);S.mat.enh+=3;S.mat.star+=2;S.mat.relic+=2;S.gold+=g;
 log("🎁 日常全清宝箱："+crystalTxt(30)+"、强化石 ×3、升星石 ×2、古物碎片 ×2、金币 "+nf(g)+"。","boss");
 notice("日常全清宝箱已开启。","gold");render();save();
@@ -2673,10 +2718,12 @@ const prev=S.sign.d,today=dayKey();
 let days=(S.sign.days||0)+1;
 if(prev){const a=new Date(today+"T00:00:00"),b=new Date(prev+"T00:00:00");const diff=(isFinite(a)&&isFinite(b))?Math.round((a-b)/86400000):0;if(diff>1)days=1;}
 S.sign.days=days;S.sign.d=today;
-gainCrystal(20);S.mat.enh+=5;
+gainCrystal(20);
 let extra="";
-if(S.sign.days%7===0){gainCrystal(50);extra="，连签 7 天额外 +"+crystalTxt(50);}
-notice("签到成功（连续 "+S.sign.days+" 天）："+crystalTxt(20)+"、强化石 ×5"+extra,"gold");render();save();
+if(S.realm===2){S.spirit=(S.spirit||0)+60;extra="，大世界折算灵晶 +60";}   // 强化石在大世界是封印材料，别再发废料
+else S.mat.enh+=5;
+if(S.sign.days%7===0){gainCrystal(50);extra+="，连签 7 天额外 +"+crystalTxt(50);}
+notice("签到成功（连续 "+S.sign.days+" 天）："+crystalTxt(20)+(S.realm===2?"":"、强化石 ×5")+extra,"gold");render();save();
 }
 const ACHS=[
 {id:"a1",n:"初出茅庐",d:"击杀 1 只怪",r:5,chk:()=>S.kills>=1},
@@ -3643,7 +3690,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.52";
+const VER="4.53";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
