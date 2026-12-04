@@ -150,7 +150,7 @@ skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0
 };
 }
 let S=blank();
-let cur=null,uid=1,tickN=0,bagDirty=0,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
+let cur=null,uid=1,tickN=0,bagDirty=0,__bagWarnT=0,tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
 function rehydrateUid(){
 let m=0;
 const scan=o=>{if(o&&typeof o.id==="number"&&o.id>m)m=o.id;};
@@ -1362,7 +1362,7 @@ affs.push({k:pick.k,n:pick.n,v:artAffVal(pick.k,Math.max(200,lv||200),mul)});
 }
 return affs;
 }
-function artLockIdx(it){const o=[];(it.affs||[]).forEach((a,i)=>{if(a.lock)o.push(i);});return o.slice(0,11);}
+function artLockIdx(it){const o=[];(it.affs||[]).forEach((a,i)=>{if(a.lock)o.push(i);});return o;}   // 原来截 11 个：第 12 条以后锁了也不生效，重铸会静默洗掉
 function artPresetSave(slot,which){
 const it=(S.art||{})[slot];if(!it||!it.affs)return;
 // 存「词条类型+数值」签名而不是数组下标：重铸会重排词条，按旧下标套用会锁到别的词条
@@ -2045,10 +2045,9 @@ const prot=x=>isLocked(x)||(S.rec.keepRare&&hasRare(x));
 const lo=k=>Math.max(Math.min(8,S.bagCap),Math.max(0,S.bagCap-k));
 sellAt(x=>!prot(x),lo(8));
 sellAt(x=>!prot(x),lo(0));
-sellAt(x=>!prot(x),lo(0));   // 原来最后一轮只判 isLocked，会把「保护稀有词条」的件也卖掉
 const gt=g?sellCoin(g):"";
 if(n){dailyAdd("rec",n);bagDirty=1;log("背包塞满，自动清出 "+n+" 件，得 "+gt+"。","sys");}
-if(S.bag.length>S.bagCap)log("背包超出上限（锁定/成长件太多），先手动清理。","warn");
+if(S.bag.length>S.bagCap&&Date.now()-(__bagWarnT||0)>30000){__bagWarnT=Date.now();log("背包超出上限（锁定/成长件太多），先手动清理。","warn");}
 }
 function addItem(it){
 runStat.drop++;
@@ -2073,7 +2072,8 @@ S.equipCount=(S.equipCount||0)+1;   // 新手任务「穿上一件打到的装�
 if(old){S.bag.push(old);enforceBag();}
 log("你换上了 "+fullName(it)+"（"+it.slotName+"）。","good");
 }else if(canAutoSell(it)){
-S.gold+=Math.round(score(it)*1.2);const i=S.bag.indexOf(it);if(i>=0)S.bag.splice(i,1);bagDirty=1;
+sellCoin(Math.round(score(it)*1.2));   // 大世界金币是废币，自动回收原来还在塞金币
+const i=S.bag.indexOf(it);if(i>=0)S.bag.splice(i,1);bagDirty=1;
 dailyAdd("rec",1);   // 自动回收也要计入「回收 20 件」日常，否则开了自动回收永远完不成
 }
 }
@@ -2085,6 +2085,10 @@ S.eq[it.slot]=it;S.bag.splice(i,1);if(old)S.bag.push(old);S.equipCount=(S.equipC
 bagDirty=1;enforceBag();
 notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）"),"good");
 render();save();
+}
+function sellTxt(g){   // 回收按钮上的预览：大世界要显示折算后的灵晶，别写金币
+if(!(g>0))return "0";
+return S.realm===2?(nf(Math.max(1,Math.round(g/120)))+" 灵晶"):(nf(g)+" 金币");
 }
 function sellCoin(g){   // 大世界只认灵晶：金币在那儿是废币，回收装备不能给金币
 if(!(g>0))return "0";
@@ -2124,8 +2128,8 @@ if(it===bestBag[it.slot]&&sOf(it)>ownSc){left.push(it);keep++;continue;}
 g+=Math.round(sOf(it)*1.25);n++;
 }
 if(!n){notice("没有可清的了：剩下的都是锁定件/稀有词条/能穿的强件。","warn");return;}
-S.bag=left;S.gold+=g;bagDirty=1;dailyAdd("rec",n);
-notice("清理弱件 "+n+" 件，得 "+nf(g)+" 金币；保留 "+keep+" 件（锁定/稀有/更强）。","gold");
+S.bag=left;const gt2=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
+notice("清理弱件 "+n+" 件，得 "+gt2+"；保留 "+keep+" 件（锁定/稀有/更强）。","gold");
 render();save();
 }
 function bestEquip(){
@@ -3145,7 +3149,7 @@ diff===0?'<b class="muted">与身上持平</b>':'<b style="color:#7d7a83">比身
 c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+itemSub(it)+'</div>'+affBlock(it)+'<div class="sub">'+tag+'</div>';
 const acts=D("acts");
 const b1=D("mini "+(diff>0||!own?"b":""));b1.textContent=diff>0||!own?"穿戴":"仍要穿";b1.onclick=()=>wear(it.id);
-const b2=D("mini g");b2.textContent="回收 +"+nf(Math.round(sOf(it)*1.25));b2.onclick=()=>sell(it.id);
+const b2=D("mini g");b2.textContent="回收 +"+sellTxt(Math.round(sOf(it)*1.25));b2.onclick=()=>sell(it.id);
 const b3=D("mini "+(it.lock?"y":"b"));b3.textContent=it.lock?"已锁":"锁定";
 b3.onclick=()=>{it.lock=!it.lock;log(it.lock?"已锁定「"+fullName(it)+"」，自动回收跳过它。":"已解锁「"+fullName(it)+"」。",it.lock?"gold":"sys");renderBag();save();};
 acts.appendChild(b1);acts.appendChild(b2);acts.appendChild(b3);c.appendChild(acts);box.appendChild(c);
@@ -3719,7 +3723,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.55";
+const VER="4.56";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3942,6 +3946,7 @@ st.title=Math.floor(num(st.title,0,0,TITLES.length-1));st.skyWin=!!st.skyWin;
 st.zodiac=Math.floor(num(st.zodiac,0,0,12));
 st.specialRing=st.specialRing?1:0;
 st.uiMode=(st.uiMode==="dense"||st.uiMode==="big")?st.uiMode:"normal";
+st.mode="normal";   // 存档里的战斗模式没有对应 cur，读档后就该回常规
 st.rate={g:num(st.rate.g,0,0,1e7),e:num(st.rate.e,0,0,1e7)};
 if(!Array.isArray(st.bag))st.bag=[];
 if(!isFinite(st.bagCap)||st.bagCap<10)st.bagCap=50;
