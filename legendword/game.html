@@ -576,8 +576,8 @@ if(q.claim[k]){notice("这项今天领过了。","warn");return;}
 if((q.c[k]||0)<def.goal){notice("还差 "+(def.goal-(q.c[k]||0))+" 次才完成。","warn");return;}
 q.claim[k]=1;
 if(S.realm===2){
-if(k==="trial"){const sp=Math.round(1200*CONFIG.spiritRate);S.spirit=(S.spirit||0)+sp;S.mat.enh=(S.mat.enh||0)+3;
-log("除魔任务完成：灵晶 +"+nf(sp)+"、强化石 ×3。","gold");}
+if(k==="trial"){const sp=Math.round(1200*CONFIG.spiritRate);S.spirit=(S.spirit||0)+sp;const mt=gainMat("enh",3);
+log("除魔任务完成：灵晶 +"+nf(sp)+(mt?"、折算灵晶 +"+nf(mt):"、强化石 ×3")+"。","gold");}
 else{S.ticket=(S.ticket||0)+1;log("除魔任务完成：保底券 ×1。","gold");}
 }else{
 if(k==="trial"){S.mat.enh=(S.mat.enh||0)+3;S.crystal=(S.crystal||0)+10;log("除魔任务完成：强化石 ×3、水晶 ×10。","gold");}
@@ -942,6 +942,18 @@ return aMin*1.0+aMax*1.2+dMin*1.0+dMax*1.2+hp*0.22+fix*2+amp*4+red*3+spd*2.4+luc
 // 自动回收要保守（传说/成长件默认不卖），手动回收只认玩家自己按下的锁定
 function isLocked(it){return it.q>=4||!!it.grow||!!it.lock;}
 function isManualLocked(it){return !!(it&&(it.lock||it.grow));}
+const MAT_NAMES={enh:"强化石",star:"升星石",stone:"洗炼石",relic:"古物碎片",zodiac:"生肖石",legacy:"传世令",supreme:"至尊石",hp:"金创药",mp:"气力药"};
+const MAT_SP={enh:14,star:45,stone:60,relic:12,zodiac:35,legacy:35,supreme:70};
+function matSpOf(k,n){return Math.max(0,Math.round((n||0)*(MAT_SP[k]||10)));}
+function gainMat(k,n){
+n=Math.max(0,Math.floor(Number(n)||0));if(!n)return 0;
+if(S.realm===2){const sp=matSpOf(k,n);S.spirit=(S.spirit||0)+sp;return sp;}
+S.mat[k]=(S.mat[k]||0)+n;return 0;
+}
+function matTxt(k,n){   // 奖励文案跟着世界走，别在大世界喊「强化石 ×3」
+if(S.realm===2)return "灵晶 +"+nf(matSpOf(k,n));
+return (MAT_NAMES[k]||k)+" ×"+n;
+}
 const _hrCache=typeof WeakMap==="function"?new WeakMap():null;
 function hasRare(it){
 const arr=(it&&it.affs)||[];
@@ -1797,7 +1809,7 @@ if(cur.tower){towerWin();S.mode="normal";cur=null;render();save();spawn();return
 if(cur.tian){
 S.mode="normal";cur=null;S.tgEnd=0;S.hp=stats().hp;S.mp=maxMp();
 const sp=Math.round((1200+S.lv*10)*CONFIG.spiritRate);
-S.spirit=(S.spirit||0)+sp;gainCrystal(8);S.mat.enh+=3;S.tgWins=(S.tgWins||0)+1;runStat.sp+=sp;
+S.spirit=(S.spirit||0)+sp;gainCrystal(8);gainMat("enh",3);S.tgWins=(S.tgWins||0)+1;runStat.sp+=sp;
 if(Math.random()<0.35)S.ticket=(S.ticket||0)+1;
 log("★ 天关清杀：灵晶 +"+nf(sp)+"、"+crystalTxt(8)+"、强化石 ×3。","gold");
 notice("天关通过：灵晶 +"+nf(sp),"gold");
@@ -1815,7 +1827,7 @@ if(cur.voudn){
 S.mode="normal";cur=null;S.voidEnd=0;S.hp=stats().hp;S.mp=maxMp();
 const sp=Math.round((2600+S.lv*14)*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
-gainCrystal(10);S.mat.enh+=6;S.ticket=(S.ticket||0)+1;S.voidClears=(S.voidClears||0)+1;
+gainCrystal(10);gainMat("enh",6);S.ticket=(S.ticket||0)+1;S.voidClears=(S.voidClears||0)+1;
 log("★ 虚空裂隙打穿：灵晶 +"+nf(sp)+"、"+crystalTxt(10)+"、强化石 ×6、保底券 ×1，专属灵器机缘必得。","gold");
 grantGrowArt();
 notice("虚空裂隙通过：必掉专属灵器。","gold");
@@ -1827,7 +1839,7 @@ const layer=cur.mijing||1;
 S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
 const sp=Math.round((60+Math.floor((S.lv-200)*1.6))*cfg.sp*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
-gainCrystal(4*layer);S.mat.enh+=2*layer;
+gainCrystal(4*layer);gainMat("enh",2*layer);
 questAdd("trial",1);   // 大世界每清一层也算一次历练
 log("【秘境】"+cfg.n+" 清空：灵晶 +"+nf(sp)+"、"+crystalTxt(4*layer)+"、强化石 ×"+(2*layer)+"。","gold");
 notice("秘境"+cfg.n+" 通过：灵晶 +"+nf(sp),"gold");
@@ -1860,8 +1872,8 @@ S.evAct.n++;
 if(S.evAct.n>=S.evAct.goal){
 S.evAct.got=true;
 const bw=Math.round(2600*CONFIG.spiritRate);
-S.spirit=(S.spirit||0)+bw;gainCrystal(8);S.mat.enh+=3;
-if(Math.random()<0.5)S.mat.star+=1;
+S.spirit=(S.spirit||0)+bw;gainCrystal(8);gainMat("enh",3);
+if(Math.random()<0.5)gainMat("star",1);
 log("【大世界事件】参与达成 "+S.evAct.goal+" 杀，事件宝箱开启：灵晶 +"+nf(bw)+"、"+crystalTxt(8)+"、强化石 ×3。","gold");
 notice("事件宝箱：灵晶 +"+nf(bw),"gold");
 }
@@ -1888,7 +1900,7 @@ log("你击败了【"+name+"】，经验 "+nf(gain)+(decay<1?"（等级压制 "+
 // 图鉴按“怪本体”去重：宿敌名带「（复仇 N 重）」，以前每重都记一条新图鉴，种类数虚高
 const dexName=String(name).replace(/^(精英·|词缀·|宿敌·)/,"").replace(/（复仇 \d+ 重）$/,""),first=!S.dex[dexName];
 S.dex[dexName]=(S.dex[dexName]||0)+1;
-if(first&&!boss){S.mat.enh+=2;gainCrystal(3);log("◆ 图鉴点亮【"+name+"】：强化石 ×2、"+crystalTxt(3),"drop");}
+if(first&&!boss){gainMat("enh",2);gainCrystal(3);log("◆ 图鉴点亮【"+name+"】："+matTxt("enh",2)+"、"+crystalTxt(3),"drop");}
 }
 if(boss&&!cur.heaven&&!cur.gate&&!cur.mirror&&!cur.mijing&&S.realm===2){
 if(cur.nemesis){
@@ -1910,12 +1922,12 @@ log("宿敌倒下，怨气未散——复仇链 +1（第 "+S.nchain+" 重"+(S.nc
 if(boss){
 S.bossKills++;S.fame+=5;dailyAdd("boss",1);
 const cg=4+Math.floor(rnd(0,4));gainCrystal(cg);
-S.mat.stone+=1;
-if(Math.random()<0.35)S.mat.enh+=2;
-if(Math.random()<0.25)S.mat.star+=1;
-if(Math.random()<0.15)S.mat.relic+=1;
-if(Math.random()<0.12)S.mat.zodiac+=1;
-if(Math.random()<0.10)S.mat.legacy+=1;
+gainMat("stone",1);
+if(Math.random()<0.35)gainMat("enh",2);
+if(Math.random()<0.25)gainMat("star",1);
+if(Math.random()<0.15)gainMat("relic",1);
+if(Math.random()<0.12)gainMat("zodiac",1);
+if(Math.random()<0.10)gainMat("legacy",1);
 log("你击败了 BOSS【"+name+"】，经验 "+nf(gain)+(decay<1?"（等级压制 "+Math.round(decay*100)+"%）":"")+"，"+crystalTxt(cg)+"。","boss");
 S.mode="normal";
 }
@@ -1945,7 +1957,7 @@ if(cur&&cur.tower){towerDie();return;}
 if(cur&&cur.nemesis){S.nchain=0;S.nemesis=false;S.chain=null;log("复仇链断了：你倒在宿敌刀下，怨气散去。","warn");}   // 只清 nchain 的话下一只 BOSS 还是宿敌，永远甩不掉
 else if(cur&&!cur.tower){S.nchain=0;S.chain=null;}   // 普通战死亡也应断连斩链，否则复活后 BOSS 计数继续涨
 const wasHeaven=!!(cur&&cur.heaven);
-const lose=Math.floor(Math.max(0,S.gold)*0.15);S.gold=Math.max(0,S.gold-lose);
+const lose=S.realm===2?0:Math.floor(Math.max(0,S.gold)*0.15);S.gold=Math.max(0,S.gold-lose);   // 大世界金币是废币，罚它等于没罚
 if(wasHeaven){
 log("天道一击，你连残影都没留下。肉身需 30 秒才能重组。","warn");
 S.hp=0;S.mp=0;S.mode="normal";cur=null;S.deadEnd=Date.now()+30000;
@@ -1958,7 +1970,7 @@ S.mjChain=0;S.trialReady=Date.now()+120000;
 log("你倒在秘境第 "+f+" 层，链式挑战中断，冷却重新计算。","warn");
 notice("秘境挑战失败：停在"+MIJING[f-1].n+"，120 秒后可再来。","warn");
 }
-log("你倒下了…… 在安全区醒来，损失金币 "+nf(lose)+"。","warn");
+log("你倒下了…… 在安全区醒来"+(lose?"，损失金币 "+nf(lose):"，大世界无罚金")+"。","warn");
 S.tgEnd=0;S.voidEnd=0;S.mjChain=0;S.shieldEnd=0;
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;spawn();save();
 }
@@ -2428,9 +2440,9 @@ const now=Date.now();
 if(now<(S.sweepReady||0)){notice("扫荡冷却中，还要 "+Math.ceil(((S.sweepReady||0)-now)/1000)+" 秒。","warn");return;}
 const sp=towerSweepSp(f);
 S.sweepReady=now+45000;
-S.spirit=(S.spirit||0)+sp;S.mat.enh=(S.mat.enh||0)+1;
-if(f%10===0)S.mat.star=(S.mat.star||0)+1;
-log("扫荡第 "+f+" 层：灵晶 +"+nf(sp)+"、强化石 ×1"+(f%10===0?"、升星石 ×1":"")+"。","gold");
+S.spirit=(S.spirit||0)+sp;
+const m1=gainMat("enh",1)+(f%10===0?gainMat("star",1):0);
+log("扫荡第 "+f+" 层：灵晶 +"+nf(sp)+((S.realm===2&&m1)?"、折算灵晶 +"+nf(m1):"、强化石 ×1"+(f%10===0?"、升星石 ×1":""))+"。","gold");
 save();renderTowerList();
 }
 function towerPreview(f){return ((S.towerPV||{})[String(f)])||null;}
@@ -2444,7 +2456,7 @@ const cost=towerRerollCost(f);
 if((S.spirit||0)<cost){notice("灵晶不够（需 "+nf(cost)+"）。","warn");return;}
 S.spirit-=cost;
 const affs=f>TOWER_MAX?rollMonAffs(5):rollMonAffs(towerAffs(f));
-S.towerPV=S.towerPV||{};S.towerPV[String(f)]=affs;
+S.towerPV={};S.towerPV[String(f)]=affs;   // 只留得上的那一层，旧层预览堆在存档里纯涨体积
 notice("第 "+f+" 层词缀换成【"+affs.map(k=>MAFF[k]).join("·")+"】，进去就打这一套。","good");
 renderTowerList();save();
 }
@@ -2595,9 +2607,8 @@ const n=f-TOWER_MAX;
 if(n>towerEndN()){
 S.tower.end=n;
 if(n%3===0)S.ticket=(S.ticket||0)+1;
-S.mat.enh=(S.mat.enh||0)+2+n;
-S.mat.star=(S.mat.star||0)+Math.min(3,1+Math.floor(n/10));
-log("★ 浮屠塔第 "+n+" 层踏破，灵晶 +"+nf(sp)+(n%3===0?"、保底券 ×1":"")+"、强化石 ×"+(2+n)+"。","gold");
+const m2=gainMat("enh",2+n)+gainMat("star",Math.min(3,1+Math.floor(n/10)));
+log("★ 浮屠塔第 "+n+" 层踏破，灵晶 +"+nf(sp)+(n%3===0?"、保底券 ×1":"")+((S.realm===2&&m2)?"、折算灵晶 +"+nf(m2):"、强化石 ×"+(2+n))+"。","gold");
 notice("浮屠塔第 "+n+" 层踏破"+(n%3===0?"，保底券 ×1":"")+"。","gold");
 }else{
 log("浮屠塔第 "+n+" 层再次清剿，灵晶 +"+nf(sp)+"。","gold");
@@ -2606,11 +2617,12 @@ notice("第 "+n+" 层再次清剿，灵晶 +"+nf(sp),"gold");
 return;
 }
 const first=f>(S.tower.best||0);
+let m3=0;
 if(first){S.tower.best=f;if(f<TOWER_MAX)S.tower.lv=f+1;
 S.ticket=(S.ticket||0)+1;
-S.mat.enh=(S.mat.enh||0)+2;S.mat.star=(S.mat.star||0)+1;
+m3=gainMat("enh",2)+gainMat("star",1);
 }
-log("★ 试炼塔第 "+f+" 层攻克，灵晶 +"+nf(sp)+(first?"、保底券 ×1、强化石 ×2、星辉石 ×1":"")+"。","gold");
+log("★ 试炼塔第 "+f+" 层攻克，灵晶 +"+nf(sp)+(first?"、保底券 ×1"+((S.realm===2&&m3)?"、折算灵晶 +"+nf(m3):"、强化石 ×2、升星石 ×1"):"")+"。","gold");
 notice(first?"第 "+f+" 层攻克（"+f+"/50）"+(f<TOWER_MAX?"，第 "+(f+1)+" 层已解锁":"，塔顶登临，浮屠塔开门"):"第 "+f+" 层再次清剿，灵晶 +"+nf(sp),"gold");
 }
 function towerDie(){
@@ -2647,7 +2659,10 @@ function doTrial(layer){
 layer=Number(layer)||1;
 if(deadBlocked())return;
 if(S.realm===2&&S.mjChain){notice("已经在秘境中，先把这一层打完。","warn");return;}   // 死亡等待期还能点历练白拿经验材料（大世界还会回满血）
-if(S.realm===2){spawnMijing(1,false);return;}
+if(S.realm===2){
+if(Date.now()<(S.trialReady||0)){notice("秘境冷却中，还要 "+Math.ceil((S.trialReady-Date.now())/1000)+" 秒。","warn");return;}   // 死亡时写了 120 秒冷却，原来根本没人拦
+spawnMijing(1,false);return;
+}
 if(Date.now()<(S.trialReady||0)){notice("历练冷却中，还要 "+Math.ceil((S.trialReady-Date.now())/1000)+" 秒。","warn");return;}
 S.trialReady=Date.now()+120000;
 const gain=Math.round(need(S.lv)*0.25*(isDouble()?2:1));
@@ -2682,10 +2697,10 @@ const t=DAILY.find(x=>x.id===id);if(!t)return;
 if(S.dailyClaim[id]){notice("今天已领过了。","warn");return;}
 if(t.cur()<t.goal){notice("还没完成："+t.cur()+" / "+t.goal,"warn");return;}
 S.dailyClaim[id]=1;
-if(id==="k"){gainCrystal(15);S.mat.enh+=5;}
-if(id==="b"){gainCrystal(20);S.mat.star+=2;}
-if(id==="r"){gainCrystal(10);S.mat.stone+=2;}
-if(id==="m"){gainCrystal(10);S.mat.relic+=2;}
+if(id==="k"){gainCrystal(15);gainMat("enh",5);}
+if(id==="b"){gainCrystal(20);gainMat("star",2);}
+if(id==="r"){gainCrystal(10);gainMat("stone",2);}
+if(id==="m"){gainCrystal(10);gainMat("relic",2);}
 if(!quiet)notice("领取每日任务："+dailyRew(t),"gold");   // 一键领取时别刷 4 条提示，最后再报总数
 else log("领取每日任务："+dailyRew(t),"gold");
 if(!quiet){render();save();}
@@ -2693,8 +2708,8 @@ if(!quiet){render();save();}
 function dailyAllDone(){return DAILY.every(t=>S.dailyClaim[t.id]);}
 // 奖励文案要跟着世界走：大世界水晶会折成灵晶，写死「水晶 ×15」会让玩家以为发错钱
 function dailyRew(t){
-const m={k:[15,"强化石 ×5"],b:[20,"升星石 ×2"],r:[10,"洗炼石 ×2"],m:[10,"古物碎片 ×2"]}[t.id]||[0,""];
-return crystalTxt(m[0])+"、"+m[1];
+const m={k:[15,"enh",5],b:[20,"star",2],r:[10,"stone",2],m:[10,"relic",2]}[t.id]||[0,"enh",0];
+return crystalTxt(m[0])+"、"+matTxt(m[1],m[2]);
 }
 function claimDailyChest(){
 if(S.daily.d!==dayKey())resetDaily();   // 跨天不重置的话，能拿昨天的进度再领一次今天的宝箱
@@ -2955,7 +2970,7 @@ pEl("pExp",capd?100:Math.min(100,S.exp/nv*100));
 n3El("tExp",capd?100:Math.round(S.exp/nv*100),S.lv,capd,(p,lv,cap)=>"经验 "+p+"% Lv"+lv);
 renderMon();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
-const bb=E("btnBoss");if(bb)bb.textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
+tEl("btnBoss",bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS");   // 倒计时每秒只变一次，别每帧拼字符串+写 DOM
 const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
 const bt=E("btnTrial");
 if(bt)bt.textContent=S.realm===2?(tLeft>0?"历练 "+tLeft+"s":"历练副本（逐层）"):(tLeft>0?"历练 "+tLeft+"s":"历练副本");
@@ -2987,8 +3002,8 @@ wEl("pExp",(S.lv>=levelCap()?100:Math.min(100,S.exp/need(S.lv)*100))+"%");
 tEl("tExp",(S.lv>=levelCap()?"已满级 Lv"+S.lv+(S.realm===0?"（需渡雷劫）":S.realm===1?"（需破界门）":S.skyWin?"（虚空已碎）":"（可破碎虚空）"):"经验 "+Math.round(S.exp/need(S.lv)*100)+"% Lv"+S.lv+(isDouble()?"（双倍）":"")));
 renderMon();renderSkillBtns();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
-E("btnBoss").textContent=bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS";
-E("btnBoss").className="btn gold"+(bLeft>0?" off":"");
+tEl("btnBoss",bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS");
+cEl("btnBoss","btn gold"+(bLeft>0?" off":""));
 const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
 E("btnTrial").textContent=tLeft>0?"历练 "+tLeft+"s":"历练副本";
 E("btnTower").className="btn"+(towerOpen()?"":" off");
@@ -3690,7 +3705,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.53";
+const VER="4.54";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
