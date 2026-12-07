@@ -150,7 +150,7 @@ skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0
 };
 }
 let S=blank();
-let cur=null,uid=1,tickN=0,bagDirty=0,__bagWarnT=0,__towerSig="",tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0};
+let cur=null,uid=1,tickN=0,bagDirty=0,__bagWarnT=0,__towerSig="",tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0,sp:0};
 function rehydrateUid(){
 let m=0;
 const scan=o=>{if(o&&typeof o.id==="number"&&o.id>m)m=o.id;};
@@ -1220,6 +1220,7 @@ if(a.k==="def")return a.v*1.6;if(a.k==="hp")return a.v*0.14;
 if(a.k==="crit")return a.v*70;if(a.k==="amp")return a.v*10;if(a.k==="red")return a.v*9;
 if(a.k==="hpp")return a.v*30;if(a.k==="defp")return a.v*30;
 if(a.k==="fix")return a.v*1.6;if(a.k==="luck")return a.v*55;if(a.k==="res")return a.v*14;
+if(a.k==="ele")return a.v;   // 元素攻击原来权重 0，trim/cap 永远先删它
 return 0;
 }
 // 专属灵器专用：重铸/升品时只升不降
@@ -1330,6 +1331,10 @@ return Math.round(it.grow?base*3:base);
 function artTierR(it){return it.q*3+it.sub;}
 function equipArt(it){
 const old=(S.art||{})[it.kind]||null;
+if(old&&old.grow&&!it.grow){   // 普通灵器不能顶掉专属灵器：以前一件 q1 小件就能把 6 词条专属熔成 24 灵晶
+const sp=artMeltSp(it);S.spirit+=sp;
+log("专属灵器在身，普通灵器 "+artTitle(it)+" 直接熔炼，灵晶 +"+sp+"。","drop");return false;
+}
 if(old&&artTierR(it)<=artTierR(old)){
 const sp=artMeltSp(it);S.spirit+=sp;
 log("重复/低档灵器 "+artTitle(it)+" 不重铸，直接化为灵晶 +"+sp+"。","drop");return false;
@@ -1351,7 +1356,7 @@ if(free.length&&focus.length){const f=free.filter(x=>focus.indexOf(x.k)>=0);if(f
 dups.forEach((i,di)=>{
 const a=affs[i];
 if(a.lock||!free.length)return;   // 锁定的那条保留，改别的重复项
-const pick=free[di%free.length];
+const pi=di%free.length,pick=free[pi];free.splice(pi,1);   // 取过的候选要移除，否则两条重复会被改成同一个键
 affs[i]={k:pick.k,n:pick.n,v:artAffVal(pick.k,Math.max(200,lv||200),mul||1),lock:false};
 });
 return affs;
@@ -1526,6 +1531,7 @@ it.q=t.q;it.sub=t.sub;it.lv=S.lv;
 it.affs=trimAffsTo(mergeNoDowngrade(it.affs,cand2,cnt),cnt);capArtAffs(it);
 log("◆ 专属灵器成长："+artTitle(it)+"（"+it.affs.length+" 条词条）","boss");
 }
+else if(it.lv!==S.lv)it.lv=S.lv;   // 词条已封顶不再重掷时，器级也要跟着升，别停在旧等级
 });
 if(gs.length)S.artGrow=gs[0];else S.artGrow=null;
 }
@@ -1876,7 +1882,8 @@ S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再�
 S.lastKill=Date.now();
 if(S.prevKill){const dt=Date.now()-S.prevKill;if(dt>0&&dt<120000)S.avgKill=Math.round(((S.avgKill||0)*0.8)+dt*0.2);}
 S.prevKill=Date.now();
-rateAcc.g+=cur.gold;rateAcc.e+=gain;rateAcc.ms+=CONFIG.tickMs;
+if(S.realm!==2)rateAcc.g+=(cur.gold||0);   // 大世界怪物给的是废金币，进 rate.g 会离线按 120:1 折成灵晶（凭空生钱）
+rateAcc.e+=gain;rateAcc.ms+=CONFIG.tickMs;
 dailyAdd("kills",1);dailyAdd("gold",cur.gold);
 if(S.realm===2&&worldEvNow()&&S.evAct&&S.evAct.k===worldEvNow()&&!S.evAct.got){
 S.evAct.n++;
@@ -1894,7 +1901,7 @@ if(boss)questAdd("boss",1);
 if(S.realm===2){
 const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp));
-S.spirit+=sp;runStat.sp+=sp;
+S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
 const rich=!!(cur.affs&&cur.affs.length);
 const nt=cur.nemesis?(cur.nemTier||0):0;
@@ -1986,8 +1993,13 @@ S.tgEnd=0;S.voidEnd=0;S.mjChain=0;S.shieldEnd=0;
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;spawn();save();
 }
 function flushBagDirty(){
-if(!bagDirty)return;bagDirty=0;
-try{const p=E("pane1");if(p&&p.classList&&p.classList.contains("on"))renderBag();}catch(e){}
+if(!bagDirty)return;
+const p=E("pane1");
+if(!p||!p.classList||!p.classList.contains("on"))return;   // 背包页没开就留脏标记，切过去时 goPanel 会重画
+const now=Date.now();
+if(now-(__bagFlushT||0)<500)return;   // 背包页开着时每次掉落都整页重建 24 张卡，合并成 500ms 一次
+__bagFlushT=now;bagDirty=0;
+renderBag();
 }
 function tick(){
 tickN++;
@@ -2029,7 +2041,7 @@ if(st.spd>0&&Math.random()*100<Math.min(60,st.spd)&&cur.hp>0)playerAttack(false,
 if(cur.hp<=0){winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);return;}
 monsterAttack(undefined,st);
 if(S.hp<=0){die();renderFast();return;}   // 倒下就收工，别再走一遍本帧剩余流程
-if(rateAcc.ms>=30000){S.rate={g:rateAcc.g/30,e:rateAcc.e/30};rateAcc={g:0,e:0,ms:0};}
+if(rateAcc.ms>=30000){S.rate={g:rateAcc.g/30,e:rateAcc.e/30,sp:(rateAcc.sp||0)/30};rateAcc={g:0,e:0,ms:0,sp:0};}
 flushBagDirty();
 renderFast(st);
 }
@@ -2835,12 +2847,12 @@ function goMapIdx(i){
 const list=curMaps();const m=list[i];if(!m)return;
 if(busyFight()){notice("眼前这一战还没打完，先了结它再换图。","warn");return;}   // 切图会把 BOSS/天关/秘境的当前战斗直接清掉
 if(S.lv<m.lv[0]){notice("修为不够，"+m.n+" 需要 Lv"+m.lv[0]+"。","warn");return;}
-S.mjChain=0;S.map=i;S.mapSel=i;S.mode="normal";S.chain=0;cur=null;spawn();renderChips();render();   // 换图不继承上一张图的连斩加成
+S.mjChain=0;S.map=i;S.mapSel=i;S.mode="normal";S.chain=0;cur=null;spawn();renderChips();render();save();   // 换图不继承上一张图的连斩加成
 }
 function renderChips(){
 const box=$("#mapChips");if(!box)return;
 const list=curMaps();
-let i=Math.floor(Number(S.map)||0);if(i<0||i>=list.length){i=Math.max(0,list.length-1);S.map=i;}   // 存档里的越界图号会让下面整块直接 return，地图栏变成死区
+let i=Math.floor(Number(S.map)||0);if(i<0||i>=list.length){i=Math.max(0,list.length-1);S.map=i;save();}   // 存档里的越界图号会让下面整块直接 return，地图栏变成死区
 const m=list[i];
 box.innerHTML="";
 if(!m)return;
@@ -3742,7 +3754,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.60";
+const VER="4.61";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3809,7 +3821,7 @@ idbOpen(db=>{try{const tx=db.transaction("save","readonly");const r=tx.objectSto
 function save(){
 S.ver=4;
 ["lv","exp","hp","mp","gold","crystal","spirit","point","kills","bossKills","fame","soul","ticket","affPtr","grudge"].forEach(k=>{if(!isFinite(S[k]))S[k]=0;else if(S[k]<0&&k!=="hp")S[k]=0;});   // 战斗里任何一次 undefined 加法都会把 NaN 写进存档，下次 load 直接拒绝整份档
-if(rateAcc&&rateAcc.ms>0){const w=Math.max(1,rateAcc.ms/1000);S.rate={g:rateAcc.g/w,e:rateAcc.e/w};}
+if(rateAcc&&rateAcc.ms>0){const w=Math.max(1,rateAcc.ms/1000);S.rate={g:rateAcc.g/w,e:rateAcc.e/w,sp:(rateAcc.sp||0)/w};}
 S.offTs=Date.now();
 let js;try{js=JSON.stringify(S);}catch(e){return;}
 let ok=lsSet(KEY,js);
@@ -3848,6 +3860,7 @@ st.supreme=Object.assign({},b.supreme,st.supreme||{});
 st.skills=Object.assign({},b.skills,st.skills||{});
 st.attr=Object.assign({},b.attr,st.attr||{});
 st.rec=Object.assign({},b.rec,st.rec||{});
+st.rate=Object.assign({g:0,e:0,sp:0},(st.rate&&typeof st.rate==="object")?st.rate:{});   // 缺 sp 的旧档离线结算会算出 NaN
 st.daily=Object.assign({},b.daily,(st.daily&&typeof st.daily==="object")?st.daily:{});
 ["kills","gold","drops","boss","rec","merge"].forEach(k=>st.daily[k]=Math.floor(Math.max(0,num(st.daily[k],0,0))));
 st.daily.d=typeof st.daily.d==="string"?st.daily.d:"";
@@ -4014,11 +4027,12 @@ if(gap<60){S.offReport=null;return;}   // 上次没领的旧报告要清掉，�
 const offR=typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5;
 const p=Math.floor(CONFIG.pointRate*gap*0.6);
 const g=Math.round((S.rate.g||0)*gap*offR);
+const spRate=Math.round((S.rate.sp||0)*gap*offR);   // 大世界挂机灵晶/秒，别再从废金币折算
 const e=Math.round((S.rate.e||0)*gap*offR);
 const lv0=S.lv;
 S.point+=p;
 let og=0;
-if(S.realm===2){og=Math.max(0,Math.round(g/120));S.spirit=(S.spirit||0)+og;}   // 大世界金币是废币，离线收益直接折灵晶
+if(S.realm===2){og=Math.max(0,spRate);S.spirit=(S.spirit||0)+og;}   // 大世界金币是废币，离线收益直接折灵晶
 else S.gold+=g;
 gainExp(e);syncGrowArt();   // 离线跳级也要同步专属灵器品质/词条，不然回来还是旧的
 const r={min:Math.round(gap/60),p,g:(S.realm===2?og:g),e,up:S.lv-lv0,lv:S.lv};   // 大世界必须存折算后的灵晶：原来写 og||g，og=0 时把废金币原样当灵晶，双倍领取直接凭空发钱
@@ -4209,7 +4223,7 @@ S.mjChain=0;S.towerRun=null;S.tgEnd=0;S.voidEnd=0;S.offReport=null;   // 导入�
 S.bossReady=0;S.trialReady=0;   // BOSS/历练冷却也属于「对方设备的时间戳」，不清就把自己的按钮锁住了
 S.worldEv=null;S.worldEvNext=0;S.evAct=null;S.sweepReady=0;   // 别人的大世界事件/扫荡冷却也不该跟过来
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();   // 只在空血/空蓝时补满：无条件回满等于给玩家一个免费回血外挂
-cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
+cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0,sp:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
 }catch(e){
 notice(e&&e.message==="need-gz"?"这段存档需要在线版/新版APK才能解压，请更新后再导入。":"这段存档读不出来，确认复制完整。","warn");
@@ -4227,7 +4241,7 @@ for(const k in localStorage){if(k.indexOf(KEY+":s")===0)localStorage.removeItem(
 }catch(e){}
 try{if(window.NativeStore&&NativeStore.clear)NativeStore.clear();}catch(e){}
 try{idbClear();}catch(e){}
-S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
+S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0,sp:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
 bagDirty=1;mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";
 starterKit();
 S.auto=CONFIG.autoFight!==false;S.hp=stats().hp;S.mp=maxMp();   // 新档不能 0 血开场，否则第一 tick 直接被判死
