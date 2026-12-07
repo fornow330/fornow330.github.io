@@ -170,6 +170,7 @@ function n2El(id,a,b,fmt){const c=_vc[id]||(_vc[id]={});if(c.a===a&&c.b===b)retu
 function n3El(id,a,b,c,fmt){const q=_vc[id]||(_vc[id]={});if(q.a===a&&q.b===b&&q.c===c)return;q.a=a;q.b=b;q.c=c;const e=E(id);if(e)e.textContent=fmt(a,b,c);}
 function pEl(id,v){v=Math.round(v*10)/10;const c=_vc[id]||(_vc[id]={});if(c.p===v)return;c.p=v;const e=E(id);if(e)e.style.width=v+"%";}
 function cEl(id,v){const c=_vc[id]||(_vc[id]={});if(c.c===v)return;c.c=v;const e=E(id);if(e)e.className=v;}
+function showEl(id,on){const c=_vc[id]||(_vc[id]={});const v=on?"":"none";if(c.d===v)return;c.d=v;const e=E(id);if(e)e.style.display=v;}   // 显示态也走缓存：每帧直写 style.display 会触发样式重算
 function E(id){const c=_elCache[id];if(c&&c.parentNode)return c;const e=(document.getElementById?document.getElementById(id):null)||$(("#"+id));if(e)_elCache[id]=e;return e;}
 const I18N_DICT={
 "战斗":"Battle","背包":"Bag","角色":"Hero","养成":"Growth","福利":"Perks","设置":"Settings",
@@ -1476,7 +1477,7 @@ let wi=-1;for(let i=0;i<out.length;i++){if(out[i].lock)continue;if(wi<0||affWeig
 if(wi<0)break;out.splice(wi,1);
 }
 it.affs=out;
-it.lk=artLockIdx(it);
+it.lk=artLockIdx(it);   // rollAffs 会把锁定词条挪到最前，旧下标全失效：不重算，下次重铸会锁到别的词条上
 if(opt.ticket)S.ticket=Math.max(0,(S.ticket||0)-1);
 if(opt.ptr)S.affPtr=Math.max(0,(S.affPtr||0)-1);
 let extraMsg="";
@@ -2226,6 +2227,7 @@ if(S.mat.stone<1||S.gold<cost){notice("洗炼需要洗炼石 ×1 + "+nf(cost)+" 
 if((it.affs||[]).length&&it.affs.every(a=>a.lock)){notice("这件装备的词条已全部锁定，洗炼不会产生任何变化，先解锁一两条。","warn");return;}   // 全锁还扣石扣钱，纯亏
 S.mat.stone--;S.gold-=cost;
 rollAffs(it,4+it.lv*0.9,it.tier);
+it.lk=[];it.affs.forEach((a,i)=>{if(a.lock)it.lk.push(i);});   // rollAffs 把锁定词条提到最前，旧 lk 下标作废，不重算会锁错位置
 if(!it.stoneBack&&it.affs.filter(a=>["amp","red","luck"].includes(a.k)).length>=3){it.stoneBack=1;S.mat.stone++;}
 notice("洗炼完成："+it.affs.map(a=>affText(a)).join(" / "),"gold");
 render();save();
@@ -2247,7 +2249,7 @@ if(S.gold<c){notice("升星需要 "+nf(c)+" 金币。","warn");return;}
 S.gold-=c;S.mat.star-=starNeed;
 if(Math.random()<0.85-it.star*0.05){it.star++;notice("★ 升星成功！"+fullName(it)+" 现在是 ★"+it.star,"gold");}
 else notice("升星失败，石头碎了。","warn");
-render();save();
+checkAch();render();save();   // 升星也算养成进度，强化有结算、升星原来漏了
 }
 function skillCost(k){
 const lv=S.skills[k];
@@ -3035,29 +3037,29 @@ tEl("btnBoss",bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS");
 cEl("btnBoss","btn gold"+(bLeft>0?" off":""));
 const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
 tEl("btnTrial",tLeft>0?("历练 "+tLeft+"s"):(S.realm===2?"历练副本（逐层）":"历练副本"));
-E("btnTower").className="btn"+(towerOpen()?"":" off");
-E("btnTower").textContent=towerOpen()?("试炼塔 "+(S.tower.best||0)+"/50"):"试炼塔（500级）";
-E("btnTower").style.display=(S.realm===2?"":"none");
-E("evLine").style.display=(S.realm===2?"":"none");
+cEl("btnTower","btn"+(towerOpen()?"":" off"));
+tEl("btnTower",towerOpen()?("试炼塔 "+(S.tower.best||0)+"/50"):"试炼塔（500级）");
+showEl("btnTower",S.realm===2);
+showEl("evLine",S.realm===2);
 (function(){
 const mt0=mapTier();
-[0,1,2].forEach(i=>{const b=$("#btnTf"+i);if(!b)return;b.className="mini "+(mt0===i?"y":"b");b.textContent=TIANFA[i].n;});
-const left0=tgLeft(),tgB=E("btnTg");   // 渲染只读，跨天重置交给 tgEnsure/tick，别在 render 里改状态
-if(tgB){const okTg=S.realm===2&&S.lv>=300&&left0>0;
-tgB.className="mini "+(okTg?"r":"off");
-tgB.textContent=left0<=0?"天关 0/3":("天关 "+left0+"/3");}
+[0,1,2].forEach(i=>{cEl("btnTf"+i,"mini "+(mt0===i?"y":"b"));tEl("btnTf"+i,TIANFA[i].n);});
+const left0=tgLeft();   // 渲染只读，跨天重置交给 tgEnsure/tick，别在 render 里改状态
+{const okTg=S.realm===2&&S.lv>=300&&left0>0;
+cEl("btnTg","mini "+(okTg?"r":"off"));
+tEl("btnTg",left0<=0?"天关 0/3":("天关 "+left0+"/3"));}
 const vdB=E("btnVoid");
 if(vdB){
 const cdV=Math.max(0,Math.ceil(((S.voidReady||0)-Date.now())/1000));
 const okV=voidReady(),showV=S.realm===2&&S.lv>=VOID_LV;
-vdB.style.display=showV?"":"none";
-vdB.className="mini "+(okV?"p":"off");
-vdB.textContent=cdV>0?("裂隙 "+Math.ceil(cdV/60)+"m"):"虚空裂隙";
+showEl("btnVoid",showV);
+cEl("btnVoid","mini "+(okV?"p":"off"));
+tEl("btnVoid",cdV>0?("裂隙 "+Math.ceil(cdV/60)+"m"):"虚空裂隙");
 }
-const xmB=E("btnXm"),nm0=Math.min(5,S.xmWin||0);
-if(xmB){const okXm=S.realm===2&&S.lv>=xmNextLv()&&nm0<5;
-xmB.className="mini "+(okXm?"r":"off");
-xmB.textContent="心魔 "+nm0+"/5";}
+const nm0=Math.min(5,S.xmWin||0);
+{const okXm=S.realm===2&&S.lv>=xmNextLv()&&nm0<5;
+cEl("btnXm","mini "+(okXm?"r":"off"));
+tEl("btnXm","心魔 "+nm0+"/5");}
 (function(){
 const cdL=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
 const bt=E("btnTrial");if(!bt)return;
@@ -3272,6 +3274,9 @@ if((S.affPtr||0)>0){
 const pb=D("mini y");
 pb.textContent="图鉴券定向洗（"+S.affPtr+"）";
 pb.onclick=()=>{
+const box2=c.querySelector(".ticketrow");if(box2)box2.remove();   // 和保底券按钮一样做开关：不先移除，点几次就叠几行
+if(pb.dataset.open==="1"){pb.dataset.open="0";return;}
+pb.dataset.open="1";
 const row=D("acts ticketrow");row.style.flexWrap="wrap";
 ART_AFF.forEach(af=>{const kb=D("mini");kb.textContent=af.n;
 kb.onclick=()=>rerollArtPtr(sl,af.k);row.appendChild(kb);});
@@ -3737,7 +3742,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.59";
+const VER="4.60";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4016,7 +4021,7 @@ let og=0;
 if(S.realm===2){og=Math.max(0,Math.round(g/120));S.spirit=(S.spirit||0)+og;}   // 大世界金币是废币，离线收益直接折灵晶
 else S.gold+=g;
 gainExp(e);syncGrowArt();   // 离线跳级也要同步专属灵器品质/词条，不然回来还是旧的
-const r={min:Math.round(gap/60),p,g:og||g,e,up:S.lv-lv0,lv:S.lv};
+const r={min:Math.round(gap/60),p,g:(S.realm===2?og:g),e,up:S.lv-lv0,lv:S.lv};   // 大世界必须存折算后的灵晶：原来写 og||g，og=0 时把废金币原样当灵晶，双倍领取直接凭空发钱
 if(S.realm===2&&gap>=120){
 const sp=Math.round(Math.min(8*3600,gap)/60*(5+Math.floor(Math.max(0,S.lv-200)/8))*CONFIG.spiritRate*offR);
 S.spirit=(S.spirit||0)+sp;S.offReport=r;r.sp=sp;

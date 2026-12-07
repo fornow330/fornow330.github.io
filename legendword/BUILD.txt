@@ -1,14 +1,11 @@
-version: 4.59
+version: 4.60
 built: 2026-12-07
-bytes: 269063
-md5: 287db3e6210bf8f3380048c5f25e510d
-source: 278272
+bytes: 269836
+md5: 08288da81a6033f1fbb84455672eda58
+source: 279064
 changes:
-- merge: 先穿装再清包，修背包满时合成件被回收又"复活"的幽灵件
-- autoEquip: 成长中灵器不再被自动顶进背包（原只判 it.lock）
-- render: 天关次数改只读 tgLeft()，渲染路径不再写 S.tg
-- render: 去掉 worldEvEnsure 写状态，改由 tickWorldEvent 统一 ensure
-- i18n: MutationObserver 跳过 #log 子树，英文模式日志不再逐条触发翻译扫描
-- ui: goalLine/历练按钮走 tEl 缓存，每帧不再直写 DOM
-- dao: 升道行后补 checkAch，里程碑跨 50 层给提示
-- sign/import: 大世界签到文案补全 +60 灵晶；导入清 bossReady/trialReady
+- offline: 大世界离线报告存折算后的灵晶，og=0 时不再把废金币当灵晶（双倍领取凭空发钱）
+- reroll: 洗炼后重算 it.lk，锁定词条被提到最前导致的下标错位
+- starUp: 补 checkAch 结算
+- char: 图鉴券定向洗改成开关，点几次不再叠几行
+- perf: 塔/天关/虚空/心魔/天罚按钮与显示态全走 tEl/cEl/showEl 缓存，每帧少 10+ 次 DOM 写
