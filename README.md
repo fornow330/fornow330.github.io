@@ -4,7 +4,7 @@
 
 - 在线：<https://fornow330.github.io/>
 - 作者：fornow
-- 许可：按目录分别授权，见文末
+- 许可：GPL-3.0，见文末与根目录 `LICENSE`
 
 ## 页面收录的站点
 
@@ -40,4 +40,4 @@ vitrine/              其他页面资源
 
 ## 许可
 
-根页面与说明为 MIT；`legendword/` 为 GPL-3.0（全文见 `legendword/LICENSE`）；`vitrine/` 为 MIT（见 `vitrine/LICENSE`）；`tidy-up/`、`tycoon/` 与工作流配置按根 MIT 授权。完整对照表见根目录 `LICENSE`。
+全仓库统一采用 **GPL-3.0**（GNU General Public License v3.0，全文见根目录 `LICENSE`）：可自由使用、修改、分发，发行衍生版本时须同样以 GPL-3.0 开源并保留版权与许可声明。`legendword/`、`vitrine/` 目录下的 LICENSE 与根许可一致。

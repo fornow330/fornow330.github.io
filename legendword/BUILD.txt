@@ -5,7 +5,7 @@ md5: c07121698151b55c96b9b3df64bfdf6b
 source: 283038
 license: GPL-3.0
 changes:
-- 许可由 MIT 改回 GPL-3.0，legendword/LICENSE 恢复 GPL 全文
+- 全仓库统一采用 GPL-3.0，根 LICENSE 与各子目录 LICENSE 均为 GPL-3.0
 - README / CREDITS / 根 LICENSE 与根 README 的表述同步回 GPL-3.0
 - 游戏设置页页脚改为「GPL-3.0 开源 · 修改再发行需同样开源」，版本 v4.66
 - 回归 33 套断言全绿

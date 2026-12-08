@@ -36,4 +36,4 @@ Vitrine 是一个纯前端的单文件收藏管理应用：拍照录入手办、
 
 ## License
 
-MIT，见 [LICENSE](LICENSE)。
+GPL-3.0，见 [LICENSE](LICENSE)。
