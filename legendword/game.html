@@ -962,13 +962,10 @@ function matTxt(k,n){   // 奖励文案跟着世界走，别在大世界喊「�
 if(S.realm===2)return "灵晶 +"+nf(matSpOf(k,n));
 return (MAT_NAMES[k]||k)+" ×"+n;
 }
-const _hrCache=typeof WeakMap==="function"?new WeakMap():null;
-function hasRare(it){
+function hasRare(it){   // 不能按 affs 数组缓存：重铸/洗炼是原地改词条，缓存会一直返回旧的「不稀有」
 const arr=(it&&it.affs)||[];
-if(_hrCache){const hit=_hrCache.get(arr);if(hit!==undefined)return hit;}
-const v=arr.some(a=>a.k==="luck"||a.k==="amp"||a.k==="red");
-if(_hrCache)_hrCache.set(arr,v);
-return v;
+for(let i=0;i<arr.length;i++){const k=arr[i]&&arr[i].k;if(k==="luck"||k==="amp"||k==="red")return true;}
+return false;
 }
 function SkillLevel(k){return Math.min(SKILLS[k].max,S.skills[k]||1);}
 function procChance(luck){if(luck===undefined)luck=stats().luck;return Math.min(45,8+SkillLevel("strike")*1.2+luck*0.6);}
@@ -1533,7 +1530,6 @@ log("◆ 专属灵器成长："+artTitle(it)+"（"+it.affs.length+" 条词条）
 }
 else if(it.lv!==S.lv)it.lv=S.lv;   // 词条已封顶不再重掷时，器级也要跟着升，别停在旧等级
 });
-if(gs.length)S.artGrow=gs[0];else S.artGrow=null;
 }
 function grantGrowArt(){
 const t=growTier(S.lv);
@@ -1555,7 +1551,7 @@ log("◆ 专属灵器顶替了 "+artTitle(old)+"，旧灵器熔炼返还灵晶 +
 }
 const it=makeArt(kind,Math.max(200,S.lv),t.q,t.sub,true);
 S.art[kind]=it;
-const gs=growArtSlots();S.artGrow=gs[0];
+const gs=growArtSlots();S.artGrow=gs[0]||null;   // 只作内存指针，存档里会剔除
 log("★★ 历练秘境深处，一尊专属灵器认你为主："+artTitle(it)+"（"+it.affs.length+" 条词条，已集 "+gs.length+"/6）","boss");
 try{if(CONFIG.dropAlert&&navigator&&navigator.vibrate)navigator.vibrate([30,40,30]);}catch(e){}
 notice("★ 获得专属灵器（"+gs.length+"/6）：随等级提升品质与词条，999 级为神上品 "+GROW_AFF_CAP+" 词条。","gold");
@@ -1735,7 +1731,7 @@ log("【疾风】追加一击，造成 "+again+" 伤害。","good");
 }
 if(cur.affs&&cur.affs.indexOf("thorn")>=0&&dmg>0){
 const rb=Math.round(dmg*0.3);
-S.hp-=rb;if(S.hp<0)S.hp=0;
+S.hp=Math.max(1,S.hp-rb);   // 反伤不致死：0 血会让 die() 与 monsterAttack 互相跳过，挂机整局卡死
 log("【荆棘】反伤 "+rb+"。","warn");
 }
 }
@@ -2038,7 +2034,7 @@ if(!cur||cur.hp<=0){renderFast(st);return;}
 if(cur.poison>0){cur.poison--;const d=Math.max(1,Math.round(cur.poisonDps));cur.hp-=d;log("【"+cur.name+"】毒性发作，流失 "+d+"。","good");}
 if(cur.hp>0)playerAttack(false,st);
 if(st.spd>0&&Math.random()*100<Math.min(60,st.spd)&&cur.hp>0)playerAttack(false,st);
-if(cur.hp<=0){winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);return;}
+if(cur.hp<=0){if(S.hp<=0){die();renderFast();return;}winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);return;}
 monsterAttack(undefined,st);
 if(S.hp<=0){die();renderFast();return;}   // 倒下就收工，别再走一遍本帧剩余流程
 if(rateAcc.ms>=30000){S.rate={g:rateAcc.g/30,e:rateAcc.e/30,sp:(rateAcc.sp||0)/30};rateAcc={g:0,e:0,ms:0,sp:0};}
@@ -2234,6 +2230,7 @@ return 1;
 function worn(k){const it=S.eq[k];if(!it)notice("这个部位还没穿装备。","warn");return it||null;}
 function enhCost(it){return Math.round(180*Math.pow(it.plus+1,2.05)*(1+it.lv*0.07));}
 function enhance(k){
+if(sealedGrow())return;
 const it=worn(k);if(!it)return;
 if(it.plus>=20){notice("已强化到 +20 上限。","warn");return;}
 const cost=enhCost(it);
@@ -2247,6 +2244,7 @@ checkAch();render();save();
 }
 function rerollCost(it){return Math.round(400*(1+it.q)*(1+it.lv*0.04));}
 function reroll(k){
+if(sealedGrow())return;
 const it=worn(k);if(!it)return;
 const cost=rerollCost(it);
 if(S.mat.stone<1||S.gold<cost){notice("洗炼需要洗炼石 ×1 + "+nf(cost)+" 金币。","warn");return;}
@@ -2266,6 +2264,7 @@ toast((a.lock?"锁定「":"解锁「")+affName(a.k)+"」，洗炼时"+(a.lock?"�
 }
 function starCost(it){return Math.round(60*Math.pow(it.star+1,1.8)*(1+it.lv*0.05));}
 function starUp(k){
+if(sealedGrow())return;
 const it=worn(k);if(!it)return;
 if(it.star>=10){notice("已经十星。","warn");return;}
 const starNeed=1+it.star;
@@ -2285,9 +2284,15 @@ function upSkill(k){
 const def=SKILLS[k];
 if(S.skills[k]>=def.max){notice("【"+def.n+"】已满级。","warn");return;}
 const c=skillCost(k);
+if(S.realm===2){   // 大世界金币是废币：原来吃废金币就能把技能点到满级
+const price=c.gold*3;
+if((S.spirit||0)<price){notice("升级需要 "+nf(price)+" 灵晶。","warn");return;}
+S.spirit-=price;S.skills[k]++;
+}else{
 if(S.gold<c.gold){notice("升级需要 "+nf(c.gold)+" 金币。","warn");return;}
 if(S.mat.enh<c.enh){notice("需要强化石 ×"+c.enh+"。","warn");return;}
 S.gold-=c.gold;S.mat.enh-=c.enh;S.skills[k]++;
+}
 notice("★ 【"+def.n+"】升到 "+S.skills[k]+" 级。","gold");
 checkAch();render();save();
 }
@@ -2555,7 +2560,7 @@ const b=D("mini "+(done?"y":(next?"b":"off")));
 b.textContent=done?"再战一层":(next?"挑战":"未解锁");
 if(done||next)b.onclick=()=>{startTower(f);};
 acts.appendChild(b);
-if(next||done){
+if(next){
 const rb=D("mini "+(S.spirit>=towerRerollCost(f)?"b":"off"));
 rb.textContent="换词缀 "+nf(towerRerollCost(f));
 rb.onclick=()=>towerRollPreview(f);
@@ -2625,7 +2630,7 @@ if(S.towerPV)delete S.towerPV[String(f)];
 setMonAffs(cur,affs);
 S.mode="tower";S.hp=stats().hp;S.mp=maxMp();
 S.towerRun={f,t:Date.now(),hits:0,pot:0};
-$("#towerPanel").style.display="none";
+{const tp=E("towerPanel");if(tp)tp.style.display="none";}
 log("第 "+f+" 层的守关者现身，词缀【"+monAffText(cur)+"】。","boss");
 renderMon();render();save();
 }
@@ -2735,6 +2740,7 @@ S.dailyClaim={};S.dailyChest=0;S.prestigeToday=0;
 }
 function dailyAdd(k,v){
 if(S.daily.d!==dayKey())resetDaily();
+v=Number(v);if(!isFinite(v))v=0;   // 怪物配置缺 gold 时 cur.gold 是 undefined，原来会把 NaN 写进日常
 S.daily[k]=(S.daily[k]||0)+v;
 }
 const DAILY=[
@@ -3115,10 +3121,11 @@ const ts=[S.tower&&S.tower.best,S.tower&&S.tower.end,S.spirit,S.ticket,S.sweepRe
 if(ts!==__towerSig){__towerSig=ts;renderTowerList();}
 }
 if(refreshPanes){
-if(bagDirty&&E("pane1").classList.contains("on"))renderBag();   // 没变就不重排背包
-if(E("pane2").classList.contains("on"))renderChar();
-if(E("pane3").classList.contains("on"))renderGrow();
-if(E("pane4").classList.contains("on"))renderWelfare();
+const on=(id)=>{const e=E(id);return !!(e&&e.classList&&e.classList.contains("on"));};
+if(bagDirty&&on("pane1"))renderBag();   // 没变就不重排背包
+if(on("pane2"))renderChar();
+if(on("pane3"))renderGrow();
+if(on("pane4"))renderWelfare();
 }
 n2El("bagCap",S.bag.length,S.bagCap,(a,b)=>a+" / "+b);
 }
@@ -3771,7 +3778,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.66";
+const VER="4.67";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3890,7 +3897,7 @@ st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof s
 st.rec=Object.assign({},b.rec,(st.rec&&typeof st.rec==="object")?st.rec:{});
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
 st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领
-st.rate=Object.assign({g:0,e:0},st.rate||{});
+st.rate=Object.assign({g:0,e:0,sp:0},st.rate||{});
 st.dp=Object.assign({atk:0,def:0,hpm:0,crit:0,pts:0},st.dp||{});
 // 脏档数值清洗：NaN 会让「材料不足」判断直接通过，白嫖强化/经脉；NaN 属性还会污染全属性
 Object.keys(b.mat).forEach(k=>st.mat[k]=Math.floor(num(st.mat[k],0,0)));
@@ -3903,6 +3910,7 @@ st.attr.pts=Math.floor(num(st.attr.pts,0,0,1e6));
 ["atk","def","hpm","crit"].forEach(k=>st.dp[k]=Math.floor(num(st.dp[k],0,0,1e6)));
 st.dp.pts=Math.floor(num(st.dp.pts,0,0,1e6));
 st.art=Object.assign(artBlank(),st.art||{});
+st.artGrow=null;   // 曾经存了一整件灵器副本：没人读，纯涨存档体积，读档后还是过期数据
 Object.keys(st.art).forEach(k=>{
 const it=st.art[k];if(!it||typeof it!=="object")return;
 it.lv=Math.floor(num(it.lv,200,200,1000));
@@ -3997,7 +4005,7 @@ st.zodiac=Math.floor(num(st.zodiac,0,0,12));
 st.specialRing=st.specialRing?1:0;
 st.uiMode=(st.uiMode==="dense"||st.uiMode==="big")?st.uiMode:"normal";
 st.mode="normal";   // 存档里的战斗模式没有对应 cur，读档后就该回常规
-st.rate={g:num(st.rate.g,0,0,1e7),e:num(st.rate.e,0,0,1e7)};
+st.rate={g:num(st.rate.g,0,0,1e7),e:num(st.rate.e,0,0,1e7),sp:num(st.rate.sp,0,0,1e7)};
 if(!Array.isArray(st.bag))st.bag=[];
 if(!isFinite(st.bagCap)||st.bagCap<10)st.bagCap=50;
 st.bagCap=Math.min(BAG_MAX,Math.floor(st.bagCap));
@@ -4195,7 +4203,8 @@ function u8ToB64(u8){let s="",i=0;for(;i<u8.length;i+=8192)s+=String.fromCharCod
 function b64ToU8(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
 function pruneS(v){
 if(Array.isArray(v)){const a=v.map(pruneS).filter(x=>x!==undefined);return a.length?a:undefined;}
-if(v&&typeof v==="object"){const o={};for(const k in v){const x=pruneS(v[k]);if(x!==undefined)o[k]=x;}return Object.keys(o).length?o:undefined;}
+if(v&&typeof v==="object"){const o={};for(const k in v){if(k==="artGrow")continue;   // 专属灵器副本只是内存指针，存进去等于每档多存一整件灵器
+const x=pruneS(v[k]);if(x!==undefined)o[k]=x;}return Object.keys(o).length?o:undefined;}
 if(v===null||v===undefined||v===""||v===0)return undefined;
 return v;
 }
@@ -4318,7 +4327,7 @@ const wrap=D("quick");
 QUAL.forEach((q,i)=>{
 const high=i>=4;
 const d=D("mini "+(S.rec.q[i]?"g":(high?"off":"")));
-d.textContent=q.n+(S.rec.q[i]?"":"");
+d.textContent=q.n+(high&&!S.rec.q[i]?"·护":"");   // 传说/神器默认不回收，按钮上要看得出来
 d.onclick=()=>{
 if(S.rec.q[i]){S.rec.q[i]=false;renderRec();save();toast("不回收："+q.n,"good");return;}
 if(high&&d.dataset.confirm!=="1"){   // 传说/神器默认不开：第一下只挂提示，避免手滑把神装全卖了
@@ -4464,6 +4473,10 @@ save();
 }catch(e){}
 });}catch(e){}
 }
+function buildVer(t){
+const m=String(t||"").match(/^.*?(?:version|v)\s*[:=]?\s*(\d+(?:\.\d+)+)/im);
+return m?m[1]:null;
+}
 function verNewer(cur,remote){
 const a=String(cur).split(".").map(Number),b=String(remote).split(".").map(Number);
 for(let i=0;i<Math.max(a.length,b.length);i++){
@@ -4501,8 +4514,8 @@ try{if(document.addEventListener)document.addEventListener("visibilitychange",()
 function checkUpdate(){
 try{
 fetch("BUILD.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
-const m=t.match(/v(\d+(?:\.\d+)+)/);if(!m)return;
-if(verNewer(VER,m[1]))toast("发现新版本 v"+m[1]+"，刷新页面即可更新","good");
+const rv=buildVer(t);if(!rv)return;
+if(verNewer(VER,rv))toast("发现新版本 v"+rv+"，刷新页面即可更新","good");
 }).catch(()=>{});
 }catch(e){}
 }

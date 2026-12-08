@@ -1,11 +1,13 @@
-version: 4.66
+version: 4.67
 built: 2026-12-08
-bytes: 273735
-md5: c07121698151b55c96b9b3df64bfdf6b
-source: 283038
+bytes: 274738
+md5: 726b96ad956a28ac509a3915461e620d
+source: 284060
 license: GPL-3.0
 changes:
-- 全仓库统一采用 GPL-3.0，根 LICENSE 与各子目录 LICENSE 均为 GPL-3.0
-- README / CREDITS / 根 LICENSE 与根 README 的表述同步回 GPL-3.0
-- 游戏设置页页脚改为「GPL-3.0 开源 · 修改再发行需同样开源」，版本 v4.66
-- 回归 33 套断言全绿
+- 读档时 rate.sp 被两处 rate 合并覆盖归零，大世界离线灵晶速率恒为 0
+- 荆棘反伤可反死自己并卡在 0 血：die() 与 monsterAttack 互相跳过，挂机整局死锁
+- 大世界技能升级吃废金币白嫖满级，改按 3:1 灵晶计价；旧装备强化/升星/洗炼在封印期一律拦下
+- hasRare 的 WeakMap 缓存会被原地重铸骗过，稀有件可能被当普通件回收
+- BUILD.txt 版本行无 v 前缀，更新提示正则永远匹配不到
+- 已通关塔层的「换词缀」按钮点了必被拒；回收设置品质按钮空三元；面板节点缺失时渲染抛异常
