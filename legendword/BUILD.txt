@@ -1,11 +1,12 @@
-version: 4.62
+version: 4.63
 built: 2026-12-08
-bytes: 271224
-md5: 8c2210553506e4c842f555a01dcf6bec
-source: 280469
+bytes: 271994
+md5: b5524bfe4f50e965b05837661a105d7b
+source: 281255
 license: MIT
 changes:
-- 许可由 GPL-3.0 改为 MIT，legendword/LICENSE 换成 MIT 全文
-- README / CREDITS / 根 LICENSE 与根 README 的许可表述同步为 MIT
-- 游戏设置页页脚注明「MIT 许可开源」，版本升至 v4.62
-- 回归 30 套断言全绿，bench tick 53 / fast 5 / render 12（300 次）
+- 传说/神器穿上后不再挡住更强的同部位自动换装（autoEquip / bestEquip 改判手动锁）
+- 背包溢出自动清包改为只清「勾选的品质」，未勾的档不再被悄悄卖掉
+- 一键全清 / 智能整理 不再卖传说及以上（与「永久保护」文案一致）
+- 设置页传说/神器开关标注「护」并置灰，旧档这两个开关归零
+- 回收说明文案与实现对齐；回归 31 套断言全绿
