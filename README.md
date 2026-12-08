@@ -40,4 +40,4 @@ vitrine/              其他页面资源
 
 ## 许可
 
-根页面与说明为 MIT；`legendword/` 为 GPL-3.0（全文见 `legendword/LICENSE`）；`vitrine/` 为 MIT（见 `vitrine/LICENSE`）；`tidy-up/`、`tycoon/` 与工作流配置按根 MIT 授权。完整对照表见根目录 `LICENSE`。
+根页面与说明为 MIT；`legendword/` 为 MIT（全文见 `legendword/LICENSE`）；`vitrine/` 为 MIT（见 `vitrine/LICENSE`）；`tidy-up/`、`tycoon/` 与工作流配置按根 MIT 授权。完整对照表见根目录 `LICENSE`。
