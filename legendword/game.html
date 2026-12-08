@@ -2045,6 +2045,20 @@ if(rateAcc.ms>=30000){S.rate={g:rateAcc.g/30,e:rateAcc.e/30,sp:(rateAcc.sp||0)/3
 flushBagDirty();
 renderFast(st);
 }
+function toggleItemLock(it){
+if(!it)return;
+it.lock=!it.lock;
+log((it.lock?"锁定「":"解锁「")+fullName(it)+"」"+(it.lock?"：不会被自动回收、合成或自动换下。":"。"),it.lock?"gold":"sys");
+bagDirty=1;render();save();
+}
+function setAllLock(on){
+let n=0;
+for(const it of S.bag){if(!!it.lock!==on){it.lock=on;n++;}}
+for(const k in (S.eq||{})){const it=S.eq[k];if(it&&!!it.lock!==on){it.lock=on;n++;}}
+bagDirty=1;
+notice((on?"已锁定 ":"已解锁 ")+n+" 件装备（背包与身上）。"+(on?"背包满时不会再自动清理，注意别塞爆。":""),on?"gold":"sys");
+render();save();
+}
 function canAutoSell(it){
 if(!CONFIG.autoRecycle)return false;
 if(!S.rec.q[it.q])return false;
@@ -2085,7 +2099,7 @@ enforceBag();
 bagDirty=1;   // 交给下一帧统一重绘，别再每掉一件重建整页
 }
 function autoEquip(it){
-if(!CONFIG.autoEquip||isManualLocked(it))return;   // 手动锁定 / 成长中的灵器都不该被自动穿走；原来只判 it.lock，grow 件会被顶进背包
+if(!CONFIG.autoEquip)return;   // 锁定只管「不被回收/合成/换下」，更强的锁定件照样可以自动穿上
 const old=S.eq[it.slot];
 if(old&&isManualLocked(old))return;   // 只有手动锁定/成长件才拦；传说以上只是不被回收，不该挡住更强的同部位升级
 if(!old||score(it)>score(old)){
@@ -3174,12 +3188,12 @@ const c=D("card");
 const tag=!own?'<b style="color:#9be0a2">该部位空着 · 可穿</b>':
 diff>0?'<b style="color:#6fce8a">比身上强 +'+diff+'</b>':
 diff===0?'<b class="muted">与身上持平</b>':'<b style="color:#7d7a83">比身上弱 '+(-diff)+'</b>';
-c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+itemSub(it)+'</div>'+affBlock(it)+'<div class="sub">'+tag+'</div>';
+c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+(it.lock?"🔒 ":"")+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+itemSub(it)+'</div>'+affBlock(it)+'<div class="sub">'+tag+'</div>';
 const acts=D("acts");
 const b1=D("mini "+(diff>0||!own?"b":""));b1.textContent=diff>0||!own?"穿戴":"仍要穿";b1.onclick=()=>wear(it.id);
 const b2=D("mini g");b2.textContent="回收 +"+sellTxt(Math.round(sOf(it)*1.25));b2.onclick=()=>sell(it.id);
-const b3=D("mini "+(it.lock?"y":"b"));b3.textContent=it.lock?"已锁":"锁定";
-b3.onclick=()=>{it.lock=!it.lock;log(it.lock?"已锁定「"+fullName(it)+"」，自动回收跳过它。":"已解锁「"+fullName(it)+"」。",it.lock?"gold":"sys");renderBag();save();};
+const b3=D("mini "+(it.lock?"y":"b"));b3.textContent=it.lock?"🔒 已锁":"锁定";
+b3.onclick=()=>{toggleItemLock(it);renderBag();};
 acts.appendChild(b1);acts.appendChild(b2);acts.appendChild(b3);c.appendChild(acts);box.appendChild(c);
 }
 if(list.length>bagView.shown){
@@ -3335,12 +3349,15 @@ const box=$("#char0");box.innerHTML="";
 SLOTS.forEach(s=>{
 const it=S.eq[s.k];const c=D("card");
 if(!it)c.innerHTML='<div class="row"><span style="color:#6b6870">'+s.n+'</span><span style="color:#4d4a52">空</span></div>';
-else c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+fullName(it)+'</span><span class="muted">'+s.n+' +'+it.plus+'</span></div><div class="sub">'+itemSub(it)+'</div>'+affBlock(it);
+else c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+(it.lock?"🔒 ":"")+fullName(it)+'</span><span class="muted">'+s.n+' +'+it.plus+'</span></div><div class="sub">'+itemSub(it)+'</div>'+affBlock(it)+(it.lock?'<div class="sub" style="color:#e0b34a">已锁定：不会被自动换下、不会进回收。</div>':'');
 if(it){
 const acts=D("acts");
 const b=D("mini r");b.textContent="卸下";
 b.onclick=()=>{S.bag.push(it);delete S.eq[s.k];bagDirty=1;enforceBag();notice("卸下 "+fullName(it)+"。","sys");render();save();};
-acts.appendChild(b);c.appendChild(acts);
+acts.appendChild(b);
+const lk=D("mini "+(it.lock?"y":"b"));lk.textContent=it.lock?"🔒 已锁":"锁定";
+lk.onclick=()=>toggleItemLock(it);
+acts.appendChild(lk);c.appendChild(acts);
 }
 box.appendChild(c);
 });
@@ -3754,7 +3771,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.63";
+const VER="4.64";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4315,6 +4332,13 @@ c2.innerHTML='<div class="row"><span>保留稀有词条装备</span><span style=
 const acts=D("acts");
 const b=D("mini y");b.textContent=S.rec.keepRare?"关掉保护":"开启保护";
 b.onclick=()=>{S.rec.keepRare=!S.rec.keepRare;renderRec();save();};acts.appendChild(b);c2.appendChild(acts);box.appendChild(c2);
+const c3=D("card");
+const lockedAll=S.bag.filter(x=>x.lock).length;
+c3.innerHTML='<div class="row"><span>装备锁定</span><span style="color:'+(lockedAll?"#e0b34a":"#8a877e")+'">背包已锁 '+lockedAll+' / '+S.bag.length+'</span></div><div class="sub">锁定＝这件永久不被自动回收、合成、自动换下；背包页每件装备右侧也有「锁定」按钮。</div>';
+const acts3=D("acts");
+const la=D("mini y");la.textContent="全部锁定";la.onclick=()=>setAllLock(true);acts3.appendChild(la);
+const ua2=D("mini b");ua2.textContent="全部解锁";ua2.onclick=()=>setAllLock(false);acts3.appendChild(ua2);
+c3.appendChild(acts3);box.appendChild(c3);
 }
 function applyUiMode(m){
 S.uiMode=m||"normal";
