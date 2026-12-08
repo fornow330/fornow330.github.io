@@ -1079,6 +1079,9 @@ eq:S.eq,bag:S.bag.length,meri:S.meri,relic:S.relic,zodiac:S.zodiac,legacy:S.lega
 supreme:S.supreme,attr:S.attr,prestige:S.prestige,title:S.title,transmog:S.transmog,specialRing:S.specialRing
 };
 S.spirit=(S.spirit||0)+S.bag.length*2;
+const oldGold=Math.floor(Math.max(0,S.gold||0)/120);
+if(oldGold>0){S.spirit+=oldGold;log("界门折算：旧世界金币按 120:1 兑成灵晶 +"+nf(oldGold)+"。","gold");}
+S.gold=0;   // 大世界金币是废币：进来折算清零，之后不再产出
 S.eq={};S.bag=[];S.meri={ren:0,du:0,chong:0,dai:0,yin:0,yang:0,ren2:0,wei:0};
 S.relic={lantern:0,ding:0,mirror:0,seal:0,bell:0,pearl:0};
 S.zodiac=0;S.soul=0;S.soulLv=0;S.legacyLv=0;S.supreme={weapon:0,armor:0,helmet:0,boots:0};
@@ -1861,7 +1864,7 @@ if(Math.random()<cfg.art)grantGrowArt();
 const nxt=MIJING[layer];
 if(nxt&&S.lv>=nxt.lv){
 S.mjChain=layer+1;
-setTimeout(()=>{if(S.mjChain===layer+1)spawnMijing(layer+1,true);},900);
+setTimeout(()=>{if(S.mjChain===layer+1)spawnMijing(layer+1,true);},1500);
 }else{
 S.mjChain=0;
 if(nxt)notice("下一层「"+nxt.n+"」需 Lv"+nxt.lv+"，本次秘境结束。","warn");
@@ -1874,13 +1877,13 @@ const boss=cur.boss,name=cur.name;
 const decay=expDecay(cur.lv);
 const gain=Math.round(cur.exp*decay*(worldEvNow()==="tide"?1.5:1));
 runStat.exp+=gain;
-S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再写出 NaN
+if(S.realm!==2)S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再写出 NaN
 S.lastKill=Date.now();
 if(S.prevKill){const dt=Date.now()-S.prevKill;if(dt>0&&dt<120000)S.avgKill=Math.round(((S.avgKill||0)*0.8)+dt*0.2);}
 S.prevKill=Date.now();
 if(S.realm!==2)rateAcc.g+=(cur.gold||0);   // 大世界怪物给的是废金币，进 rate.g 会离线按 120:1 折成灵晶（凭空生钱）
 rateAcc.e+=gain;rateAcc.ms+=CONFIG.tickMs;
-dailyAdd("kills",1);dailyAdd("gold",cur.gold);
+dailyAdd("kills",1);dailyAdd("gold",S.realm===2?0:cur.gold);
 if(S.realm===2&&worldEvNow()&&S.evAct&&S.evAct.k===worldEvNow()&&!S.evAct.got){
 S.evAct.n++;
 if(S.evAct.n>=S.evAct.goal){
@@ -1974,9 +1977,14 @@ const wasHeaven=!!(cur&&cur.heaven);
 const lose=S.realm===2?0:Math.floor(Math.max(0,S.gold)*0.15);S.gold=Math.max(0,S.gold-lose);   // 大世界金币是废币，罚它等于没罚
 if(wasHeaven){
 log("天道一击，你连残影都没留下。肉身需 30 秒才能重组。","warn");
-S.hp=0;S.mp=0;S.mode="normal";cur=null;S.deadEnd=Date.now()+30000;
-notice("破碎虚空失败，30 秒后复活。天道仍非绝境——把灵器与道行再往上堆，它就会倒。","warn");
+S.hp=0;S.mp=0;S.mode="normal";cur=null;S.deadEnd=Date.now()+20000;
+notice("破碎虚空失败，20 秒后复活。天道仍非绝境——把灵器与道行再往上堆，它就会倒。","warn");
 render();save();return;
+}
+if(cur&&(cur.mirror||cur.gate)){
+const comp=Math.round((120+S.lv*2)*CONFIG.spiritRate*0.2);
+S.spirit=(S.spirit||0)+comp;
+log("挑战失败，一缕残念化灵晶 +"+nf(comp)+"。","warn");
 }
 if(cur&&cur.mijing){
 const f=cur.mijing;
@@ -2055,9 +2063,11 @@ bagDirty=1;
 notice((on?"已锁定 ":"已解锁 ")+n+" 件装备（背包与身上）。"+(on?"背包满时不会再自动清理，注意别塞爆。":""),on?"gold":"sys");
 render();save();
 }
+function qiKeep(it){return (it.qi||0)>=95;}   // 极品率 95% 以上视为镇档件，自动路径一律不动
 function canAutoSell(it){
 if(!CONFIG.autoRecycle)return false;
 if(!S.rec.q[it.q])return false;
+if(qiKeep(it))return false;
 if(isLocked(it))return false;
 if(S.rec.keepRare&&hasRare(it))return false;
 return true;
@@ -2074,7 +2084,7 @@ const x=S.bag[i];
 if(pred(x)){S.bag.splice(i,1);g+=Math.round(sOf(x)*1.2);n++;}else i++;
 }
 };
-const prot=x=>!S.rec.q[x.q]||isLocked(x)||(S.rec.keepRare&&hasRare(x));   // 没勾的品质不自动卖（含传说/神器），勾了才清
+const prot=x=>!S.rec.q[x.q]||isLocked(x)||(S.rec.keepRare&&hasRare(x))||qiKeep(x);   // 没勾的品质不自动卖（含传说/神器），勾了才清
 const lo=k=>Math.max(Math.min(8,S.bagCap),Math.max(0,S.bagCap-k));
 sellAt(x=>!prot(x),lo(8));
 sellAt(x=>!prot(x),lo(0));
@@ -2203,6 +2213,7 @@ const groups={};
 for(const it of S.bag){
 if(isManualLocked(it)||(S.rec.keepRare&&hasRare(it)))continue;
 if(it.plus>0||it.star>0)continue;   // 合成会新建 +0 白件，先排除已强化/升星的件，避免把 +20 合没
+if(it.q>2)continue;   // 紫/橙/红不再参与自动合成：传说×3 合神器等于绕过品质开关
 const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);
 }
 let key=null;
@@ -2310,7 +2321,7 @@ else{if((S.crystal||0)<n)return false;S.crystal-=n;}
 return true;
 }
 // 大世界拿到的洗炼石/升星石/古物/生肖/传世/至尊都是旧养成材料，用不上；一键折成灵晶
-const MELT_MAT=[["stone",6],["star",8],["relic",5],["zodiac",5],["legacy",10],["supreme",12]];
+const MELT_MAT=[["stone",60],["star",45],["relic",12],["zodiac",35],["legacy",35],["supreme",70]];   // 与 MAT_SP 同口径，别一套材料两个价
 function meltOldMats(){
 if(S.realm!==2){notice("只有大世界才需要熔炼旧材料（凡界/仙界它们都能用）。","warn");return;}
 let sp=0,cnt=0;
@@ -2433,13 +2444,13 @@ toast("加到"+({atk:"强攻",def:"铁壁",hp:"体魄"}[k])+"，还剩 "+S.attr.
 render();save();   // 加点也要立刻落盘，否则刷新前没自动存档就白加
 }
 function resetAttr(){
-if(sealedGrow())return;   // 大世界属性点本来就不计属性，别让玩家花 60 灵晶换回一堆废点
-const big=S.realm===2,cost=big?60:20,have=big?(S.spirit||0):(S.crystal||0),coin=big?"灵晶":"水晶";
-if(have<cost){notice("重置属性需要 "+cost+" "+coin+"。","warn");return;}
-if(big)S.spirit-=cost;else S.crystal-=cost;
+// 天赋点能加错就能退回：大世界属性不计战斗，退点免费；凡界仍收 20 水晶
+const big=S.realm===2;
+if(!big&&(S.crystal||0)<20){notice("重置属性需要 20 水晶。","warn");return;}
+if(!big)S.crystal-=20;
 S.attr.pts+=S.attr.atk+S.attr.def+S.attr.hp;
 S.attr.atk=0;S.attr.def=0;S.attr.hp=0;
-notice("属性点已全部退回。","gold");render();save();
+notice("属性点已全部退回"+(big?"（大世界免费）。":"。"),"gold");render();save();
 }
 const WEV={
 tide:{n:"灵潮",d:"全图经验 +50%"},
@@ -2663,10 +2674,10 @@ if(f>TOWER_MAX){
 const n=f-TOWER_MAX;
 if(n>towerEndN()){
 S.tower.end=n;
-if(n%3===0)S.ticket=(S.ticket||0)+1;
+if(n%5===0)S.ticket=(S.ticket||0)+1;
 const m2=gainMat("enh",2+n)+gainMat("star",Math.min(3,1+Math.floor(n/10)));
-log("★ 浮屠塔第 "+n+" 层踏破，灵晶 +"+nf(sp)+(n%3===0?"、保底券 ×1":"")+((S.realm===2&&m2)?"、折算灵晶 +"+nf(m2):"、强化石 ×"+(2+n))+"。","gold");
-notice("浮屠塔第 "+n+" 层踏破"+(n%3===0?"，保底券 ×1":"")+"。","gold");
+log("★ 浮屠塔第 "+n+" 层踏破，灵晶 +"+nf(sp)+(n%5===0?"、保底券 ×1":"")+((S.realm===2&&m2)?"、折算灵晶 +"+nf(m2):"、强化石 ×"+(2+n))+"。","gold");
+notice("浮屠塔第 "+n+" 层踏破"+(n%5===0?"，保底券 ×1":"")+"。","gold");
 }else{
 log("浮屠塔第 "+n+" 层再次清剿，灵晶 +"+nf(sp)+"。","gold");
 notice("第 "+n+" 层再次清剿，灵晶 +"+nf(sp),"gold");
@@ -2847,7 +2858,7 @@ const s=SHOP[key];if(!s)return;
 q=Math.floor(Number(q)||1);
 if(!(q>0)){notice("购买数量不正常。","warn");return;}
 if(q>999)q=999;
-const total=s.cost*q;
+const total=Math.round(s.cost*q*(q>=10?0.95:1));   // 十件起 95 折，鼓励整批买
 if(S.realm===2&&key==="enh"){notice("强化石在大世界已封印，本店不上架。","warn");return;}   // 别用废材料占背包
 if(s.gold&&S.realm===2){   // 大世界金币是废币，标价按灵晶 3:1
 const price=total*3,have=S.spirit||0;
@@ -3246,7 +3257,7 @@ const tabs=document.querySelector("#charTabs");if(tabs)tabs.style.display="none"
 const st=stats(),d=S.dp||{},box=$("#char1");box.innerHTML="";
 const h=D("sec-t");h.innerHTML="<span>大世界 · 精简属性</span><em>"+realmName()+"</em>";box.appendChild(h);
 const rows=[["等级",S.lv+" / 1000"],["攻击",st.atkMin+" - "+st.atkMax],["防御",st.defMin+" - "+st.defMax],
-["生命",nf(st.hp)],["暴击率",(st.crit||8)+"%"],["战力",nf(calcPower(st))],
+["生命",nf(st.hp)],["战力",nf(calcPower(st))],
 ["灵晶",nf(S.spirit||0)],["道行","攻 "+d.atk+" / 防 "+d.def+" / 体 "+d.hpm+" / 暴 "+d.crit],
 ["击杀",nf(S.kills)+" / BOSS "+nf(S.bossKills)]];
 rows.forEach(r=>{const e=D("stat");e.innerHTML="<span>"+r[0]+"</span><b>"+r[1]+"</b>";box.appendChild(e);});
@@ -3778,7 +3789,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.67";
+const VER="4.68";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4048,7 +4059,7 @@ return true;
 return false;
 }
 function offlineSettle(){
-const gap=Math.min(8*3600,Math.max(0,(Date.now()-(S.offTs||Date.now()))/1000));
+const gap=Math.min(12*3600,Math.max(0,(Date.now()-(S.offTs||Date.now()))/1000));
 if(gap<60){S.offReport=null;return;}   // 上次没领的旧报告要清掉，否则刷新后还能再点一次「双倍领取」
 const offR=typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5;
 const p=Math.floor(CONFIG.pointRate*gap*0.6);
@@ -4057,16 +4068,15 @@ const spRate=Math.round((S.rate.sp||0)*gap*offR);   // 大世界挂机灵晶/秒
 const e=Math.round((S.rate.e||0)*gap*offR);
 const lv0=S.lv;
 S.point+=p;
-let og=0;
-if(S.realm===2){og=Math.max(0,spRate);S.spirit=(S.spirit||0)+og;}   // 大世界金币是废币，离线收益直接折灵晶
-else S.gold+=g;
+let og=0,spF=0;
+if(S.realm===2){
+if(gap>=120)spF=Math.round(Math.min(12*3600,gap)/60*(5+Math.floor(Math.max(0,S.lv-200)/8))*CONFIG.spiritRate*offR);
+og=Math.max(0,spRate,spF);   // 实测均速与基础公式取大者：原来两份一起发，等于离线奖励 ×2
+S.spirit=(S.spirit||0)+og;
+} else S.gold+=g;
 gainExp(e);syncGrowArt();   // 离线跳级也要同步专属灵器品质/词条，不然回来还是旧的
-const r={min:Math.round(gap/60),p,g:(S.realm===2?og:g),e,up:S.lv-lv0,lv:S.lv};   // 大世界必须存折算后的灵晶：原来写 og||g，og=0 时把废金币原样当灵晶，双倍领取直接凭空发钱
-if(S.realm===2&&gap>=120){
-const sp=Math.round(Math.min(8*3600,gap)/60*(5+Math.floor(Math.max(0,S.lv-200)/8))*CONFIG.spiritRate*offR);
-S.spirit=(S.spirit||0)+sp;S.offReport=r;r.sp=sp;
-if(gap>=7200){S.ticket=(S.ticket||0)+1;r.ticket=1;}
-}
+const r={min:Math.round(gap/60),p,g:(S.realm===2?Math.max(0,spRate):g),e,up:S.lv-lv0,lv:S.lv};   // 大世界必须存折算后的灵晶：原来写 og||g，og=0 时把废金币原样当灵晶，双倍领取直接凭空发钱
+if(S.realm===2){r.sp=spF;r.total=og;if(gap>=7200){S.ticket=(S.ticket||0)+1;r.ticket=1;}}
 const kpm=S.avgKill?Math.round(60000/S.avgKill):0;
 r.estKill=kpm?Math.round(kpm*(gap/60)*0.6):0;
 r.kpm=kpm;
@@ -4080,8 +4090,8 @@ if(!m||!b)return;
 const line=(k,v)=>'<div><span class="muted">'+k+'</span><b>'+v+'</b></div>';
 const gLabel=S.realm===2?"灵晶":"金币";
 b.innerHTML=line("离线时长",r.min+" 分钟")+line("泡点",nf(r.p))+line(gLabel,nf(r.g))+
-line("经验",nf(r.e))+(r.estKill?line("同期预计击杀（按最近 "+r.kpm+" 只/分 估算）",nf(r.estKill)+" 只"):line("预计击杀","在线时间太短，暂无节奏样本"))+(r.sp?line("灵晶（归来奖励）",nf(r.sp)):"")+(r.ticket?line("保底券","×1（离线 2 小时以上）"):"")+(r.up?"<div>等级 <b>+"+r.up+"（现 Lv"+r.lv+"）</b></div>":"")+
-'<div style="margin-top:8px;color:#8a877e">离线按在线收益的 '+Math.round((typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5)*100)+'% 折算，最长结算 8 小时。</div>';
+line("经验",nf(r.e))+(r.estKill?line("同期预计击杀（按最近 "+r.kpm+" 只/分 估算）",nf(r.estKill)+" 只"):line("预计击杀","在线时间太短，暂无节奏样本"))+(r.total?line("灵晶（中途＋归来合计）",nf(r.total)):"")+(r.ticket?line("保底券","×1（离线 2 小时以上）"):"")+(r.up?"<div>等级 <b>+"+r.up+"（现 Lv"+r.lv+"）</b></div>":"")+
+'<div style="margin-top:8px;color:#8a877e">离线按在线收益的 '+Math.round((typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5)*100)+'% 折算，最长结算 12 小时。</div>';
 m.style.display="flex";
 const dbl=$("#btnOffDouble");
 if(dbl){
@@ -4090,12 +4100,11 @@ dbl.textContent="双倍领取（泡点 -"+nf(cost)+"）";
 dbl.onclick=()=>{
 if((S.point||0)<cost){notice("泡点不够，双倍需要 "+nf(cost)+"。","warn");return;}
 S.point-=cost;
-if(S.realm===2)S.spirit=(S.spirit||0)+r.g;else S.gold+=r.g;   // 大世界里 r.g 已经是灵晶口径，别再进金币
+if(S.realm===2)S.spirit=(S.spirit||0)+(r.total||r.g);else S.gold+=r.g;   // 大世界按合计补一份，正好凑成 2 倍
 S.point+=r.p;
 gainExp(r.e);syncGrowArt();
-if(r.sp)S.spirit=(S.spirit||0)+r.sp;
 r.doubled=true;m.style.display="none";S.offReport=null;save();render();
-notice("双倍离线奖励已入账："+(S.realm===2?"灵晶 +"+nf(r.g):"金币 +"+nf(r.g))+"、经验 +"+nf(r.e)+"、泡点 +"+nf(r.p)+"。","gold");
+notice("双倍离线奖励已入账："+(S.realm===2?"灵晶 +"+nf(r.total||r.g):"金币 +"+nf(r.g))+"、经验 +"+nf(r.e)+"、泡点 +"+nf(r.p)+"。","gold");
 };
 }
 const resume=$("#btnOffResume"),close=$("#btnOffClose");
@@ -4389,6 +4398,7 @@ return false;
 }
 function sitMeditate(){
 if(deadBlocked())return false;
+if(busyFight()){notice("眼前这一战还没打完，先了结它再打坐。","warn");return false;}
 const now=Date.now();
 const sitLeft=Math.max(0,(S.sitReady||0)-now);
 if(sitLeft>0){notice("气息没调匀，再等 "+Math.ceil(sitLeft/1000)+" 秒。","warn");return false;}
