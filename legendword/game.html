@@ -2085,13 +2085,13 @@ notice((on?"已锁定 ":"已解锁 ")+n+" 件装备（背包与身上）。"+(on
 render();save();
 }
 function qiKeep(it){return (it.qi||0)>=95;}   // 极品率 95% 以上视为镇档件，自动路径一律不动
+function protKeep(it){   // 「任何自动路径都不许动」的统一判定：锁定件 / 成长件 / 95+ 极品 / 开了稀有保护时的稀有词条
+return isLocked(it)||qiKeep(it)||(S.rec&&S.rec.keepRare&&hasRare(it));
+}
+function protSell(it){return !(S.rec&&S.rec.q&&S.rec.q[it.q])||protKeep(it);}   // 回收类路径额外尊重品质勾选
 function canAutoSell(it){
 if(!CONFIG.autoRecycle)return false;
-if(!S.rec.q[it.q])return false;
-if(qiKeep(it))return false;
-if(isLocked(it))return false;
-if(S.rec.keepRare&&hasRare(it))return false;
-return true;
+return !protSell(it);
 }
 function enforceBag(){
 if(S.bag.length<=S.bagCap)return;
@@ -2105,7 +2105,7 @@ const x=S.bag[i];
 if(pred(x)){S.bag.splice(i,1);g+=Math.round(sOf(x)*SELL_ADJ);n++;}else i++;
 }
 };
-const prot=x=>!S.rec.q[x.q]||isLocked(x)||(S.rec.keepRare&&hasRare(x))||qiKeep(x);   // 没勾的品质不自动卖（含传说/神器），勾了才清
+const prot=protSell;   // 没勾的品质不自动卖（含传说/神器），勾了才清；锁定/极品/稀有统一在这里
 const lo=k=>Math.max(Math.min(8,S.bagCap),Math.max(0,S.bagCap-k));
 sellAt(x=>!prot(x),lo(8));
 sellAt(x=>!prot(x),lo(0));
@@ -2176,13 +2176,13 @@ function sellAll(){
 if(!S.bag.length){notice("背包是空的。","warn");return;}
 let g=0,n=0,keep=0,rare=0;const left=[],out=[];
 for(const it of S.bag){
-if(!S.rec.q[it.q]||isLocked(it)||(S.rec.keepRare&&hasRare(it))||qiKeep(it)){left.push(it);keep++;continue;}   // 未勾品质/锁定/稀有/极品 95% 都不参与一键全清
+if(protSell(it)){left.push(it);keep++;continue;}   // 未勾品质/锁定/稀有/极品 95% 都不参与一键全清
 if(it.q>=4)rare++;   // 传说/神器被勾选时先问一次：误点一下整排神装就没了
 out.push(it);g+=Math.round(score(it)*SELL_ADJ);n++;
 }
 if(rare>0&&typeof confirm==="function"&&!confirm("将回收 "+rare+" 件传说/神器（共 "+n+" 件）。确定？")){notice("已取消，传说/神器保留。","warn");return;}
 S.bag=left;const gt=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
-notice("回收 "+n+" 件，得 "+gt+(keep?"（保留 "+keep+" 件：未勾品质/锁定/稀有词条）":""),"gold");render();save();
+notice("回收 "+n+" 件，得 "+gt+(keep?"（保留 "+keep+" 件：未勾品质/锁定/稀有/极品）":""),"gold");render();save();
 }
 function smartTidy(){
 if(!S.bag.length){notice("背包是空的。","warn");return;}
@@ -2191,7 +2191,7 @@ const bestBag={};
 for(const it of S.bag){const s=sOf(it);if(!bestBag[it.slot]||s>sOf(bestBag[it.slot]))bestBag[it.slot]=it;}
 let n=0,g=0,keep=0;const left=[];
 for(const it of S.bag){
-if(!S.rec.q[it.q]||isLocked(it)||(S.rec.keepRare&&hasRare(it))||qiKeep(it)){left.push(it);keep++;continue;}
+if(protSell(it)){left.push(it);keep++;continue;}
 const own=S.eq[it.slot],ownSc=own?sOf(own):-1;
 // 每个部位只留“比身上强且是同部位最强”的那件
 if(it===bestBag[it.slot]&&sOf(it)>ownSc){left.push(it);keep++;continue;}
@@ -2204,6 +2204,7 @@ render();save();
 }
 function bestEquip(){
 let changed=0;
+const __bp0=calcPower(stats());   // 一键换装也给战力差，和单件换装同口径
 // 一次遍历选出每个部位最强、且强过身上的那件（原先每个槽各扫一遍背包）
 const sOf=scCache();
 const th={},pick={};
@@ -2217,7 +2218,8 @@ if(old&&isManualLocked(old))continue;   // 同上：传说/神器也是可替换
 S.eq[s.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old);S.equipCount=(S.equipCount||0)+1;changed++;
 }
 if(changed){bagDirty=1;enforceBag();}
-notice(changed?"一键换装完成，换上 "+changed+" 件更好的。":"背包里没有更好的装备。",changed?"good":"warn");
+if(changed){const __bp1=calcPower(stats()),__bd=__bp1-__bp0;notice("一键换装完成，换上 "+changed+" 件更好的"+(__bd?"，战力 "+(__bd>0?"+":"")+nf(__bd):"")+"。","good");}
+else notice("背包里没有更好的装备。","warn");
 render();save();
 }
 const BAG_MAX=120;
@@ -2238,7 +2240,7 @@ notice("背包扩到 "+S.bagCap+" 格。","gold");render();save();
 function mergeItems(silent){
 const groups={};
 for(const it of S.bag){
-if(isManualLocked(it)||(S.rec.keepRare&&hasRare(it))||qiKeep(it))continue;   // 95+ 极品和锁定件一样不能进合成，否则「极品保护」只挡住了回收这一条路
+if(protKeep(it))continue;   // 95+ 极品和锁定件一样不能进合成，否则「极品保护」只挡住了回收这一条路
 if(it.plus>0||it.star>0)continue;   // 合成会新建 +0 白件，先排除已强化/升星的件，避免把 +20 合没
 if(it.q>2)continue;   // 紫/橙/红不再参与自动合成：传说×3 合神器等于绕过品质开关
 const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);
@@ -3830,7 +3832,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.77";
+const VER="4.78";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

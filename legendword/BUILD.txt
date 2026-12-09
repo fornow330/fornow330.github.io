@@ -1,7 +1,7 @@
-version: 4.77
+version: 4.78
 built: 2026-12-09
-bytes: 281769
-md5: 31a4b9989dee12c8688f607a0fdbd596
-source: 291230
+bytes: 282007
+md5: 584956bbb4e987a3d3d9f4322aa43b49
+source: 291467
 license: GPL-3.0
-changes: 95+极品件不再被自动合成吃掉（原来qiKeep只挡住了回收/一键回收，三合一照样吞）|挂机卡新增"≈经验/小时""≈金币/小时"（30秒窗口，凡界/仙界可见）|回归34套全绿（debugtest18 68条）
+changes: 保护判定收口成 protKeep/protSell 单一入口（回收/清包/整理/一键全清/合成共用，避免"只护一半"再犯）|一键换装提示加战力差|回归34套全绿（debugtest18 73条，新增保护判定5条）
