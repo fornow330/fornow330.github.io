@@ -1,7 +1,7 @@
-version: 4.87
+version: 4.88
 built: 2026-12-09
 bytes: 286860
-md5: 950daf26f38eb3f51ab1d5d5802eb79c
+md5: c99c3a911a142ac34fba97112cd775b7
 source: 296414
 license: GPL-3.0
-changes: 专属灵器卡新增「叠字合计」行（同类满3条的实装总值与倍率，和 artBonus/评分同口径）|帮助文案同步|回归34套+审计+动作模糊+脏档全绿（debugtest18 112条）
+changes: 全量改名《一剑传世》：标题/顶栏/页脚/多语言文案/README/CREDITS 统一|源码与压缩件同步改名 一剑传世.html / 一剑传世.min.html（存档键不变，老档继续可读）|回归34套+审计+动作模糊+脏档全绿（debugtest18 112条）
