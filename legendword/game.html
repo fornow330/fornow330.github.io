@@ -1085,7 +1085,8 @@ S.spirit=(S.spirit||0)+S.bag.length*2;
 const oldGold=goldToSp(S.gold,GOLD_SP_SELL);
 if(oldGold>0){S.spirit+=oldGold;log("界门折算：旧世界金币按 120:1 兑成灵晶 +"+nf(oldGold)+"。","gold");}
 S.gold=0;   // 大世界金币是废币：进来折算清零，之后不再产出
-S.eq={};S.bag=[];S.meri={ren:0,du:0,chong:0,dai:0,yin:0,yang:0,ren2:0,wei:0};
+S.eq={};S.bag=[];S.art=artBlank();S.artGrow=null;   // 仙界灵器也算"封印在身后"：原来六件（含专属/觉醒）被带进大世界继续吃加成
+S.meri={ren:0,du:0,chong:0,dai:0,yin:0,yang:0,ren2:0,wei:0};
 S.relic={lantern:0,ding:0,mirror:0,seal:0,bell:0,pearl:0};
 S.zodiac=0;S.soul=0;S.soulLv=0;S.legacyLv=0;S.supreme={weapon:0,armor:0,helmet:0,boots:0};
 S.title=0;S.transmog=0;S.specialRing=0;S.prestige=0;S.attr={atk:0,def:0,hp:0,pts:0};S.point=0;
@@ -2143,9 +2144,11 @@ function wear(id){
 const i=S.bag.findIndex(x=>x.id===id);
 if(i<0){toast("装备已不在背包。","warn");return;}
 const it=S.bag[i],old=S.eq[it.slot];
+const __p0=calcPower(stats());   // 换装前战力，穿上后再算一次给出差（竞品页都有这行）
 S.eq[it.slot]=it;S.bag.splice(i,1);if(old)S.bag.push(old);S.equipCount=(S.equipCount||0)+1;
 bagDirty=1;enforceBag();
-notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）"),"good");
+const __p1=calcPower(stats()),__dp=__p1-__p0;
+notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）")+(__dp?"，战力 "+(__dp>0?"+":"")+nf(__dp):""),"good");
 render();save();
 }
 const GOLD_SP_SELL=120,GOLD_SP_GRANT=2000,SELL_ADJ=1.25;   // 回收统一按评分 1.25 倍折价（自动/手动/整理同口径）；卖装 120:1、系统发放 2000:1
@@ -3432,7 +3435,7 @@ const dur=mins>=60?(Math.floor(mins/60)+" 小时 "+(mins%60)+" 分"):(mins+" 分
 cRs.innerHTML='<div class="row"><span>时长</span><b>'+dur+'</b></div>'+
 '<div class="row"><span>击杀</span><b>'+nf(runStat.kill||0)+'</b></div>'+
 '<div class="row"><span>经验</span><b>'+nf(runStat.exp||0)+'</b></div>'+
-(S.realm===2?'<div class="row"><span>灵晶</span><b>'+nf(runStat.sp||0)+'</b></div><div class="row"><span>≈ 灵晶/小时</span><b>'+(mins>0?nf(Math.round((runStat.sp||0)*60/mins)):"—")+'</b></div>':'')+
+(S.realm===2?'<div class="row"><span>灵晶</span><b>'+nf(runStat.sp||0)+'</b></div><div class="row"><span>≈ 灵晶/小时<em class="muted" style="font-style:normal;font-size:11px"> 最近 30 秒</em></span><b>'+(()=>{const w=(S.rate&&S.rate.sp)||0;if(w>0)return nf(Math.round(w*3600));return mins>0?nf(Math.round((runStat.sp||0)*60/mins)):"—";})()+'</b></div>':'')+
 '<div class="row"><span>出货</span><b>'+nf(runStat.drop||0)+' 件</b></div>';
 const acts3=D("acts");const rsb=D("mini b");rsb.textContent="重置统计";
 rsb.onclick=()=>{runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};render();toast("挂机统计已重置","good");};
@@ -3824,7 +3827,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.74";
+const VER="4.75";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
