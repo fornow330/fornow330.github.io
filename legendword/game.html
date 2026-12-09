@@ -1067,6 +1067,7 @@ if(S.realm!==1){notice("界门只对仙界之人显现。","warn");return;}
 if(S.lv<200){notice("需在仙界修到 Lv200 才能撼动界门封印。","warn");return;}
 if(cur&&cur.gate&&cur.hp>0){notice("界门封印正在与你对抗。","warn");return;}
 if(!fightGuard())return;   // 同上：别用界门覆盖掉塔/秘境/天关的当前战
+if(typeof confirm==="function"&&!confirm("打破界门即入大世界，不可回退：旧装备/背包/经脉/古物/生肖/传世/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印失效，金币按 120:1 折灵晶、背包每件另补 2 灵晶。确定开打？"))return;
 S.hp=stats().hp;S.mp=maxMp();
 const hp=Math.round(2.4e5*CONFIG.monsterHpRate);
 cur={name:"界门封印",lv:200,boss:true,gate:true,ele:4,hp,maxhp:hp,
@@ -2173,11 +2174,13 @@ notice("回收 "+fullName(it)+"，得 "+gainTxt+"。","gold");render();save();
 }
 function sellAll(){
 if(!S.bag.length){notice("背包是空的。","warn");return;}
-let g=0,n=0,keep=0;const left=[];
+let g=0,n=0,keep=0,rare=0;const left=[],out=[];
 for(const it of S.bag){
 if(!S.rec.q[it.q]||isLocked(it)||(S.rec.keepRare&&hasRare(it))||qiKeep(it)){left.push(it);keep++;continue;}   // 未勾品质/锁定/稀有/极品 95% 都不参与一键全清
-g+=Math.round(score(it)*SELL_ADJ);n++;
+if(it.q>=4)rare++;   // 传说/神器被勾选时先问一次：误点一下整排神装就没了
+out.push(it);g+=Math.round(score(it)*SELL_ADJ);n++;
 }
+if(rare>0&&typeof confirm==="function"&&!confirm("将回收 "+rare+" 件传说/神器（共 "+n+" 件）。确定？")){notice("已取消，传说/神器保留。","warn");return;}
 S.bag=left;const gt=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
 notice("回收 "+n+" 件，得 "+gt+(keep?"（保留 "+keep+" 件：未勾品质/锁定/稀有词条）":""),"gold");render();save();
 }
@@ -3551,7 +3554,7 @@ sec("封印","旧世界养成已封存");
 const c2=D("card");
 const sl=S.sealed||{};
 c2.innerHTML='<div class="row"><span>状态</span><span style="color:#e9a39a">已封印</span></div>'+
-'<div class="sub">装备、经脉、古物、生肖、传世、魔魂、至尊、幻化、称号、特戒、转生：全部失效，不再提供任何属性。</div>'+
+'<div class="sub">装备、灵器、经脉、古物、生肖、传世、魔魂、至尊、幻化、称号、特戒、转生：全部失效，不再提供任何属性。</div>'+
 '<div class="sub">封存记录：装备 '+Object.keys(sl.eq||{}).length+' 件 · 背包物品 '+(sl.bag||0)+' 件（折算为灵晶）</div>';
 box.appendChild(c2);
 }
@@ -3827,7 +3830,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.75";
+const VER="4.76";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
