@@ -2238,7 +2238,7 @@ notice("背包扩到 "+S.bagCap+" 格。","gold");render();save();
 function mergeItems(silent){
 const groups={};
 for(const it of S.bag){
-if(isManualLocked(it)||(S.rec.keepRare&&hasRare(it)))continue;
+if(isManualLocked(it)||(S.rec.keepRare&&hasRare(it))||qiKeep(it))continue;   // 95+ 极品和锁定件一样不能进合成，否则「极品保护」只挡住了回收这一条路
 if(it.plus>0||it.star>0)continue;   // 合成会新建 +0 白件，先排除已强化/升星的件，避免把 +20 合没
 if(it.q>2)continue;   // 紫/橙/红不再参与自动合成：传说×3 合神器等于绕过品质开关
 const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);
@@ -3437,7 +3437,7 @@ const cRs=D("card"),mins=Math.max(0,Math.floor((Date.now()-runStat.t0)/60000));
 const dur=mins>=60?(Math.floor(mins/60)+" 小时 "+(mins%60)+" 分"):(mins+" 分钟");
 cRs.innerHTML='<div class="row"><span>时长</span><b>'+dur+'</b></div>'+
 '<div class="row"><span>击杀</span><b>'+nf(runStat.kill||0)+'</b></div>'+
-'<div class="row"><span>经验</span><b>'+nf(runStat.exp||0)+'</b></div>'+
+'<div class="row"><span>经验</span><b>'+nf(runStat.exp||0)+'</b></div><div class="row"><span>≈ 经验/小时<em class="muted" style="font-style:normal;font-size:11px"> 最近 30 秒</em></span><b>'+(()=>{const w=(S.rate&&S.rate.e)||0;if(w>0)return nf(Math.round(w*3600));return mins>0?nf(Math.round((runStat.exp||0)*60/mins)):"—";})()+'</b></div>'+(S.realm===2?'':'<div class="row"><span>≈ 金币/小时<em class="muted" style="font-style:normal;font-size:11px"> 最近 30 秒</em></span><b>'+(()=>{const w=(S.rate&&S.rate.g)||0;return w>0?nf(Math.round(w*3600)):"—";})()+'</b></div>')+
 (S.realm===2?'<div class="row"><span>灵晶</span><b>'+nf(runStat.sp||0)+'</b></div><div class="row"><span>≈ 灵晶/小时<em class="muted" style="font-style:normal;font-size:11px"> 最近 30 秒</em></span><b>'+(()=>{const w=(S.rate&&S.rate.sp)||0;if(w>0)return nf(Math.round(w*3600));return mins>0?nf(Math.round((runStat.sp||0)*60/mins)):"—";})()+'</b></div>':'')+
 '<div class="row"><span>出货</span><b>'+nf(runStat.drop||0)+' 件</b></div>';
 const acts3=D("acts");const rsb=D("mini b");rsb.textContent="重置统计";
@@ -3830,7 +3830,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.76";
+const VER="4.77";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
