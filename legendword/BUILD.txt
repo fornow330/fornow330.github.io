@@ -1,7 +1,7 @@
-version: 4.88
+version: 4.89
 built: 2026-12-09
-bytes: 286860
-md5: c99c3a911a142ac34fba97112cd775b7
-source: 296414
+bytes: 287103
+md5: 001d730f5e5644d60e01b408f764f355
+source: 296657
 license: GPL-3.0
-changes: 全量改名《一剑传世》：标题/顶栏/页脚/多语言文案/README/CREDITS 统一|源码与压缩件同步改名 一剑传世.html / 一剑传世.min.html（存档键不变，老档继续可读）|回归34套+审计+动作模糊+脏档全绿（debugtest18 112条）
+changes: 修复二次调用 enterWorld 会把等级打回 200、灵器/道行/魔魂清零（等于删号）|每帧气力上限只算一次，bench 300 tick 58ms→50ms|新增大世界综合长跑 sim2（3000 tick 含塔/秘境/虚空/天关/天道/心魔）|回归34套+审计+动作模糊+脏档全绿（debugtest18 117条）

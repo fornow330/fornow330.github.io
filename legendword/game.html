@@ -1078,6 +1078,7 @@ log("界门封印显现：一道横贯天际的金色锁链。打破它，便入
 renderMon();save();render();
 }
 function enterWorld(){
+if(S.realm!==1){notice("界门只在仙界出现；你已经在大世界了。","warn");return;}   // 二次调用会把等级打回 200、灵器/道行清零，等于删号
 S.sealed={
 eq:S.eq,bag:S.bag.length,meri:S.meri,relic:S.relic,zodiac:S.zodiac,legacy:S.legacyLv,
 supreme:S.supreme,attr:S.attr,prestige:S.prestige,title:S.title,transmog:S.transmog,specialRing:S.specialRing
@@ -2095,15 +2096,15 @@ autoAdvance();
 if(!cur||cur.hp<=0){if(cur&&cur.hp<=0)winMonster();else if(!S.mjChain)spawn();}
 if(S.shieldEnd&&Date.now()>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;save();}
 const st=stats();
+const mpMax=maxMp();   // 一帧只算一次气力上限（原来这个分支里要算 3 次）
 if(CONFIG.autoPotion){
 const hpLine=Math.max(.2,Math.min(.85,Number(CONFIG.potionHp)||0.5));   // 吃药线可在设置页调，默认半血
 if(S.hp<st.hp*hpLine&&S.mat.hp>0){S.mat.hp--;
 if(S.towerRun&&S.mode==="tower")S.towerRun.pot++;S.hp=Math.min(st.hp,S.hp+st.hp*0.35);log("你灌下一瓶金创药。","good");}
-const mpMax=maxMp();
 if(S.mp<mpMax*0.35&&S.mat.mp>0){S.mat.mp--;S.mp=Math.min(mpMax,S.mp+Math.round(mpMax*0.45));log("你饮下气力药。","good");}   // 气力药按上限比例回，固定 45 点高等级等于白喝
 }
 if(CONFIG.autoCast)trySkills(st);
-else{if(S.mp<maxMp()*0.35)S.mp+=Math.round(4+S.lv*0.8);if(S.mp>maxMp())S.mp=maxMp();}
+else{if(S.mp<mpMax*0.35)S.mp+=Math.round(4+S.lv*0.8);if(S.mp>mpMax)S.mp=mpMax;}
 if(!cur||cur.hp<=0){renderFast(st);return;}
 if(cur.poison>0){cur.poison--;const d=Math.max(1,Math.round(cur.poisonDps));cur.hp-=d;log("【"+cur.name+"】毒性发作，流失 "+d+"。","good");}
 if(cur.hp>0)playerAttack(false,st);
@@ -3889,7 +3890,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.88";
+const VER="4.89";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
