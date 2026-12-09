@@ -402,7 +402,8 @@ try{if(document.querySelector("#pane0").classList.contains("on"))toast(m,c);}cat
 function trimLog(){while(logBuf.length>CONFIG.maxLog)logBuf.pop();renderLog();}
 let _dkCache="",_dkAt=0;
 function dayKey(){const now=Date.now();if(now-_dkAt<5000&&_dkCache)return _dkCache;const d=new Date(now);_dkCache=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");_dkAt=now;return _dkCache;}   // 不补零时 iOS/Safari 解析 "2026-12-2T00:00:00" 会得到 Invalid Date；5 秒缓存降低每次掉落/回收都 new Date 的开销
-function hourNow(){return new Date().getHours();}
+let _hCache=-1,_hAt=0;
+function hourNow(){const now=Date.now();if(now-_hAt<30000&&_hCache>=0)return _hCache;_hCache=new Date(now).getHours();_hAt=now;return _hCache;}   // 整点才变，30 秒缓存省掉每次击杀都 new Date 的开销
 function isDouble(){
 const h=hourNow();
 return (h>=12&&h<14)||(h>=19&&h<21)||Date.now()<S.boostEnd;
@@ -598,7 +599,7 @@ S.chain.n=(S.chain.n||0)+1;
 if(S.chain.n>=5){S.chain={m:mi,n:0};S.nemesis=true;return true;}
 return false;
 }
-function nemTier(){return (S.nchain||0)+1;}          // 下一只宿敌的复仇重数：首只=1 重
+function nemTier(){return Math.min(12,(S.nchain||0)+1);}   // 下一只宿敌的复仇重数：首只=1 重；nchain 封顶 12，这里不封就会刷出「复仇 13 重」继续加攻
 function nemKillPct(){const k=(S.nemArch&&S.nemArch.kills)||0;return Math.min(10,k);}
 const TIANFA=[{n:"常态",mul:1.0,drop:1.0,elite:0},{n:"凶险",mul:1.4,drop:1.8,elite:0.05},{n:"绝境",mul:1.9,drop:2.5,elite:0.10}];
 function mapTier(){
@@ -2073,19 +2074,20 @@ renderBag();
 }
 function tick(){
 tickN++;
+const __now=Date.now();   // 一帧只取一次时间：下面 4 处冷却/限时判断共用，少 3 次系统调用
 tickWorldEvent();
-if(cur&&cur.voudn&&S.voidEnd&&Date.now()>=S.voidEnd){
+if(cur&&cur.voudn&&S.voidEnd&&__now>=S.voidEnd){
 log("【虚空裂隙】裂隙合拢，守卫退回虚空——这次失败了。","warn");
 notice("虚空裂隙超时，"+VOID_SEC+" 秒内没打穿。","warn");
 S.voidEnd=0;S.mode="normal";cur=null;save();spawn();render();
 }
-if(cur&&cur.tian&&S.tgEnd&&Date.now()>=S.tgEnd){
+if(cur&&cur.tian&&S.tgEnd&&__now>=S.tgEnd){
 log("【天关】时限已到，今日之敌遁入虚空——这次机会作废。","warn");
 notice("天关失败："+(TG_MS/1000)+" 秒未清杀。","warn");
 cur=null;S.mode="normal";S.tgEnd=0;save();render();spawn();
 }
 if(S.deadEnd){
-if(Date.now()<S.deadEnd){flushBagDirty();renderFast();return;}
+if(__now<S.deadEnd){flushBagDirty();renderFast();return;}
 S.deadEnd=0;S.hp=stats().hp;S.mp=maxMp();
 log("你从虚空裂隙里爬了回来，衣衫褴褛，尚有余力再试一次。","good");
 render();save();
@@ -2095,7 +2097,7 @@ autoMergeTick++;
 if(CONFIG.autoMerge&&autoMergeTick%25===0)mergeItems(true);
 autoAdvance();
 if(!cur||cur.hp<=0){if(cur&&cur.hp<=0)winMonster();else if(!S.mjChain)spawn();}
-if(S.shieldEnd&&Date.now()>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;save();}
+if(S.shieldEnd&&__now>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;save();}
 const st=stats();
 if(S.hp>st.hp)S.hp=st.hp;   // 换装把生命上限压低后，别让超上限的血量拖到下一帧才收
 const mpMax=maxMp();   // 一帧只算一次气力上限（原来这个分支里要算 3 次）
@@ -3891,7 +3893,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.91";
+const VER="4.92";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
