@@ -3048,6 +3048,7 @@ if(it.cdTxt!==cdTxt){it.cdTxt=cdTxt;it.cd.textContent=cdTxt;}
 }
 let runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};
 function renderFast(st){
+if(document.hidden)return;   // 页面在后台只跑逻辑不画界面，省电也省 CPU
 if(!st)st=stats();
 if(S.hp>st.hp)S.hp=st.hp;
 const maxm=maxMp();
@@ -3431,7 +3432,7 @@ const dur=mins>=60?(Math.floor(mins/60)+" 小时 "+(mins%60)+" 分"):(mins+" 分
 cRs.innerHTML='<div class="row"><span>时长</span><b>'+dur+'</b></div>'+
 '<div class="row"><span>击杀</span><b>'+nf(runStat.kill||0)+'</b></div>'+
 '<div class="row"><span>经验</span><b>'+nf(runStat.exp||0)+'</b></div>'+
-(S.realm===2?'<div class="row"><span>灵晶</span><b>'+nf(runStat.sp||0)+'</b></div>':'')+
+(S.realm===2?'<div class="row"><span>灵晶</span><b>'+nf(runStat.sp||0)+'</b></div><div class="row"><span>≈ 灵晶/小时</span><b>'+(mins>0?nf(Math.round((runStat.sp||0)*60/mins)):"—")+'</b></div>':'')+
 '<div class="row"><span>出货</span><b>'+nf(runStat.drop||0)+' 件</b></div>';
 const acts3=D("acts");const rsb=D("mini b");rsb.textContent="重置统计";
 rsb.onclick=()=>{runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};render();toast("挂机统计已重置","good");};
@@ -3823,7 +3824,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.73";
+const VER="4.74";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4022,6 +4023,7 @@ st.prestige=Math.floor(num(st.prestige,0,0,4));   // 凡界最多 4 转，脏档
 st.nchain=Math.floor(num(st.nchain,0,0,12));
 st.xmWin=Math.floor(num(st.xmWin,0,0,5));st.sitReady=num(st.sitReady,0,0,1e15);st.prestigeToday=num(st.prestigeToday,0,0); st.mapTier=(st.mapTier&&typeof st.mapTier==="object")?st.mapTier:{};
 Object.keys(st.mapTier).forEach(k=>st.mapTier[k]=Math.floor(num(st.mapTier[k],0,0,999)));
+st.map=Math.floor(num(st.map,0,0,Math.max(0,curMaps(st.realm).length-1)));   // 越界地图号会让 curMap 兜底但 spawn/天罚键继续用到脏值
 st.mapSel=(typeof st.mapSel==="string"||typeof st.mapSel==="number")?Math.floor(num(st.mapSel,0,0,99999)):undefined;
 if(st.mapSel!==undefined&&st.mapSel>=curMaps(st.realm).length)st.mapSel=undefined;   // 越界的锁图号会让自动推图永远卡死
 st.auto=!!st.auto;st.starterGiven=!!st.starterGiven;
@@ -4554,7 +4556,7 @@ spawn();renderChips();applyUiMode(S.uiMode);enforceBag();render();restartTimers(
 idbBootLoad();
 window.addEventListener("pagehide",save);
 window.addEventListener("beforeunload",save);
-try{if(document.addEventListener)document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});}catch(e){}
+try{if(document.addEventListener)document.addEventListener("visibilitychange",()=>{if(document.hidden){save();}else{render();}});}catch(e){}
 function checkUpdate(){
 try{
 fetch("BUILD.txt",{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{
