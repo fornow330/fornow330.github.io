@@ -13,7 +13,7 @@ const CFG_DEF=[
 {k:"goldRate",n:"金币倍率",tip:"影响掉钱",min:.1,max:200,step:.1},
 {k:"crystalRate",n:"水晶爆率",tip:"普通怪掉水晶概率（基准 6%）",min:0,max:200,step:.01},
 {k:"dropAlert",n:"稀有出货提醒",tip:"传说及以上、专属灵器出货时震动＋提示",type:"bool"},
-{k:"offlineRate",n:"离线折算比例",tip:"0.5=在线收益的一半，离线最长 8 小时",min:0,max:1,step:0.05},
+{k:"offlineRate",n:"离线折算比例",tip:"0.5=在线收益的一半，离线最长 12 小时",min:0,max:1,step:0.05},
 {k:"spiritRate",n:"灵晶爆率",tip:"大世界打怪/历练的灵晶倍率",min:0,max:200,step:.1},
 {k:"bossInWild",n:"野怪出BOSS率",tip:"0=只靠按钮",min:0,max:1,step:.01},
 {k:"pointRate",n:"泡点速度",tip:"每分钟泡点",min:.2,max:60,step:.2},
@@ -2081,7 +2081,7 @@ const sellAt=(pred,stop)=>{
 let i=0;
 while(S.bag.length>stop&&i<S.bag.length){
 const x=S.bag[i];
-if(pred(x)){S.bag.splice(i,1);g+=Math.round(sOf(x)*1.2);n++;}else i++;
+if(pred(x)){S.bag.splice(i,1);g+=Math.round(sOf(x)*SELL_ADJ);n++;}else i++;
 }
 };
 const prot=x=>!S.rec.q[x.q]||isLocked(x)||(S.rec.keepRare&&hasRare(x))||qiKeep(x);   // 没勾的品质不自动卖（含传说/神器），勾了才清
@@ -2115,7 +2115,7 @@ S.equipCount=(S.equipCount||0)+1;   // 新手任务「穿上一件打到的装�
 if(old){S.bag.push(old);enforceBag();}
 log("你换上了 "+fullName(it)+"（"+it.slotName+"）。","good");
 }else if(canAutoSell(it)){
-sellCoin(Math.round(score(it)*1.2));   // 大世界金币是废币，自动回收原来还在塞金币
+sellCoin(Math.round(score(it)*SELL_ADJ));   // 大世界金币是废币，自动回收原来还在塞金币
 const i=S.bag.indexOf(it);if(i>=0)S.bag.splice(i,1);bagDirty=1;
 dailyAdd("rec",1);   // 自动回收也要计入「回收 20 件」日常，否则开了自动回收永远完不成
 }
@@ -2129,7 +2129,7 @@ bagDirty=1;enforceBag();
 notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）"),"good");
 render();save();
 }
-const GOLD_SP_SELL=120,GOLD_SP_GRANT=2000;   // 卖装回收 120:1（玩家主动出手的溢价）；系统发放 2000:1（发得多、折得少）
+const GOLD_SP_SELL=120,GOLD_SP_GRANT=2000,SELL_ADJ=1.25;   // 回收统一按评分 1.25 倍折价（自动/手动/整理同口径）；卖装 120:1、系统发放 2000:1
 function goldToSp(g,rate){return Math.max(0,Math.round((g||0)/(rate||GOLD_SP_SELL)));}
 function sellTxt(g){   // 回收按钮上的预览：大世界要显示折算后的灵晶，别写金币
 if(!(g>0))return "0";
@@ -2145,7 +2145,7 @@ const i=S.bag.findIndex(x=>x.id===id);
 if(i<0){toast("装备已不在背包。","warn");return;}
 const it=S.bag[i];
 if(isManualLocked(it)){notice("这件装备锁着，先解锁再回收。","warn");return;}
-const gainTxt=sellCoin(Math.round(score(it)*1.25));
+const gainTxt=sellCoin(Math.round(score(it)*SELL_ADJ));
 S.bag.splice(i,1);bagDirty=1;dailyAdd("rec",1);
 notice("回收 "+fullName(it)+"，得 "+gainTxt+"。","gold");render();save();
 }
@@ -2154,7 +2154,7 @@ if(!S.bag.length){notice("背包是空的。","warn");return;}
 let g=0,n=0,keep=0;const left=[];
 for(const it of S.bag){
 if(!S.rec.q[it.q]||isLocked(it)||(S.rec.keepRare&&hasRare(it))||qiKeep(it)){left.push(it);keep++;continue;}   // 未勾品质/锁定/稀有/极品 95% 都不参与一键全清
-g+=Math.round(score(it)*1.25);n++;
+g+=Math.round(score(it)*SELL_ADJ);n++;
 }
 S.bag=left;const gt=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
 notice("回收 "+n+" 件，得 "+gt+(keep?"（保留 "+keep+" 件：未勾品质/锁定/稀有词条）":""),"gold");render();save();
@@ -2170,7 +2170,7 @@ if(!S.rec.q[it.q]||isLocked(it)||(S.rec.keepRare&&hasRare(it))||qiKeep(it)){left
 const own=S.eq[it.slot],ownSc=own?sOf(own):-1;
 // 每个部位只留“比身上强且是同部位最强”的那件
 if(it===bestBag[it.slot]&&sOf(it)>ownSc){left.push(it);keep++;continue;}
-g+=Math.round(sOf(it)*1.25);n++;
+g+=Math.round(sOf(it)*SELL_ADJ);n++;
 }
 if(!n){notice("没有可清的了：剩下的都是锁定件/稀有词条/能穿的强件。","warn");return;}
 S.bag=left;const gt2=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
@@ -2618,7 +2618,7 @@ ovBtn.textContent=towerAll?"收起楼层总览":"楼层总览（1~50）";
 ovBtn.onclick=()=>{towerAll=!towerAll;renderTowerList();};
 box.appendChild(ovBtn);
 const tip=D("foot");
-tip.textContent="每 10 级一层，共 50 层；首通给灵晶、保底券与强化材料，失败无惩罚。进塔前可花灵晶刷新本层词缀（点「换词缀」），刷新后只对这一层生效。塔顶登临后开启浮屠塔：无限往上，每层强度 +18%，每 3 层再给保底券。";
+tip.textContent="每 10 级一层，共 50 层；首通给灵晶、强化材料，每 5 层首通另送保底券，失败无惩罚。进塔前可花灵晶刷新本层词缀（点「换词缀」），刷新后只对这一层生效。塔顶登临后开启浮屠塔：无限往上，每层强度 +18%，每 5 层再给保底券。";
 box.appendChild(tip);
 }
 function startTower(f){
@@ -2688,11 +2688,12 @@ return;
 }
 const first=f>(S.tower.best||0);
 let m3=0;
+let tick0=false;
 if(first){S.tower.best=f;if(f<TOWER_MAX)S.tower.lv=f+1;
-S.ticket=(S.ticket||0)+1;
+if(f%5===0){S.ticket=(S.ticket||0)+1;tick0=true;}   // 与浮屠塔口径一致：首通每 5 层 1 张，别每层都送
 m3=gainMat("enh",2)+gainMat("star",1);
 }
-log("★ 试炼塔第 "+f+" 层攻克，灵晶 +"+nf(sp)+(first?"、保底券 ×1"+((S.realm===2&&m3)?"、折算灵晶 +"+nf(m3):"、强化石 ×2、升星石 ×1"):"")+"。","gold");
+log("★ 试炼塔第 "+f+" 层攻克，灵晶 +"+nf(sp)+(first?(tick0?"、保底券 ×1":"")+((S.realm===2&&m3)?"、折算灵晶 +"+nf(m3):"、强化石 ×2、升星石 ×1"):"")+"。","gold");
 notice(first?"第 "+f+" 层攻克（"+f+"/50）"+(f<TOWER_MAX?"，第 "+(f+1)+" 层已解锁":"，塔顶登临，浮屠塔开门"):"第 "+f+" 层再次清剿，灵晶 +"+nf(sp),"gold");
 }
 function towerDie(){
@@ -2805,11 +2806,11 @@ let days=(S.sign.days||0)+1;
 if(prev){const a=new Date(today+"T00:00:00"),b=new Date(prev+"T00:00:00");const diff=(isFinite(a)&&isFinite(b))?Math.round((a-b)/86400000):0;if(diff>1)days=1;}
 S.sign.days=days;S.sign.d=today;
 gainCrystal(20);
-let extra="";
-if(S.realm===2){const sp5=gainMat("enh",5);S.spirit=(S.spirit||0)+sp5;extra="";}   // 5 颗强化石按 MAT_SP 折算，别再手写 60
+let extra="",sp5=0;
+if(S.realm===2){sp5=gainMat("enh",5);}   // gainMat 内部已经入账，别再加一次（v4.69 双记导致签到多领 70）
 else S.mat.enh+=5;
 if(S.sign.days%7===0){gainCrystal(50);extra+="，连签 7 天额外 +"+crystalTxt(50);}
-notice("签到成功（连续 "+S.sign.days+" 天）："+crystalTxt(20)+(S.realm===2?"、灵晶 +60（强化石折算）":"、强化石 ×5")+extra,"gold");render();save();
+notice("签到成功（连续 "+S.sign.days+" 天）："+crystalTxt(20)+(S.realm===2?("、灵晶 +"+nf(sp5)+"（强化石折算）"):"、强化石 ×5")+extra,"gold");render();save();
 }
 const ACHS=[
 {id:"a1",n:"初出茅庐",d:"击杀 1 只怪",r:5,chk:()=>S.kills>=1},
@@ -3211,7 +3212,7 @@ diff===0?'<b class="muted">与身上持平</b>':'<b style="color:#7d7a83">比身
 c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+(it.lock?"🔒 ":"")+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+itemSub(it)+'</div>'+affBlock(it)+'<div class="sub">'+tag+'</div>';
 const acts=D("acts");
 const b1=D("mini "+(diff>0||!own?"b":""));b1.textContent=diff>0||!own?"穿戴":"仍要穿";b1.onclick=()=>wear(it.id);
-const b2=D("mini g");b2.textContent="回收 +"+sellTxt(Math.round(sOf(it)*1.25));b2.onclick=()=>sell(it.id);
+const b2=D("mini g");b2.textContent="回收 +"+sellTxt(Math.round(sOf(it)*SELL_ADJ));b2.onclick=()=>sell(it.id);
 const b3=D("mini "+(it.lock?"y":"b"));b3.textContent=it.lock?"🔒 已锁":"锁定";
 b3.onclick=()=>{toggleItemLock(it);renderBag();};
 acts.appendChild(b1);acts.appendChild(b2);acts.appendChild(b3);c.appendChild(acts);box.appendChild(c);
@@ -3665,7 +3666,7 @@ function renderWelfare(){
 $("#signState").textContent=S.sign.d===dayKey()?"今日已签到":"未签到";
 const sb=$("#signBox");sb.innerHTML="";
 const c=D("card");
-c.innerHTML='<div class="row"><span>连续签到 '+(S.sign.days||0)+' 天</span><span class="muted">每日 '+crystalTxt(20)+(S.realm===2?" + 灵晶 ×60":" + 强化石 ×5")+'</span></div><div class="sub">连续 7 天额外 +'+crystalTxt(50)+'。</div>';
+c.innerHTML='<div class="row"><span>连续签到 '+(S.sign.days||0)+' 天</span><span class="muted">每日 '+crystalTxt(20)+(S.realm===2?(" + "+matTxt("enh",5)):" + 强化石 ×5")+'</span></div><div class="sub">连续 7 天额外 +'+crystalTxt(50)+'。</div>';
 const a=D("acts");
 const b=D("mini "+(S.sign.d===dayKey()?"off":"y"));b.textContent=S.sign.d===dayKey()?"今日已签到":"签到";b.onclick=claimSign;
 a.appendChild(b);c.appendChild(a);sb.appendChild(c);
@@ -3715,12 +3716,13 @@ const big0=S.realm===2;
 const GOLD=big0?[["hp","金创药",60],["mp","气力药",40]]:[["hp","金创药",60],["mp","气力药",40],["enh","强化石",80]];   // 只给底价，大世界的 3:1 由 mk/buy 统一乘一次   // 大世界金币是废币：药水改按灵晶 3:1 标价，强化石已封印不上架
 const CRY=[["stone","洗炼石",25],["star","升星石",30],["relic","古物碎片",20],["zodiac","生肖石",20],["legacy","传世令",40],["supreme","至尊石",50]];
 const mk=(key,n,cost,curName)=>{
-const unit=(S.realm===2&&curName==="灵晶")?cost*3:cost;   // 大世界灵晶价 = 原价 3:1，按钮与标价得同步
+const mul=(S.realm===2&&curName==="灵晶")?3:1;   // 大世界灵晶价 = 原价 3:1，按钮与标价得同步
+const priceOf=q=>Math.round(Math.round(cost*q*(q>=10?0.95:1))*mul);   // 与 buy() 的整批折扣同口径
 const d=D("card");
-d.innerHTML='<div class="row"><span>'+n+'</span><span>'+unit+' '+curName+'</span></div>';
+d.innerHTML='<div class="row"><span>'+n+'</span><span>'+priceOf(1)+' '+curName+(cost*mul>=25?' <span class="muted">（10 件 95 折）</span>':'')+'</span></div>';
 const acts=D("acts");
 const avail=curName==="金币"?S.gold:(S.realm===2?(S.spirit||0):(S.crystal||0));
-[1,5,25,125].forEach(q=>{const b=D("mini "+(avail>=unit*q?"b":"off"));b.textContent="买"+q;b.onclick=()=>buy(key,q);acts.appendChild(b);});
+[1,5,25,125].forEach(q=>{const b=D("mini "+(avail>=priceOf(q)?"b":"off"));b.textContent="买"+q;b.onclick=()=>buy(key,q);acts.appendChild(b);});
 d.appendChild(acts);return d;
 };
 const h1=D("sec-t");h1.textContent=big0?"药水商店（灵晶结算）":"金币商店";sl.appendChild(h1);
@@ -3791,7 +3793,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.69";
+const VER="4.70";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
