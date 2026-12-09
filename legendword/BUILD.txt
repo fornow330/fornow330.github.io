@@ -1,7 +1,7 @@
-version: 4.81
+version: 4.82
 built: 2026-12-09
-bytes: 283143
-md5: 60b5d7808120eeb5c8881a0adb82376a
-source: 292626
+bytes: 283967
+md5: 14ba9c7153eea879edc48c9a90179771
+source: 293465
 license: GPL-3.0
-changes: 读档时对大世界专属灵器做一次 syncGrowArt（满级老档不会再升级，否则永远停在6条）|回归34套全绿
+changes: 专属灵器叠字强化：同类词条满3条总值×1.25、满4条×1.5（封顶），面板加成与评分同口径|灵器卡显示×倍率徽标并补说明|回归34套全绿（debugtest18 85条）
