@@ -1105,16 +1105,31 @@ const ART_Q=["凡","灵","仙","神"], ART_SUB=["下品","中品","上品"];
 const ART_KINDS=["weapon","armor","head","neck","belt","boots"];
 const ART_SLOT={weapon:"武器",armor:"甲",head:"头巾",neck:"项链",belt:"腰带",boots:"鞋子"};
 const ART_MUL=[0.55,0.95,1.6,2.7];
-// 专属灵器的词条上限是 6（固定），普通灵器才用 maxAffCount()（12/13 共鸣加成）
+// 专属灵器上限固定 GROW_AFF_CAP（12），普通灵器走 maxAffCount()（12/13 共鸣加成）
 const GROW_AFF_CAP=12;   // 专属灵器上限对齐普通灵器 12 条：1.5 倍数值 + 可堆同类 = 明确压过普通灵器
 function artAffCapOf(it){return (it&&it.grow)?GROW_AFF_CAP:maxAffCount();}
 function growAffCount(lv){return Math.min(GROW_AFF_CAP,3+Math.floor(Math.max(0,(lv||0)-200)/72));}
+function dropCost(affs,i){   // 删这条要亏多少：叠字组里少一条会把整组倍率打下来，必须算进去
+const a=affs[i],k=a.k,w=affWeight(a);
+let n=1,sum=0;
+for(let j=0;j<affs.length;j++){const x=affs[j];if(x.k===k){n++;sum+=affWeight(x);}}
+const mo=stackMul(n),mn=stackMul(n-1);
+return w*mo+(sum-w)*Math.max(0,mo-mn);
+}
+function worstIdx(affs,skipLocked){
+let wi=-1,wc=0;
+for(let i=0;i<affs.length;i++){
+if(skipLocked&&affs[i].lock)continue;
+const c=dropCost(affs,i);
+if(wi<0||c<wc-1e-9||(Math.abs(c-wc)<1e-9&&affWeight(affs[i])<affWeight(affs[wi]))){wi=i;wc=c;}
+}
+return wi;
+}
 function trimAffsTo(it,cnt){
 if(!it||!Array.isArray(it.affs))return it;
 let guard=0;
 while(it.affs.length>cnt&&guard++<64){
-let wi=-1;
-for(let i=0;i<it.affs.length;i++){const a=it.affs[i];if(a.lock)continue;if(wi<0||affWeight(it.affs[wi])<affWeight(a))wi=i;}
+let wi=worstIdx(it.affs,true);
 if(wi<0)break;
 it.affs.splice(wi,1);
 }
@@ -1168,9 +1183,8 @@ const capCnt=artAffCapOf(it);
 if(it.affs.length>capCnt){   // 锁太多时 mergeNoDowngrade 保不住条数上限：专属灵器会养出 8 条，先丢非锁定再丢锁定
 let guard=0;
 while(it.affs.length>capCnt&&guard++<40){
-let wi=-1;
-for(let i=0;i<it.affs.length;i++){const a=it.affs[i];if(a.lock)continue;if(wi<0||affWeight(it.affs[wi])<affWeight(a))wi=i;}
-if(wi<0)for(let i=0;i<it.affs.length;i++){if(wi<0||affWeight(it.affs[wi])<affWeight(it.affs[i]))wi=i;}
+let wi=worstIdx(it.affs,true);
+if(wi<0)wi=worstIdx(it.affs,false);   // 全锁死时只能动锁的，别把条数超上限带进存档
 if(wi<0)break;
 it.affs.splice(wi,1);
 }
@@ -1331,7 +1345,7 @@ const tier=n>=6?2:(n>=5?1:0);
 const mult=tier===2?2:(tier===1?1.5:1);
 return {n,amp:Math.round(base*mult*10)/10,minQ,tier};
 }
-// 6 件共鸣：专属灵器词条上限 +1（12 → 13）
+// 6 件共鸣：普通灵器词条上限 +1（12 → 13）
 function maxAffCount(){return 12+(artResonance().n>=6?1:0);}
 function artBonus(){
 const sum={atk:0,def:0,hp:0,atkp:0,defp:0,hpp:0,amp:0,red:0};
@@ -3315,7 +3329,7 @@ if(!S.art)S.art=artBlank();
 const rsn=artResonance();
 const rline=D("sub");
 rline.style.cssText="padding:0 2px 6px;color:#8a877e";
-rline.textContent="共鸣：已佩戴 "+rsn.n+"/6 件"+(rsn.n>=4?("，伤害加成 +"+rsn.amp+"%（4 件起 / 5 件 1.5 倍 / 6 件 2 倍；普通灵器词条上限 12/13，专属灵器 6）"):"（满 4 件起生效）")+"；保底券 ×"+(S.ticket||0)+"、词缀自选券 ×"+(S.affPtr||0)+"。";
+rline.textContent="共鸣：已佩戴 "+rsn.n+"/6 件"+(rsn.n>=4?("，伤害加成 +"+rsn.amp+"%（4 件起 / 5 件 1.5 倍 / 6 件 2 倍；普通灵器词条上限 12/13，专属灵器 12）"):"（满 4 件起生效）")+"；保底券 ×"+(S.ticket||0)+"、词缀自选券 ×"+(S.affPtr||0)+"。";
 box.appendChild(rline);
 ART_KINDS.forEach(sl=>{
 const it=(S.art||{})[sl];
@@ -3851,7 +3865,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.82";
+const VER="4.83";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
