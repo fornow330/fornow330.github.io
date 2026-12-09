@@ -1,7 +1,7 @@
-version: 4.93
-built: 2026-12-09
-bytes: 289342
-md5: 8e8bb894913c09991794abed8cc87698
-source: 298915
+version: 4.94
+built: 2026-12-10
+bytes: 289445
+md5: ae592d7b0d554fe9f99702b8596b4176
+source: 299018
 license: GPL-3.0
-changes: 塔词缀重掷改用 deadBlocked（复活计时结束即放行）；塔列表缓存签名纳入星级总和；事件行文本变化才写 DOM；成就全解锁后 checkAch 早退（脏档野键不误判）；小时缓存窗口缩到 5 秒，双倍时段边界不再延迟
+changes: 合成放开到史诗（3 史诗→1 传说），传说/神器仍不进合成；合成提示写明普通~史诗范围

@@ -2292,15 +2292,15 @@ const groups={};
 for(const it of S.bag){
 if(protKeep(it))continue;   // 95+ 极品和锁定件一样不能进合成，否则「极品保护」只挡住了回收这一条路
 if(it.plus>0||it.star>0)continue;   // 合成会新建 +0 白件，先排除已强化/升星的件，避免把 +20 合没
-if(it.q>2)continue;   // 紫/橙/红不再参与自动合成：传说×3 合神器等于绕过品质开关
+if(it.q>3)continue;   // 史诗仍可合成（3 史诗→1 传说），传说/神器不再参与：传说×3 合神器等于绕过掉落品质
 const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);
 }
 let key=null;
 for(const k in groups){
 const q=parseInt(k.split("|")[1],10);
-if(q<5&&groups[k].length>=3){key=k;break;}
+if(q<4&&groups[k].length>=3){key=k;break;}   // 产物最高到传说，永不合出神器
 }
-if(!key){if(!silent)notice("没有 3 件同部位同品质的装备可合。","warn");return 0;}
+if(!key){if(!silent)notice("没有 3 件同部位同品质（普通~史诗）的装备可合。","warn");return 0;}
 const list=groups[key].sort((a,b)=>score(a)-score(b)).slice(0,3);
 const slotKey=list[0].slot,lv=Math.max(...list.map(x=>x.lv)),tier=Math.max(...list.map(x=>x.tier||0)),q=list[0].q+1;   // 三件不同阶级合成时按最好阶级产出，不再固定拿第一件的阶级
 const merged=new Set(list);
@@ -3899,7 +3899,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.93";
+const VER="4.94";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
