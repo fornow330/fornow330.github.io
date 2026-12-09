@@ -3875,7 +3875,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.85";
+const VER="4.86";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4032,6 +4032,9 @@ it.affs.filter(a=>!a.lock).sort((a2,b2)=>affWeight(b2)-affWeight(a2)).forEach(a=
 it.affs=keep;
 }
 it.lk=[];it.affs.forEach((a,i)=>{if(a.lock)it.lk.push(i);});
+// 读档钳值（不能直接调 capArtAffs：它按 maxAffCount 算上限，而那读的是还没替换的全局 S）
+{const lv0=Math.max(200,it.lv||200),mm=artCapMul(it);
+it.affs.forEach(a=>{const c=artAffCap(a.k,lv0,mm);if(c>0&&a.v>c)a.v=c;});}
 });
 const fixItem=it=>{
 if(!it||typeof it!=="object")return;
