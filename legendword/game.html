@@ -1233,6 +1233,18 @@ const cnt={};
 Object.keys(cnt).forEach(k=>{if(cnt[k]>=3)o[k]={n:cnt[k],mul:stackMul(cnt[k])};});
 return o;
 }
+function stackRows(it){   // 叠字后总值：面板别只给单条数值，玩家会拿它跟单条上限比觉得异常
+const sm=artStackMap(it),out=[];
+if(!sm||!Object.keys(sm).length)return out;
+const pctK=["atkp","crit","amp","red","hpp","defp","luck","res"];
+Object.keys(sm).forEach(k=>{
+let sum=0,nm="";
+(it.affs||[]).forEach(a=>{if(a.k===k){sum+=a.v;if(!nm)nm=a.n||k;}});
+const s2=sm[k];
+out.push({k,n:nm,count:s2.n,mul:s2.mul,base:Math.round(sum*10)/10,total:Math.round(sum*s2.mul*10)/10,pct:pctK.indexOf(k)>=0});
+});
+return out;
+}
 function artScore(it){
 if(!it)return 0;
 const sm=artStackMap(it);let sc=0;it.affs.forEach(a=>{
@@ -3348,11 +3360,13 @@ if(!it){
 c.innerHTML='<div class="row"><span style="color:#6b6870">'+ART_SLOT[sl]+'</span><span style="color:#4d4a52">空</span></div><div class="sub">专属灵器：BOSS 必掉、秘境机缘、虚空裂隙；不产普通装备。</div>';
 }else{
 const sm=artStackMap(it);
+const srows=stackRows(it).map(r=>'<div class="sub" style="color:#f0a04a;padding-left:2px">叠字合计：'+r.n+' +'+r.total+(r.pct?"%":"")+'（'+r.count+' 条 ×'+r.mul+'，单条约 '+(r.base/r.count).toFixed(r.pct?1:0)+(r.pct?"%":"")+'）</div>').join("");
 const lines=it.affs.map((a,i)=>'<div class="sub lockline" data-k="'+sl+'" data-i="'+i+'" style="cursor:pointer;'+(a.lock?'color:#e0b34a':'')+'">· '+a.n+' +'+a.v+(["atkp","crit","amp","red","hpp","defp","luck","res"].indexOf(a.k)>=0?"%":"")+(sm[a.k]?' <b style="color:#f0a04a">×'+sm[a.k].mul+'</b>':'')+(a.lock?'  [已锁]':'')+'</div>').join("");
 c.innerHTML='<div class="row"><span style="color:'+["#c9c6bd","#6fce8a","#69a8ff","#f0a04a"][it.q]+'">'+artTitle(it)+'</span><span class="muted">评分 '+nf(artScore(it))+'</span></div>'+
 '<div class="sub">'+it.affs.length+'/'+artAffCapOf(it)+' 条词条 · 器级 Lv'+it.lv+'（点词条可锁定，最多锁 '+(artAffCapOf(it)-1)+' 条）</div>'+
 resoLine(it)+
-(it.grow?'<div class="sub" style="color:#8a877e">词条上限 '+GROW_AFF_CAP+' 条（当前 '+it.affs.length+'）· 同类满 3 条起叠字强化（×1.25 / ×1.5，按该词条总值追加）· 重铸：类型重摇、同类型数值只升不降、锁定原位继承</div>':'')+
+srows+
+(it.grow?'<div class="sub" style="color:#8a877e">词条上限 '+GROW_AFF_CAP+' 条（当前 '+it.affs.length+'）· 同类满 3 条起叠字强化（×1.25 / ×1.5，按该词条总值追加，上方「叠字合计」就是实装数值）· 重铸：类型重摇、同类型数值只升不降、锁定原位继承</div>':'')+
 (it.grow?'<div class="sub" style="color:'+(it.awake?"#e0b34a":"#6b6870")+'">器灵：'+(it.awake?(AWAKEN[it.awake].n+'（'+AWAKEN[it.awake].d+'）'):"未觉醒")+'</div>':'')+lines;
 const acts=D("acts");
 const b=D("mini b");
@@ -3579,7 +3593,7 @@ const w1=(S.art||{}).weapon, a1=(S.art||{}).armor;
 c1.innerHTML='<div class="row"><span>武器</span><span class="muted">'+(w1?artTitle(w1):"空")+'</span></div>'+
 '<div class="row"><span>甲</span><span class="muted">'+(a1?artTitle(a1):"空")+'</span></div>'+
 '<div class="sub">六个部位：武器、甲、头巾、项链、腰带、鞋子，各自侧重不同属性（武器偏攻击、甲偏防御生命、头巾偏生命、项链偏攻击加成与暴击、腰带偏减伤、鞋子偏暴击加成）。大世界不产普通装备：专属灵器只来自 BOSS、秘境机缘（6%/14%/26%/35%）与虚空裂隙必掉。</div>'+
-'<div class="sub">品质凡/灵/仙/神各分下中上品，专属灵器词条 3-12 条全随机（上限 12，数值 ×1.5；同类满 3 条起叠字 ×1.25/×1.5）；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
+'<div class="sub">品质凡/灵/仙/神各分下中上品，专属灵器词条 3-12 条全随机（上限 12，数值 ×1.5；同类满 3 条起叠字 ×1.25/×1.5，卡片上直接给「叠字合计」实装值）；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
 '<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），秘境四层机缘 35%、虚空裂隙必掉。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后重复机缘转为灵晶。";})()+'</div>';
 const acts1=D("acts");
 const b1=D("mini b");b1.textContent="重铸灵器";
@@ -3875,7 +3889,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.86";
+const VER="4.87";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
