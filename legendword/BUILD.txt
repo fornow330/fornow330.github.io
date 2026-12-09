@@ -1,7 +1,7 @@
-version: 4.83
+version: 4.84
 built: 2026-12-09
-bytes: 284358
-md5: 7cfa8bc369928a970bca6d30fae482bf
-source: 293866
+bytes: 285131
+md5: e9a7cb2fda34ea79c6e827328feebc6f
+source: 294648
 license: GPL-3.0
-changes: 修复条数超上限裁词条会先砍叠字组（改为按"删除后倍率损失"排序，保留同类叠字）|修复共鸣文案仍写"专属灵器 6"及两处过期注释|回归34套+审计长跑全绿（debugtest18 89条）
+changes: 修复成长线脏入参把金币/水晶写成 NaN（经脉/古物/至尊/技能 补键校验与数值兜底）|技能面板文案写明各技能上限|新增动作级模糊器 actionfuzz（400 轮全动作随机调用 0 异常）|回归34套+审计全绿（debugtest18 95 条）
