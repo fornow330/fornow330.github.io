@@ -1,7 +1,7 @@
-version: 4.92
+version: 4.93
 built: 2026-12-09
-bytes: 288738
-md5: d65b84f6a85508e0beb3b57ea82872c7
-source: 298305
+bytes: 289342
+md5: 8e8bb894913c09991794abed8cc87698
+source: 298915
 license: GPL-3.0
-changes: 宿敌复仇重数封顶 12（原先 nchain 封顶后命名/数值仍会刷出「复仇 13 重」继续加攻）|tick 一帧只取一次时间，冷却/限时判断共用，少 3 次 Date.now 调用|小时数 30 秒缓存，击杀时不再每次 new Date|定向测试 v492test 13 条断言
+changes: 塔词缀重掷改用 deadBlocked（复活计时结束即放行）；塔列表缓存签名纳入星级总和；事件行文本变化才写 DOM；成就全解锁后 checkAch 早退（脏档野键不误判）；小时缓存窗口缩到 5 秒，双倍时段边界不再延迟
