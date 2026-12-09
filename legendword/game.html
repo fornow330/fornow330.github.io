@@ -2940,13 +2940,14 @@ zodiac:{n:"生肖石",cost:20,fn:q=>{S.mat.zodiac+=q;}},
 legacy:{n:"传世令",cost:40,fn:q=>{S.mat.legacy+=q;}},
 supreme:{n:"至尊石",cost:50,fn:q=>{S.mat.supreme+=q;}}
 };
+const SEALED_SHOP=["enh","stone","star","relic","zodiac","legacy","supreme"];   // 大世界封印的旧养成材料，buy() 里统一拦
 function buy(key,q){
 const s=SHOP[key];if(!s)return;
 q=Math.floor(Number(q)||1);
 if(!(q>0)){notice("购买数量不正常。","warn");return;}
 if(q>999)q=999;
 const total=Math.round(s.cost*q*(q>=10?0.95:1));   // 十件起 95 折，鼓励整批买
-if(S.realm===2&&key==="enh"){notice("强化石在大世界已封印，本店不上架。","warn");return;}   // 别用废材料占背包
+if(S.realm===2&&SEALED_SHOP.indexOf(key)>=0){notice("大世界已封印打造与养成，这类材料不再出售。","warn");return;}   // 界面虽已隐藏，外部/旧页仍可能调 buy，别让人花灵晶买废料
 if(s.gold&&S.realm===2){   // 大世界金币是废币，标价按灵晶 3:1
 const price=total*3,have=S.spirit||0;
 if(have<price){notice("灵晶不足，需要 "+nf(price)+"。","warn");return;}
@@ -3890,7 +3891,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.90";
+const VER="4.91";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3908,7 +3909,9 @@ else{const v=parseFloat(o[d.k]);if(!isNaN(v))CONFIG[d.k]=Math.max(d.min,Math.min
 }catch(e){}
 }
 function applyRuntime(key){
-trimLog();restartTimers();
+// 设置页每敲一个字符都会走到这里：只有真正影响定时器/日志长度的键才重建，别把挂机 tick 和存档计时反复重置
+if(key===undefined||key==="maxLog")trimLog();
+if(key===undefined||key==="tickMs"||key==="saveSec")restartTimers();
 if(key===undefined||key==="autoFight"){
 S.auto=!!CONFIG.autoFight;   // 「自动挂机」开关要真生效，原来这里无条件置 true，关掉也照打
 const sw=$("#saveWhere");
@@ -4056,6 +4059,11 @@ if(!it||typeof it!=="object")return;
 it.lv=Math.floor(num(it.lv,1,1,1000));it.q=Math.floor(Math.min(5,num(it.q,0,0,5)));it.tier=Math.floor(num(it.tier,0,0,3));
 it.plus=Math.floor(Math.min(20,num(it.plus,0,0,20)));it.star=Math.floor(Math.min(10,num(it.star,0,0,10)));
 it.slots=Math.floor(num(it.slots,0,0,6));it.ele=Math.floor(num(it.ele,0,0,1e6));
+it.qi=Math.max(0,Math.min(150,Math.round(num(it.qi,50,0,150))));
+// 基础属性块也可能被脏档写成字符串/NaN，itBase 里 (it.b[k])||0 挡不住 "abc" 这类真值，会整条属性变 NaN
+const bk="atkMin atkMax defMin defMax hp spd luck fix amp red luckRes".split(" ");
+if(!it.b||typeof it.b!=="object")it.b={};
+bk.forEach(k=>{const v=Number(it.b[k]);it.b[k]=isFinite(v)?Math.max(0,v):0;});
 if(!Array.isArray(it.affs))it.affs=[];
 // 脏档词条可能缺 k/v：先把无名词条剔掉，否则 affText/评分会读出 undefined / NaN
 it.affs=it.affs.filter(a=>a&&typeof a==="object"&&typeof a.k==="string"&&a.k);
