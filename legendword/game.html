@@ -1106,9 +1106,9 @@ const ART_KINDS=["weapon","armor","head","neck","belt","boots"];
 const ART_SLOT={weapon:"武器",armor:"甲",head:"头巾",neck:"项链",belt:"腰带",boots:"鞋子"};
 const ART_MUL=[0.55,0.95,1.6,2.7];
 // 专属灵器的词条上限是 6（固定），普通灵器才用 maxAffCount()（12/13 共鸣加成）
-const GROW_AFF_CAP=6;
+const GROW_AFF_CAP=12;   // 专属灵器上限对齐普通灵器 12 条：1.5 倍数值 + 可堆同类 = 明确压过普通灵器
 function artAffCapOf(it){return (it&&it.grow)?GROW_AFF_CAP:maxAffCount();}
-function growAffCount(lv){return Math.min(GROW_AFF_CAP,3+Math.floor(Math.max(0,(lv||0)-200)/88));}
+function growAffCount(lv){return Math.min(GROW_AFF_CAP,3+Math.floor(Math.max(0,(lv||0)-200)/72));}
 function trimAffsTo(it,cnt){
 if(!it||!Array.isArray(it.affs))return it;
 let guard=0;
@@ -1179,8 +1179,7 @@ it.lk=artLockIdx(it);
 return it;
 }
 function artRollAffs(q,sub,lv,grow,kind){
-// 专属灵器词条数也被 6 条上限封死：原来这里用 maxAffCount()，1000 级会掷出 12 条，
-// 与 UI「上限 6 条」、重铸 cap 6、觉醒判定互相矛盾。
+// 专属灵器条数走 growAffCount：3 条起、满级 12 条，与 UI/重铸 cap/觉醒判定同一口径。
 const n=grow?growAffCount(lv):artCount(q,sub);
 const mul=(grow?1.5:1)*ART_MUL[q];
 const focus=ART_FOCUS[kind]||ART_AFF.map(a=>a.k),affs=[];
@@ -1195,7 +1194,7 @@ else pickJ=ALL[Math.floor(Math.random()*ALL.length)];
 const cand=ART_AFF[pickJ];
 if(!affs.some(x=>x.k===cand.k)){a=cand;break;}
 }
-if(!a){const un=ART_AFF.find(x=>!affs.some(y=>y.k===x.k));a=un||ART_AFF[ALL[Math.floor(Math.random()*ALL.length)]];}
+if(!a){const un=ART_AFF.find(x=>!affs.some(y=>y.k===x.k));a=un||ART_AFF[(FIDX.length?FIDX:ALL)[Math.floor(Math.random()*(FIDX.length||ALL.length))]];}   // 12 条 > 9 种词条：后几条允许堆同类
 affs.push({k:a.k,n:a.n,v:artAffVal(a.k,Math.max(200,lv),mul)});
 }
 return affs;
@@ -1351,7 +1350,7 @@ log("◆ 换上 "+artTitle(it)+"（"+it.affs.length+" 条词条，评分 "+nf(ar
 return true;
 }
 function artLockCount(it){return (it.affs||[]).filter(a=>a.lock).length;}
-function fixDupKeys(affs,lv,mul,kind){   // 专属灵器只有 6 条：同 key 重复会让共鸣/评分重复计入，就地换成本类型外的词条，位置不动
+function fixDupKeys(affs,lv,mul,kind){   // 前 9 条尽量不重复；9 种词条用尽后（12 条上限）允许同类堆叠，位置不动
 const used={},dups=[];
 (affs||[]).forEach((a,i)=>{if(used[a.k])dups.push(i);else used[a.k]=1;});
 if(!dups.length)return affs;
@@ -1372,7 +1371,13 @@ const focus=ART_FOCUS[kind]||[];
 let guard=0;
 while(affs.length<cap&&guard++<40){
 let cand=ART_AFF.filter(x=>!affs.some(y=>y.k===x.k));
-if(!cand.length)break;
+if(!cand.length){   // 专属灵器 12 条、词条只有 9 种：允许同类叠加，别再提前 break
+if(!grow)break;
+const pool=ART_AFF.filter(x=>!focus.length||focus.indexOf(x.k)>=0);
+const pick=(pool.length?pool:ART_AFF)[Math.floor(Math.random()*(pool.length||ART_AFF.length))];
+affs.push({k:pick.k,n:pick.n,v:artAffVal(pick.k,Math.max(200,lv||200),mul)});
+continue;
+}
 const f=cand.filter(x=>focus.indexOf(x.k)>=0);
 if(f.length&&Math.random()<0.7)cand=f;
 const pick=cand[Math.floor(Math.random()*cand.length)];
@@ -1479,7 +1484,7 @@ const keep={k:L.k,n:L.n,v:L.v,lock:true};
 if(i<out.length)out[i]=keep;else out.push(keep);
 });
 }
-// 普通灵器只有 9 种词条却有 12 条，同类重复是设计允许的；专属灵器 6 条必须互不相同
+// 普通灵器只有 9 种词条却有 12 条，同类重复是设计允许的；专属灵器满 12 条后同理允许堆同类
 if(it.grow)out=fillAffsTo(fixDupKeys(out,it.lv,(it.grow?1.5:1)*ART_MUL[it.q],it.kind),it.q,it.sub,it.lv,true,it.kind,cap);
 out.forEach(a2=>{if(!a2.n){const d=ART_AFF.find(x=>x.k===a2.k);a2.n=d?d.n:a2.k;}});
 while(out.length>cap){
@@ -3309,7 +3314,7 @@ const lines=it.affs.map((a,i)=>'<div class="sub lockline" data-k="'+sl+'" data-i
 c.innerHTML='<div class="row"><span style="color:'+["#c9c6bd","#6fce8a","#69a8ff","#f0a04a"][it.q]+'">'+artTitle(it)+'</span><span class="muted">评分 '+nf(artScore(it))+'</span></div>'+
 '<div class="sub">'+it.affs.length+'/'+artAffCapOf(it)+' 条词条 · 器级 Lv'+it.lv+'（点词条可锁定，最多锁 '+(artAffCapOf(it)-1)+' 条）</div>'+
 resoLine(it)+
-(it.grow?'<div class="sub" style="color:#8a877e">词条上限 6 条（当前 '+it.affs.length+'）· 重铸：类型重摇、同类型数值只升不降、锁定原位继承、每次总分约 +2%</div>':'')+
+(it.grow?'<div class="sub" style="color:#8a877e">词条上限 '+GROW_AFF_CAP+' 条（当前 '+it.affs.length+'）· 重铸：类型重摇、同类型数值只升不降、锁定原位继承、每次总分约 +2%</div>':'')+
 (it.grow?'<div class="sub" style="color:'+(it.awake?"#e0b34a":"#6b6870")+'">器灵：'+(it.awake?(AWAKEN[it.awake].n+'（'+AWAKEN[it.awake].d+'）'):"未觉醒")+'</div>':'')+lines;
 const acts=D("acts");
 const b=D("mini b");
@@ -3536,7 +3541,7 @@ const w1=(S.art||{}).weapon, a1=(S.art||{}).armor;
 c1.innerHTML='<div class="row"><span>武器</span><span class="muted">'+(w1?artTitle(w1):"空")+'</span></div>'+
 '<div class="row"><span>甲</span><span class="muted">'+(a1?artTitle(a1):"空")+'</span></div>'+
 '<div class="sub">六个部位：武器、甲、头巾、项链、腰带、鞋子，各自侧重不同属性（武器偏攻击、甲偏防御生命、头巾偏生命、项链偏攻击加成与暴击、腰带偏减伤、鞋子偏暴击加成）。大世界不产普通装备：专属灵器只来自 BOSS、秘境机缘（6%/14%/26%/35%）与虚空裂隙必掉。</div>'+
-'<div class="sub">品质凡/灵/仙/神各分下中上品，专属灵器词条 3-6 条全随机（上限 6）；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
+'<div class="sub">品质凡/灵/仙/神各分下中上品，专属灵器词条 3-12 条全随机（上限 12，数值 ×1.5）；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
 '<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），秘境四层机缘 35%、虚空裂隙必掉。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后重复机缘转为灵晶。";})()+'</div>';
 const acts1=D("acts");
 const b1=D("mini b");b1.textContent="重铸灵器";
@@ -3832,7 +3837,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.79";
+const VER="4.80";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
