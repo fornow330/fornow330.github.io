@@ -1783,7 +1783,7 @@ const again=Math.max(1,Math.round((rnd(st.atkMin,st.atkMax)+st.fix)*0.6));
 cur.hp-=again;
 log("【疾风】追加一击，造成 "+again+" 伤害。","good");
 }
-if(cur.affs&&cur.affs.indexOf("thorn")>=0&&dmg>0){
+if(cur.hp>0&&cur.affs&&cur.affs.indexOf("thorn")>=0&&dmg>0){   // 怪已被这一刀打死就不再反伤：击杀瞬间被荆棘带走半条命说不过去
 const rb=Math.round(dmg*0.3);
 S.hp=Math.max(1,S.hp-rb);   // 反伤不致死：0 血会让 die() 与 monsterAttack 互相跳过，挂机整局卡死
 log("【荆棘】反伤 "+rb+"。","warn");
@@ -1795,7 +1795,6 @@ if(S.towerRun&&S.towerRun.f===((cur&&cur.tower)||0))S.towerRun.hits++;
 function monsterAttack(second,st){
 if(!cur||cur.hp<=0)return;   // 先判活：怪已死还记一次「被打」，塔的受击统计会虚高
 if(S.hp<=0)return;   // 自己已经倒下，别再打一次尸
-if(cur.tower)towerRunHit();
 if(!st)st=stats();
 const af=cur.affs||[];
 let dmg=rnd(cur.atkMin,cur.atkMax)-rnd(st.defMin,st.defMax)*0.6;
@@ -1808,6 +1807,7 @@ if(S.specialRing&&Math.random()<0.05){log("【麻痹特戒】触发，"+cur.name
 dmg=Math.max(1,Math.round(dmg));
 S.hp-=dmg;
 if(S.hp<0)S.hp=0;
+if(cur.tower)towerRunHit();   // 真正挨到伤害才算一次受击：疾行连击的第二下也计，麻痹/未破防不算
 log("【"+cur.name+"】反手一击，你受到 "+dmg+" 伤害。","warn");
 if(af.indexOf("vamp")>=0){const h=Math.round(dmg*0.25);cur.hp=Math.min(cur.maxhp,cur.hp+h);log("【吸血】"+cur.name+" 回复 "+h+" 点。","warn");}
 if(af.indexOf("regen")>=0&&cur.hp>0){const h=Math.round(cur.maxhp*0.012);cur.hp=Math.min(cur.maxhp,cur.hp+h);}
@@ -1869,6 +1869,7 @@ cur.maxhp=Math.max(1,Math.round(cur.maxhp*0.5));
 cur.hp=cur.maxhp;cur.shield=0;
 cur.exp=Math.round(cur.exp*0.6);cur.gold=Math.round(cur.gold*0.5);
 log("【分裂】"+cur.name+" 裂成半血分身，还要再打一轮！","warn");
+_monRef=null;   // 词缀已摘掉，缓存不清的话信息条会一直挂着「词缀 分裂」
 renderMon();render();return;
 }
 if(cur.affs&&cur.affs.length&&affDexAdd(cur.affs))log("◇ 词缀图鉴收录【"+affDexLabel(cur.affs.join("+"))+"】，永久全属性 +0.3%。","drop");
@@ -2096,6 +2097,7 @@ autoAdvance();
 if(!cur||cur.hp<=0){if(cur&&cur.hp<=0)winMonster();else if(!S.mjChain)spawn();}
 if(S.shieldEnd&&Date.now()>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;save();}
 const st=stats();
+if(S.hp>st.hp)S.hp=st.hp;   // 换装把生命上限压低后，别让超上限的血量拖到下一帧才收
 const mpMax=maxMp();   // 一帧只算一次气力上限（原来这个分支里要算 3 次）
 if(CONFIG.autoPotion){
 const hpLine=Math.max(.2,Math.min(.85,Number(CONFIG.potionHp)||0.5));   // 吃药线可在设置页调，默认半血
@@ -3130,10 +3132,9 @@ pEl("pExp",capd?100:Math.min(100,S.exp/nv*100));
 n3El("tExp",capd?100:Math.round(S.exp/nv*100),S.lv,capd,(p,lv,cap)=>"经验 "+p+"% Lv"+lv);
 renderMon();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
-tEl("btnBoss",bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS");   // 倒计时每秒只变一次，别每帧拼字符串+写 DOM
+nEl("btnBoss",bLeft,b=>b>0?"BOSS 冷却 "+b+"s":"挑战 BOSS");   // 只比较秒数，不再每帧拼一遍字符串
 const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
-const bt=E("btnTrial");
-if(bt)tEl("btnTrial",S.realm===2?(tLeft>0?"历练 "+tLeft+"s":"历练副本（逐层）"):(tLeft>0?"历练 "+tLeft+"s":"历练副本"));
+if(E("btnTrial"))nEl("btnTrial",tLeft,left=>left>0?"历练 "+left+"s":(S.realm===2?"历练副本（逐层）":"历练副本"));
 tEl("goalLine",goalText());   // 走 tEl 缓存：目标文字没变就不碰 DOM，否则每帧都触发一次文本变更
 renderQuestLine();
 }
@@ -3198,9 +3199,8 @@ cEl("btnTrial","btn"+(okT?"":" off"));   // 文字已在上面 tEl 过一次，�
 }
 })();
 const showWorld=(S.realm===2);
-["btnTg","btnXm"].forEach(id=>{const el=$("#"+id);if(el)el.style.display=(showWorld?"":"none");});
-const bh=E("battleHint");
-if(bh)bh.textContent="天罚 "+TIANFA[mt0].n+" · 强度 ×"+TIANFA[mt0].mul+" / 掉落 ×"+TIANFA[mt0].drop;
+showEl("btnTg",showWorld);showEl("btnXm",showWorld);   // 走显示缓存：原来每帧直写 style.display 会触发样式重算
+if(E("battleHint"))tEl("battleHint","天罚 "+TIANFA[mt0].n+" · 强度 ×"+TIANFA[mt0].mul+" / 掉落 ×"+TIANFA[mt0].drop);
 })();
 const evK=worldEvNow(),evLine=E("evLine");
 const evAct=(S.evAct&&S.evAct.k===evK)?S.evAct:null;
@@ -3890,7 +3890,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.89";
+const VER="4.90";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
