@@ -3,7 +3,7 @@ const OFFLINE_CAP_H=12,SKY_REVIVE_MS=20000,TICKET_STEP=5,SIT_CD_MS=60000,TG_MS=3
 let CONFIG={
 expRate:1.15,dropRate:0.95,monsterHpRate:1.0,monsterAtkRate:1.25,
 goldRate:1.0,crystalRate:1.0,spiritRate:1.0,bossInWild:0.03,pointRate:1,offlineRate:.5,dropAlert:true,
-autoFight:true,autoPotion:true,autoEquip:true,autoRecycle:true,autoCast:true,autoAdvance:true,autoMerge:false,
+autoFight:true,autoPotion:true,potionHp:0.5,autoEquip:true,autoRecycle:true,autoCast:true,autoAdvance:true,autoMerge:false,
 tickMs:700,saveSec:5,maxLog:80
 };
 const CFG_DEF=[
@@ -23,6 +23,7 @@ const CFG_DEF=[
 {k:"maxLog",n:"日志行数",tip:"保留几行",min:10,max:400,step:10},
 {k:"autoFight",n:"自动挂机",tip:"进游戏默认开打",type:"bool"},
 {k:"autoPotion",n:"自动喝药",tip:"血/蓝低自动吃",type:"bool"},
+{k:"potionHp",n:"吃药线",tip:"血量低于该比例就自动喝金创药（0.5=半血）",min:.2,max:.85,step:.05},
 {k:"autoEquip",n:"自动穿装",tip:"爆到更好自动换",type:"bool"},
 {k:"autoRecycle",n:"自动回收",tip:"按回收设置处理",type:"bool"},
 {k:"autoCast",n:"自动放技能",tip:"关掉只能手动点",type:"bool"},
@@ -1877,7 +1878,7 @@ return;
 const boss=cur.boss,name=cur.name;
 const decay=expDecay(cur.lv);
 const gain=Math.round(cur.exp*decay*(worldEvNow()==="tide"?1.5:1));
-runStat.exp+=gain;
+runStat.exp+=gain;runStat.kill=(runStat.kill||0)+1;
 if(S.realm!==2)S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再写出 NaN
 S.lastKill=Date.now();
 if(S.prevKill){const dt=Date.now()-S.prevKill;if(dt>0&&dt<120000)S.avgKill=Math.round(((S.avgKill||0)*0.8)+dt*0.2);}
@@ -2033,9 +2034,11 @@ if(!cur||cur.hp<=0){if(cur&&cur.hp<=0)winMonster();else if(!S.mjChain)spawn();}
 if(S.shieldEnd&&Date.now()>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;save();}
 const st=stats();
 if(CONFIG.autoPotion){
-if(S.hp<st.hp*0.5&&S.mat.hp>0){S.mat.hp--;
+const hpLine=Math.max(.2,Math.min(.85,Number(CONFIG.potionHp)||0.5));   // 吃药线可在设置页调，默认半血
+if(S.hp<st.hp*hpLine&&S.mat.hp>0){S.mat.hp--;
 if(S.towerRun&&S.mode==="tower")S.towerRun.pot++;S.hp=Math.min(st.hp,S.hp+st.hp*0.35);log("你灌下一瓶金创药。","good");}
-if(S.mp<40&&S.mat.mp>0){S.mat.mp--;S.mp=Math.min(maxMp(),S.mp+45);log("你饮下气力药。","good");}
+const mpMax=maxMp();
+if(S.mp<mpMax*0.35&&S.mat.mp>0){S.mat.mp--;S.mp=Math.min(mpMax,S.mp+Math.round(mpMax*0.45));log("你饮下气力药。","good");}   // 气力药按上限比例回，固定 45 点高等级等于白喝
 }
 if(CONFIG.autoCast)trySkills(st);
 else{if(S.mp<maxMp()*0.35)S.mp+=Math.round(4+S.lv*0.8);if(S.mp>maxMp())S.mp=maxMp();}
@@ -3028,7 +3031,7 @@ const cdTxt=left>0?left+" 秒":"可放 · "+sk.mp+" 气力";
 if(it.cdTxt!==cdTxt){it.cdTxt=cdTxt;it.cd.textContent=cdTxt;}
 }
 }
-let runStat={t0:Date.now(),sp:0,exp:0,drop:0};
+let runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};
 function renderFast(st){
 if(!st)st=stats();
 if(S.hp>st.hp)S.hp=st.hp;
@@ -3407,6 +3410,17 @@ const h1=D("sec-t");h1.innerHTML="<span>基础属性</span><em>面板</em>";box.
 base.forEach(r=>{const d=D("stat");d.innerHTML="<span>"+r[0]+"</span><b>"+r[1]+"</b>";box.appendChild(d);});
 const h2=D("sec-t");h2.innerHTML="<span>进阶属性</span><em>养成</em>";box.appendChild(h2);
 adv.forEach(r=>{const d=D("stat");d.innerHTML="<span>"+r[0]+"</span><b>"+r[1]+"</b>";box.appendChild(d);});
+const h3=D("sec-t");h3.innerHTML="<span>本次挂机</span><em>打开页面后累计</em>";box.appendChild(h3);
+const cRs=D("card"),mins=Math.max(0,Math.floor((Date.now()-runStat.t0)/60000));
+const dur=mins>=60?(Math.floor(mins/60)+" 小时 "+(mins%60)+" 分"):(mins+" 分钟");
+cRs.innerHTML='<div class="row"><span>时长</span><b>'+dur+'</b></div>'+
+'<div class="row"><span>击杀</span><b>'+nf(runStat.kill||0)+'</b></div>'+
+'<div class="row"><span>经验</span><b>'+nf(runStat.exp||0)+'</b></div>'+
+(S.realm===2?'<div class="row"><span>灵晶</span><b>'+nf(runStat.sp||0)+'</b></div>':'')+
+'<div class="row"><span>出货</span><b>'+nf(runStat.drop||0)+' 件</b></div>';
+const acts3=D("acts");const rsb=D("mini b");rsb.textContent="重置统计";
+rsb.onclick=()=>{runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};render();toast("挂机统计已重置","good");};
+acts3.appendChild(rsb);cRs.appendChild(acts3);box.appendChild(cRs);
 }
 if(charView===2){
 const box=$("#char2");box.innerHTML="";
@@ -3794,7 +3808,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.71";
+const VER="4.72";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4264,7 +4278,7 @@ S.mjChain=0;S.towerRun=null;S.tgEnd=0;S.voidEnd=0;S.offReport=null;   // 导入�
 S.bossReady=0;S.trialReady=0;   // BOSS/历练冷却也属于「对方设备的时间戳」，不清就把自己的按钮锁住了
 S.worldEv=null;S.worldEvNext=0;S.evAct=null;S.sweepReady=0;   // 别人的大世界事件/扫荡冷却也不该跟过来
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();   // 只在空血/空蓝时补满：无条件回满等于给玩家一个免费回血外挂
-cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0,sp:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
+cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0,sp:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
 }catch(e){
 notice(e&&e.message==="need-gz"?"这段存档需要在线版/新版APK才能解压，请更新后再导入。":"这段存档读不出来，确认复制完整。","warn");
@@ -4282,7 +4296,7 @@ for(const k in localStorage){if(k.indexOf(KEY+":s")===0)localStorage.removeItem(
 }catch(e){}
 try{if(window.NativeStore&&NativeStore.clear)NativeStore.clear();}catch(e){}
 try{idbClear();}catch(e){}
-S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0,sp:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0};
+S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0,sp:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};
 bagDirty=1;mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";
 starterKit();
 S.auto=CONFIG.autoFight!==false;S.hp=stats().hp;S.mp=maxMp();   // 新档不能 0 血开场，否则第一 tick 直接被判死
@@ -4502,7 +4516,7 @@ return false;
 }
 function boot(){
 loadCfg();bind();
-const ok=load();rehydrateUid();runStat={t0:Date.now(),sp:0,exp:0,drop:0};
+const ok=load();rehydrateUid();runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};
 if(ok){
 log("读取存档：Lv"+S.lv+(S.prestige?" "+S.prestige+"转":"")+"，金币 "+nf(S.gold)+"，水晶 "+nf(S.crystal)+"。","gold");
 offlineSettle();
