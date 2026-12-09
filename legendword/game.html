@@ -1226,8 +1226,9 @@ if(!(n>=3))return 1;
 return 1+Math.min(0.5,0.25*(n-2));   // 3 条 ×1.25、4 条 ×1.5，5 条以上仍封 1.5
 }
 function artStackMap(it){
-const cnt={},o={};
-if(!it||!it.grow)return o;   // 叠字强化只给专属灵器：普通灵器可重复但不再额外加成
+const o={};
+if(!it||!it.grow||(it.affs||[]).length<3)return o;   // 叠字只给专属灵器；不足 3 条不可能叠，先走快路
+const cnt={};
 (it.affs||[]).forEach(a=>{cnt[a.k]=(cnt[a.k]||0)+1;});
 Object.keys(cnt).forEach(k=>{if(cnt[k]>=3)o[k]={n:cnt[k],mul:stackMul(cnt[k])};});
 return o;
@@ -3874,7 +3875,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.84";
+const VER="4.85";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3995,6 +3996,11 @@ st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while
 st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领
 st.rate=Object.assign({g:0,e:0,sp:0,t:0},st.rate||{});
 st.dp=Object.assign({atk:0,def:0,hpm:0,crit:0,pts:0},st.dp||{});
+["mat","meri","relic","supreme","skills","dp","attr"].forEach(f=>{   // 野键（手改档塞 meri:{foo:3}）会一路带进渲染与计算
+const src=st[f]||{},out={};
+Object.keys(b[f]).forEach(k=>{if(src[k]!==undefined)out[k]=src[k];else out[k]=b[f][k];});
+st[f]=out;
+});
 // 脏档数值清洗：NaN 会让「材料不足」判断直接通过，白嫖强化/经脉；NaN 属性还会污染全属性
 Object.keys(b.mat).forEach(k=>st.mat[k]=Math.floor(num(st.mat[k],0,0)));
 Object.keys(b.meri).forEach(k=>st.meri[k]=Math.floor(num(st.meri[k],0,0,30)));
@@ -4005,7 +4011,7 @@ Object.keys(b.supreme).forEach(k=>st.supreme[k]=Math.floor(num(st.supreme[k],0,0
 st.attr.pts=Math.floor(num(st.attr.pts,0,0,1e6));
 ["atk","def","hpm","crit"].forEach(k=>st.dp[k]=Math.floor(num(st.dp[k],0,0,1e6)));
 st.dp.pts=Math.floor(num(st.dp.pts,0,0,1e6));
-st.art=Object.assign(artBlank(),st.art||{});
+st.art=(function(){const src=(st.art&&typeof st.art==="object")?st.art:{},out=artBlank();ART_KINDS.forEach(k=>{if(src[k])out[k]=src[k];});return out;})();   // 只认六个正常部位，野键（weapon2）不进存档
 st.artGrow=null;   // 曾经存了一整件灵器副本：没人读，纯涨存档体积，读档后还是过期数据
 Object.keys(st.art).forEach(k=>{
 const it=st.art[k];if(!it||typeof it!=="object")return;
@@ -4019,10 +4025,10 @@ if(it.awake&&!AWAKEN[it.awake])it.awake=null;
 if(!Array.isArray(it.affs))return;
 const lk=Array.isArray(it.lk)?it.lk:[];
 it.affs.forEach((a,i)=>{if(lk.indexOf(i)>=0)a.lock=true;});
-if(it.grow&&it.affs.length>6){
+if(it.grow&&it.affs.length>GROW_AFF_CAP){   // 老上限 6 的裁剪残留：会把 12 条专属灵器每读一次档砍掉 6 条
 const keep=[];
 it.affs.forEach(a=>{if(a.lock)keep.push(a);});
-it.affs.filter(a=>!a.lock).sort((a2,b2)=>affWeight(b2)-affWeight(a2)).forEach(a=>{if(keep.length<6)keep.push(a);});
+it.affs.filter(a=>!a.lock).sort((a2,b2)=>affWeight(b2)-affWeight(a2)).forEach(a=>{if(keep.length<GROW_AFF_CAP)keep.push(a);});
 it.affs=keep;
 }
 it.lk=[];it.affs.forEach((a,i)=>{if(a.lock)it.lk.push(i);});
