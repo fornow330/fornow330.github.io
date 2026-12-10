@@ -1,7 +1,7 @@
-version: 4.97
+version: 4.98
 built: 2026-12-10
-bytes: 291826
-md5: b6a79e30edcf403122d741c88b52ff07
-source: 301468
+bytes: 291915
+md5: 83785bf05aa5c8a0c28d9e6f9d4a3591
+source: 301557
 license: GPL-3.0
-changes: 庆功计时器在状态被清掉后自停；庆功恢复挂机尊重设置里的自动挂机开关；render 里 need/maxMp/levelCap/isDouble 各只算一次；背包页 hasRare 每件只扫一遍
+changes: 背包卡片复用已算好的 itAgg、批锁走评分缓存；签到连签对时钟回拨/未来日期与超大天数做兜底；清掉 normalizeState 里重复的 rec/towerRun 清洗

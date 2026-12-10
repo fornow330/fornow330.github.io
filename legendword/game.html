@@ -2916,7 +2916,8 @@ function claimSign(){
 if(S.sign.d===dayKey()){notice("今天已签到。","warn");return;}
 const prev=S.sign.d,today=dayKey();
 let days=(S.sign.days||0)+1;
-if(prev){const a=new Date(today+"T00:00:00"),b=new Date(prev+"T00:00:00");const diff=(isFinite(a)&&isFinite(b))?Math.round((a-b)/86400000):0;if(diff>1)days=1;}
+if(prev){const a=new Date(today+"T00:00:00"),b=new Date(prev+"T00:00:00");const diff=(isFinite(a)&&isFinite(b))?Math.round((a-b)/86400000):0;if(diff>1||diff<0)days=1;}   // 断签重置；日期在未来（时钟回拨/导入脏档）也重置，不再继续累加
+if(days>3650)days=3650;   // 脏档写个 999999 天会一直挂「连续 999999 天」
 S.sign.days=days;S.sign.d=today;
 gainCrystal(20);
 let extra="",sp5=0;
@@ -3316,7 +3317,7 @@ slotRow.appendChild(d);
 if(bagView.slot){
 const lockAll=D("chip");lockAll.textContent="批锁当前筛选";
 lockAll.onclick=()=>{
-const list0=S.bag.filter(x=>bagPass(x));let n0=0;   // 直接传 bagPass 会把下标当 sOf，第二件起 sc(it) 直接抛错
+const sOf0=scCache(),list0=S.bag.filter(x=>bagPass(x,sOf0));let n0=0;   // 直接传 bagPass 会把下标当 sOf，第二件起 sc(it) 直接抛错；评分也要走缓存
 list0.forEach(x=>{if(!x.lock){x.lock=1;n0++;}});
 notice("已锁定 "+n0+" 件（当前筛选）。","gold");renderBag();save();
 };
@@ -3330,7 +3331,7 @@ const c=D("card");
 const tag=!own?'<b style="color:#9be0a2">该部位空着 · 可穿</b>':
 diff>0?'<b style="color:#6fce8a">比身上强 +'+diff+'</b>':
 diff===0?'<b class="muted">与身上持平</b>':'<b style="color:#7d7a83">比身上弱 '+(-diff)+'</b>';
-c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+(it.lock?"🔒 ":"")+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+itemSub(it)+'</div>'+affBlock(it)+'<div class="sub">'+tag+'</div>';
+c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+(it.lock?"🔒 ":"")+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+itemSub(it,agg)+'</div>'+affBlock(it)+'<div class="sub">'+tag+'</div>';
 const acts=D("acts");
 const b1=D("mini "+(diff>0||!own?"b":""));b1.textContent=diff>0||!own?"穿戴":"仍要穿";b1.onclick=()=>wear(it.id);
 const b2=D("mini g");b2.textContent="回收 +"+sellTxt(Math.round(sOf(it)*SELL_ADJ));b2.onclick=()=>sell(it.id);
@@ -3928,7 +3929,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.97";
+const VER="4.98";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4046,7 +4047,6 @@ st.dailyChest=st.dailyChest||0;
 st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign:{});
 st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
 st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};
-st.rec=Object.assign({},b.rec,(st.rec&&typeof st.rec==="object")?st.rec:{});
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
 st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领
 st.rate=Object.assign({g:0,e:0,sp:0,t:0},st.rate||{});
@@ -4147,7 +4147,6 @@ st.mapSel=(typeof st.mapSel==="string"||typeof st.mapSel==="number")?Math.floor(
 if(st.mapSel!==undefined&&st.mapSel>=curMaps(st.realm).length)st.mapSel=undefined;   // 越界的锁图号会让自动推图永远卡死
 st.auto=!!st.auto;st.starterGiven=!!st.starterGiven;
 st.offTs=Math.min(Date.now(),Math.max(0,num(st.offTs,Date.now(),0)));   // 未来时间会压住所有正常快照
-st.towerRun=(st.towerRun&&typeof st.towerRun==="object")?st.towerRun:null;
 if(st.towerRun){st.towerRun.f=Math.floor(num(st.towerRun.f,1,1,999));st.towerRun.t=num(st.towerRun.t,0,0);st.towerRun.hits=Math.floor(num(st.towerRun.hits,0,0));st.towerRun.pot=Math.floor(num(st.towerRun.pot,0,0));}st.grudge=st.grudge||0;st.nemStory=st.nemStory||{};st.nchain=st.nchain||0;st.nemBonus=st.nemBonus||0;st.offReport=st.offReport||null;
 st.nemArch=(st.nemArch&&typeof st.nemArch==="object")?{kills:st.nemArch.kills||0,best:st.nemArch.best||0,byName:st.nemArch.byName||{}}:{kills:0,best:0,byName:{}};
 st.nemArch.kills=Math.floor(num(st.nemArch.kills,0,0,1e9));st.nemArch.best=Math.floor(num(st.nemArch.best,0,0,12));
