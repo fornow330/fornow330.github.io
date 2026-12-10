@@ -1,7 +1,7 @@
-version: 4.96
+version: 4.97
 built: 2026-12-10
-bytes: 291411
-md5: 812e9ac767f742ee37c9cb439b82ebd9
-source: 301050
+bytes: 291826
+md5: b6a79e30edcf403122d741c88b52ff07
+source: 301468
 license: GPL-3.0
-changes: 合成提示改到点击时弹出；强化(+)/升星(★)件不参与合成，避免 +20 与星级被合没
+changes: 庆功计时器在状态被清掉后自停；庆功恢复挂机尊重设置里的自动挂机开关；render 里 need/maxMp/levelCap/isDouble 各只算一次；背包页 hasRare 每件只扫一遍

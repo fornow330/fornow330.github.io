@@ -1854,7 +1854,7 @@ function endSkyCeleb(){
 if(_celebTimer){clearInterval(_celebTimer);_celebTimer=0;}
 const m=$("#skyModal");if(m)m.style.display="none";
 if(S.celebEnd){
-S.celebEnd=0;S.auto=(S._celebAuto!==false);   // 庆功前是关着手动挂机的，就别替玩家打开
+S.celebEnd=0;S.auto=(S._celebAuto!==false)&&CONFIG.autoFight!==false;   // 庆功前是关着手动挂机的，就别替玩家打开
 render();save();
 }
 }
@@ -1869,7 +1869,7 @@ if(b)b.innerHTML='<div style="color:#f0d093;font-size:13px;line-height:1.9">天�
 if(m)m.style.display="flex";
 if(_celebTimer)clearInterval(_celebTimer);
 _celebTimer=setInterval(()=>{
-if(!S.celebEnd)return;
+if(!S.celebEnd){clearInterval(_celebTimer);_celebTimer=0;const mm=$("#skyModal");if(mm)mm.style.display="none";return;}   // 重置/导入档把庆功状态清掉后，别再每秒空转
 const left=Math.ceil((S.celebEnd-Date.now())/1000);
 if(left<=0){endSkyCeleb();return;}
 const cd=$("#skyCD");if(cd)cd.textContent=String(left);
@@ -3177,6 +3177,7 @@ tEl("goalLine",goalText());
 if(refreshPanes===undefined)refreshPanes=true;
 const st=stats();
 if(S.hp>st.hp)S.hp=st.hp;
+const _mpM=maxMp(),_nv=need(S.lv),_cap=levelCap(),_dbl=isDouble();   // 原来这个函数里 need 算 4 次、maxMp 3 次、levelCap 2 次
 tEl("hName","Lv"+S.lv+(S.realm>0?" "+realmName():"")+" "+(S.prestige&&S.realm===0?S.prestige+"转 ":"")+"战士");
 tEl("hGoldTxt",S.realm===2?("已斩 "+nf(S.kills)):(nf(S.gold)+" 金币"));
 tEl("hLv",S.lv);
@@ -3191,10 +3192,10 @@ tEl("hCrystal",nf(S.crystal));
 tEl("hPoint",Math.floor(S.point));
 wEl("pHp",Math.max(0,S.hp/st.hp*100)+"%");
 tEl("tHp","生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp);
-wEl("pMp",Math.min(100,S.mp/maxMp()*100)+"%");
-tEl("tMp","气力 "+Math.round(S.mp)+" / "+maxMp());
-wEl("pExp",(S.lv>=levelCap()?100:Math.min(100,S.exp/need(S.lv)*100))+"%");
-tEl("tExp",(S.lv>=levelCap()?"已满级 Lv"+S.lv+(S.realm===0?"（需渡雷劫）":S.realm===1?"（需破界门）":S.skyWin?"（虚空已碎）":"（可破碎虚空）"):"经验 "+Math.round(S.exp/need(S.lv)*100)+"% Lv"+S.lv+(isDouble()?"（双倍）":"")));
+wEl("pMp",Math.min(100,S.mp/_mpM*100)+"%");
+tEl("tMp","气力 "+Math.round(S.mp)+" / "+_mpM);
+wEl("pExp",(_cap?100:Math.min(100,S.exp/_nv*100))+"%");
+tEl("tExp",(_cap?"已满级 Lv"+S.lv+(S.realm===0?"（需渡雷劫）":S.realm===1?"（需破界门）":S.skyWin?"（虚空已碎）":"（可破碎虚空）"):"经验 "+Math.round(S.exp/_nv*100)+"% Lv"+S.lv+(_dbl?"（双倍）":"")));
 renderMon();renderSkillBtns();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
 tEl("btnBoss",bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS");
@@ -3266,14 +3267,14 @@ function affBlock(it){
 if(!it.affs||!it.affs.length)return "";
 return '<div class="aff">'+it.affs.map(a=>'<span style="color:'+affColor(a.k)+'">'+affText(a)+'</span>').join(" ｜ ")+'</div>';
 }
-function bagPass(it,so){
+function bagPass(it,so,rare){   // rare 由调用方算好了就传进来：背包页原先把每件装备的 hasRare 扫了两遍
 const sc=so||score,f=bagView.filter;
 if(bagView.slot&&it.slot!==bagView.slot)return false;
 if(f==="lock")return !!it.lock;
 if(f==="better")return sc(it)>(S.eq[it.slot]?sc(S.eq[it.slot]):0);
 if(f==="empty")return !S.eq[it.slot];
 if(f==="rare")return it.q>=3;
-if(f==="keep")return hasRare(it);
+if(f==="keep")return rare===undefined?hasRare(it):rare;
 return true;
 }
 function renderBag(){
@@ -3294,8 +3295,9 @@ if(!own)cnt.empty++;
 if(sOf(x)>(own?sOf(own):0))cnt.better++;
 if(x.q>=3)cnt.rare++;
 if(x.lock)cnt.lock++;
-if(hasRare(x))cnt.keep++;
-if(bagPass(x,sOf))list.push(x);
+const rare=hasRare(x);
+if(rare)cnt.keep++;
+if(bagPass(x,sOf,rare))list.push(x);
 }
 [["all","全部"],["better","能变强"],["empty","空部位"],["rare","史诗+"],["lock","已锁"],["keep","稀有词条"]].forEach(([k,n])=>{
 const d=D("chip"+(bagView.filter===k?" on":""));
@@ -3926,7 +3928,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.96";
+const VER="4.97";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4023,7 +4025,7 @@ if(storageWarned)return;storageWarned=true;
 try{notice("本地存储已满，进度改存浏览器数据库；建议清一下浏览器缓存。","warn");}catch(e){}
 }
 function normalizeState(o){
-o=o||{};o.ver=Math.min(4,Number(o.ver)||0);o.celebEnd=0;o._celebAuto=undefined;_achN=-1;   // 读档时庆功已作废，别带着旧暂停状态恢复挂机   // 换档后成就集合变了，快速路径缓存必须作废
+o=o||{};o.ver=Math.min(4,Number(o.ver)||0);o.celebEnd=0;o._celebAuto=undefined;_achN=-1;   // 读档时庆功已作废，别带着旧暂停状态恢复挂机；成就集合换了，快速路径缓存也作废
 const num=(v,d,lo,hi)=>!isFinite(v)?d:(hi!==undefined?Math.min(hi,Math.max(lo===undefined?-Infinity:lo,v)):(lo!==undefined?Math.max(lo,v):v));
 const b=blank();
 const st=Object.assign({},b,o||{});   // 原来直接改写 b，脏字段会污染后面所有兜底默认值（b.rec.q 被写成字符串）
