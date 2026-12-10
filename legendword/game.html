@@ -1746,7 +1746,10 @@ if(cur&&cur.hp<=0)return; // 已打死还没结算的怪，先让 winMonster 把
 const ms=curMaps();
 let best=0;
 for(let i=0;i<ms.length;i++)if(S.lv>=ms[i].lv[0])best=i;
-if(S.mapSel!==undefined){ if(S.map!==S.mapSel){S.map=S.mapSel;} return; }   // 手动锁图就钉在这张，别弹回最高图；map 被别处改过也要拉回来
+if(S.mapSel!==undefined){   // 手动锁图就钉在这张，别弹回最高图；map 被别处改过也要拉回来
+if(S.map!==S.mapSel){S.map=S.mapSel;cur=null;log("你走进了 "+curMap().n+"。","sys");renderChips();spawn();}   // 只改编号不换怪，会拿旧图的怪继续打新图
+return;
+}
 if(best!==S.map){S.map=best;cur=null;log("你走进了 "+ms[best].n+"。","sys");renderChips();spawn();}
 }
 function playerAttack(forceFire,st){
@@ -2918,7 +2921,7 @@ function claimSign(){
 if(S.sign.d===dayKey()){notice("今天已签到。","warn");return;}
 const prev=S.sign.d,today=dayKey();
 let days=(S.sign.days||0)+1;
-if(prev){const a=new Date(today+"T00:00:00"),b=new Date(prev+"T00:00:00");const diff=(isFinite(a)&&isFinite(b))?Math.round((a-b)/86400000):0;if(diff>1||diff<0)days=1;}   // 断签重置；日期在未来（时钟回拨/导入脏档）也重置，不再继续累加
+if(prev){const a=new Date(today+"T00:00:00"),b=new Date(prev+"T00:00:00");const bad=!(isFinite(a)&&isFinite(b)),diff=bad?0:Math.round((a-b)/86400000);if(bad||diff>1||diff<0)days=1;}   // 断签重置；日期非法/在未来（时钟回拨/导入脏档）也重置，不再继续累加
 if(days>3650)days=3650;   // 脏档写个 999999 天会一直挂「连续 999999 天」
 S.sign.days=days;S.sign.d=today;
 gainCrystal(20);
@@ -3931,11 +3934,15 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.01";
+const VER="5.02";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
 function setUnlocked(v){try{localStorage.setItem(UNLOCK_KEY,v?"1":"0");}catch(e){}}
+function setCfg(k,v){   // 所有设置项统一入口：泡点速度变更前先按旧速率结算，别让整段按新速率重算（调到 60 能白嫖一小时）
+if(k==="pointRate"&&_ptTs&&CONFIG[k]!==v)pointAccrue(Date.now(),CONFIG[k]);
+CONFIG[k]=v;
+}
 function saveCfg(quiet,key){
 try{const o={};for(const d of CFG_DEF)o[d.k]=CONFIG[d.k];localStorage.setItem(CFG_KEY,JSON.stringify(o));}catch(e){}
 applyRuntime(key);
@@ -3963,11 +3970,11 @@ sw.textContent="自动存档位置："+where+"。每次存档同时写备份，�
 }
 }
 let _ptTs=0;
-function pointAccrue(now){
+function pointAccrue(now,rate){
 if(!_ptTs){_ptTs=now;return 0;}
 const dt=Math.max(0,Math.min(3600,(now-_ptTs)/1000));   // 与离线结算同口径封顶 1 小时，后台节流回来后一次补齐
 _ptTs=now;
-const add=CONFIG.pointRate*dt/60;
+const add=(rate===undefined?CONFIG.pointRate:rate)*dt/60;
 if(isFinite(add))S.point=(S.point||0)+add;
 return add;
 }
@@ -4029,8 +4036,9 @@ lsSet(KEY+":s"+((Math.floor(saveIdx/3))%3),js);   // saveIdx/3 不取整会写�
 saveIdx++;
 saveMeta.last=Date.now();saveMeta.size=js.length;
 saveMeta.copies=(saveIdx%9===1)?countSnaps():saveMeta.copies;   // 没必要每 5 秒读 3 次 localStorage
-saveMeta.src=ok?"浏览器本地存储":"IndexedDB";
-try{if(window.NativeStore&&NativeStore.save)NativeStore.save(js);}catch(e){}
+let nativeOk=false;
+try{if(window.NativeStore&&window.NativeStore.save){window.NativeStore.save(js);nativeOk=true;}}catch(e){}
+saveMeta.src=nativeOk?"手机私有目录（带备份）":(ok?"浏览器本地存储":"IndexedDB");   // 原来只要 localStorage 写成功就报本地，原生存储成功时文案是错的
 idbPut(js);
 }
 let storageWarned=false;
@@ -4487,13 +4495,13 @@ const lb=D("lb");lb.textContent=d.n;
 const em=document.createElement("em");em.textContent=d.tip;lb.appendChild(em);row.appendChild(lb);
 if(d.type==="bool"){
 const sw=D("sw"+(CONFIG[d.k]?" on":""));sw.textContent=CONFIG[d.k]?"开":"关";
-sw.onclick=()=>{CONFIG[d.k]=!CONFIG[d.k];sw.className="sw"+(CONFIG[d.k]?" on":"");sw.textContent=CONFIG[d.k]?"开":"关";saveCfg(true,d.k);};
+sw.onclick=()=>{setCfg(d.k,!CONFIG[d.k]);sw.className="sw"+(CONFIG[d.k]?" on":"");sw.textContent=CONFIG[d.k]?"开":"关";saveCfg(true,d.k);};
 row.appendChild(sw);
 }else{
 const ip=document.createElement("input");ip.type="number";ip.value=CONFIG[d.k];ip.step=d.step;ip.min=d.min;ip.max=d.max;
-const commit=()=>{let v=parseFloat(ip.value);if(isNaN(v))v=CONFIG[d.k];v=Math.max(d.min,Math.min(d.max,v));ip.value=v;if(CONFIG[d.k]!==v){CONFIG[d.k]=v;saveCfg(true,d.k);}};
+const commit=()=>{let v=parseFloat(ip.value);if(isNaN(v))v=CONFIG[d.k];v=Math.max(d.min,Math.min(d.max,v));ip.value=v;if(CONFIG[d.k]!==v){setCfg(d.k,v);saveCfg(true,d.k);}};
 const live=()=>{const v=parseFloat(ip.value);   // 打字过程中别夹到 min/max：原来输 700 会因为第一个字符 "7" 被夹成 200，永远打不进去
-if(isNaN(v)||v<d.min||v>d.max)return;if(CONFIG[d.k]!==v){CONFIG[d.k]=v;saveCfg(true,d.k);}};
+if(isNaN(v)||v<d.min||v>d.max)return;if(CONFIG[d.k]!==v){setCfg(d.k,v);saveCfg(true,d.k);}};
 ip.oninput=live;ip.onchange=commit;ip.onblur=commit;   // 失焦时再夹一次边界；手机键盘不失焦也能立刻生效
 row.appendChild(ip);
 }
@@ -4626,7 +4634,7 @@ document.querySelectorAll("#charTabs .st").forEach((d,i)=>{d.onclick=()=>{charVi
 $("#btnGift").onclick=redeem;
 $("#giftInput").addEventListener("keydown",e=>{if(e.key==="Enter")redeem();});
 $("#btnCfgSave").onclick=()=>{saveCfg(false);render();};
-$("#btnCfgDefault").onclick=()=>{for(const d of CFG_DEF)CONFIG[d.k]=DEFAULT_CFG[d.k];renderCfg();saveCfg(false);};
+$("#btnCfgDefault").onclick=()=>{pointAccrue(Date.now(),CONFIG.pointRate);for(const d of CFG_DEF)CONFIG[d.k]=DEFAULT_CFG[d.k];renderCfg();saveCfg(false);};
 $("#btnExport").onclick=exportSave;
 $("#btnImport").onclick=importSave;
 $("#btnReset").onclick=resetAll;
