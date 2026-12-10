@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0f"><meta name="apple-mobile-web-app-capable" content="yes"><title>一剑传世</title><style>:root{--bg:#0a0a0d;--panel:#15141a;--panel2:#1d1c23;--line:#2c2a33;--gold:#c9a25a;--gold2:#f0d093;--text:#d9d6cf;--dim:#8a877e}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;overscroll-behavior:none;user-select:none;overflow-x:hidden}#app{display:flex;flex-direction:column;height:100vh;height:100dvh;width:100%;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}header{background:linear-gradient(#191822,#101016);border-bottom:1px solid var(--line);padding:6px 10px}h1{font-size:13px;margin:0;letter-spacing:1px;color:var(--gold);display:flex;justify-content:space-between}h1 span{font-size:11px;color:var(--dim);font-weight:400;letter-spacing:0}.kv{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:3px}.kv b{color:#e8d9b6;font-weight:500}.bar{position:relative;height:12px;border-radius:6px;background:#08080c;border:1px solid #24222c;margin-top:3px;overflow:hidden}.bar i{position:absolute;left:0;top:0;bottom:0;width:0}.bar b{position:absolute;inset:0;font-size:9.5px;line-height:10px;text-align:center;color:#fff;text-shadow:0 1px 2px #000}.bar.hp i{background:linear-gradient(#e05a4a,#8e1f14)}.bar.mp i{background:linear-gradient(#4f95d9,#1c4a75)}.bar.exp i{background:linear-gradient(#e0b34a,#7a5510)}main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}.pane{display:none;padding:clamp(7px,2.2vw,12px)}.pane.on{display:block}#pane0.on{display:flex;flex-direction:column;height:100%;min-height:0}#pane0 .chips,#pane0 .btns,#pane0 .skl,#pane0 .mon{flex:0 0 auto}#log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(11.5px,2.9vw,13px);line-height:1.55;background:#0c0c11;border:1px solid var(--line);border-radius:8px;padding:7px 8px;flex:1 1 0;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch}#log p{margin:0 0 2px;word-break:break-all}#log p.sys{color:#78757f}#log p.warn{color:#e0796c}#log p.good{color:#6fce8a}#log p.gold{color:var(--gold2)}#log p.drop{color:#8fb8ff}#log p.boss{color:#e57fd0}.chips{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:3px;margin-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:0 0 auto;white-space:nowrap;padding:6px 11px;border-radius:5px;background:#232130;border:1px solid #3b3848;font-size:clamp(11px,2.9vw,13px);color:#ded6c4;line-height:1.3}@media (pointer:coarse){.chip{min-height:34px;display:inline-flex;align-items:center}}.chip.on{border-color:var(--gold);color:var(--gold2);background:#2b2415;font-weight:600}.chip.lock{color:#918c99;border-color:#302d3a;border-style:dashed;background:#17161c}.mon{background:linear-gradient(#1a1720,#121016);border:1px solid #3a2b40;border-radius:7px;padding:5px 8px;margin-bottom:5px;flex:0 0 auto}.mon.boss{border-color:#6b2c52;background:linear-gradient(#231320,#140f18)}.mon .t{display:flex;justify-content:space-between;font-size:12px;color:#e6b7dd}.mon .bar i{background:linear-gradient(#c04a86,#5c1840)}.mon.heaven{border-color:#a4791f;background:linear-gradient(#241c0b,#14100a);box-shadow:0 0 0 1px rgba(240,208,147,.25) inset}.mon.heaven .t{color:#f3d79b}.mon.heaven .bar i{background:linear-gradient(#f5dfae,#b4852c)}.btns{display:flex;gap:5px;margin-top:5px;flex:0 0 auto}.btn{flex:1;min-width:0;padding:6px 0;text-align:center;border-radius:6px;font-size:clamp(11.5px,3.1vw,14px);line-height:1.35;background:var(--panel2);border:1px solid var(--line);color:var(--text)}.btn.gold{border-color:#6b5324;background:#241d11;color:var(--gold2)}.btn.red{border-color:#5c2a24;background:#241313;color:#e5a096}.btn.on{border-color:#4f7a4a;background:#16201a;color:#9be0a2}.btn.off{opacity:.45}.sec-t{display:flex;justify-content:space-between;align-items:center;margin:8px 0 5px;font-size:12px;color:var(--gold)}.sec-t em{font-style:normal;color:var(--dim);font-size:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:5px;font-size:12.5px}.card .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.card .sub{color:var(--dim);font-size:11px;margin-top:2px;line-height:1.5}.card .aff{font-size:11px;margin-top:3px;line-height:1.6}.card .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.mini{flex:1;min-width:0;padding:7px 0;text-align:center;border-radius:6px;font-size:clamp(10.5px,2.8vw,12.5px);background:#1e1c24;border:1px solid var(--line);color:var(--dim)}.mini.b{border-color:#4a5f7a;color:#9cc4ec}.mini.g{border-color:#4f7a4a;color:#9be0a2}.mini.r{border-color:#5c2a24;color:#e5a096}.mini.y{border-color:#6b5324;color:var(--gold2)}.mini.p{border-color:#4b3a63;color:#c48bff}.mini.off{opacity:.4}.stat{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px dashed #232130}.stat span{color:var(--dim)}.stat b{font-weight:500}.tabs{display:flex;border-top:1px solid var(--line);background:#101016}.tab{flex:1;padding:9px 0 10px;text-align:center;font-size:clamp(11px,2.9vw,12.5px);color:var(--dim)}@media (pointer:coarse){.tab{min-height:44px;display:flex;align-items:center;justify-content:center}}.tab.on{color:var(--gold2);background:#17141c}.empty{color:var(--dim);font-size:12px;text-align:center;padding:16px 0}.foot{color:#5d5a63;font-size:10.5px;text-align:center;padding:6px 0 9px;line-height:1.6}.skl{display:flex;gap:5px;margin-bottom:5px;flex:0 0 auto}.skl .s{flex:1;padding:4px 0 3px;text-align:center;border-radius:6px;background:#1a1622;border:1px solid #3a2b40;font-size:11.5px;line-height:1.3;color:#e6b7dd}.skl .s b{display:block;font-size:9.5px;color:var(--dim);margin-top:1px;font-weight:400}.skl .s.cd{opacity:.42}input,textarea{width:100%;background:#0c0c11;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:7px 8px;font-size:13px;font-family:inherit;outline:none}textarea{resize:vertical;min-height:58px;font-size:11px;line-height:1.5;font-family:ui-monospace,monospace}.cfg{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #232130}.cfg .lb{flex:1;font-size:12px;line-height:1.3}.cfg .lb em{display:block;font-style:normal;color:var(--dim);font-size:10.5px;margin-top:2px}.cfg input{flex:0 0 74px;width:74px;text-align:center;padding:6px 3px}.cfg .sw{flex:0 0 62px;text-align:center;padding:6px 0;border-radius:6px;font-size:11.5px;background:#1e1c24;border:1px solid var(--line);color:var(--dim)}.cfg .sw.on{border-color:#4f7a4a;color:#9be0a2;background:#16201a}.quick{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.quick .mini{flex:1 1 30%}.toast{position:fixed;left:50%;top:47%;transform:translate(-50%,-50%);z-index:99;max-width:84%;padding:8px 13px;border-radius:8px;background:rgba(20,18,26,.96);border:1px solid #4a3d22;color:#f0d093;font-size:12.5px;line-height:1.45;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}.toast.show{opacity:1;transform:translate(-50%,-50%)}.modal{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}.modalCard{width:100%;max-width:min(94vw,420px);background:#12111a;border:1px solid #4a3d22;border-radius:12px;padding:14px 14px 10px;box-shadow:0 10px 30px rgba(0,0,0,.6)}.mTitle{color:#f0d093;font-size:14px;margin-bottom:8px;letter-spacing:1px}.mBody{color:#c9c6bd;font-size:12.5px;line-height:1.8}.mBody b{color:#f0d093;font-weight:400}.toast.warn{border-color:#5c2a24;color:#e9a39a}.toast.good{border-color:#3d5a3d;color:#9be0a2}.dot{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:4px;border:1px solid #3a3742;background:#151520;vertical-align:middle}.dot.on{background:#c9a25a;border-color:#c9a25a}.subtabs{display:flex;gap:5px;margin-bottom:8px;overflow-x:auto}.st{flex:0 0 auto;padding:6px 11px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--dim)}.st.on{border-color:var(--gold);color:var(--gold2);background:#211d14}body.dense .card .sub,body.dense .foot{font-size:10px}body.dense .mini{font-size:10.5px;padding:5px 0}body.dense .chips .chip{font-size:10.5px;padding:4px 8px}body.big{font-size:15px}body.big .card .sub,body.big .foot{font-size:12.5px}body.big .mini{font-size:12.5px;padding:7px 0}body.big .chips .chip{font-size:12.5px;padding:6px 11px}.muted{color:#8a877e}@media (max-width:379px){header{padding:5px 8px}h1{font-size:12px}.kv{font-size:10px}.bar{height:11px}.pane{padding:7px}.card{padding:6px 8px}.card .sub{font-size:10.5px}.sec-t{font-size:11.5px}.btn{font-size:11.5px;padding:6px 0}.mini{font-size:10.5px}.chips{gap:3px}.chip{padding:5px 9px}#log{font-size:11px}}@media (min-width:600px){#app{max-width:640px}.pane{padding:12px}.bar{height:14px}.bar b{font-size:10.5px;line-height:12px}h1{font-size:15px}.kv{font-size:11.5px}.chip{font-size:13px;padding:7px 13px}.btn{font-size:14px;padding:8px 0}.mini{font-size:12.5px;padding:8px 0}.card{font-size:13.5px;padding:9px 11px}.card .sub{font-size:12px}.card .aff{font-size:12px}.sec-t{font-size:13px}#log{font-size:13px}.tab{font-size:12.5px;padding:11px 0}}@media (min-width:900px){#app{max-width:860px}.pane{padding:14px 16px}#bagList,#achWall,#dailyList,#questList,#shopList,#affDexBox,#towerList,#signBox{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}#bagList .card,#achWall .card,#dailyList .card,#questList .card,#shopList .card,#affDexBox .card,#towerList .card,#signBox .card{margin-bottom:0}.modalCard{max-width:520px}.toast{max-width:520px}}@media (min-width:1200px){#app{max-width:1040px}#bagList,#achWall,#shopList{grid-template-columns:1fr 1fr 1fr}.pane{padding:16px 20px}h1{font-size:17px}.kv{font-size:12.5px}.chip{font-size:13.5px}.btn{font-size:15px}.mini{font-size:13px}.card{font-size:14px}.card .sub{font-size:12.5px}#log{font-size:13.5px}}@media (max-height:560px) and (orientation:landscape){header{padding:3px 8px}.bar{height:10px;margin-top:2px}.bar b{font-size:9px;line-height:9px}.pane{padding:6px 12px}.mon{padding:4px 8px;margin-bottom:4px}.btns{margin-top:4px}#log{min-height:70px}.foot{padding:4px 0 5px}}@media (orientation:landscape) and (max-height:560px) and (min-width:660px){#app{max-width:100%}#pane0.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto auto auto auto 1fr;column-gap:10px;row-gap:4px;height:100%;min-height:0}#pane0 .chips{grid-column:1/-1;grid-row:1}#pane0 #questLine,#pane0 #goalLine{display:none!important}#monBox{grid-column:1;grid-row:2}#skillBtns{grid-column:2;grid-row:2;align-self:start;margin-bottom:0}#btnsMain{grid-column:1;grid-row:3}#logChips{grid-column:2;grid-row:3;align-self:start}#btnsTower{grid-column:1;grid-row:4}#worldBtns{grid-column:1;grid-row:5}#evLine{display:none}#battleHint{grid-column:1;grid-row:6}#towerPanel,#btnTowerClose{grid-column:1}#log{grid-column:2;grid-row:4/7;min-height:80px;height:100%;align-self:stretch;font-size:12px}#skillBtns .s{min-height:42px;font-size:13px}#btnsMain .btn{min-height:34px}}@media (pointer:coarse){.btn,.mini,.st{min-height:38px;display:flex;align-items:center;justify-content:center}.cfg .sw{min-height:36px}}@media (hover:hover){.btn:hover,.mini:hover,.chip:hover,.tab:hover,.st:hover{filter:brightness(1.18)}.btn{transition:filter .12s}}#bagChips{flex-wrap:wrap;overflow:visible}.slotchips{flex-wrap:wrap;overflow:visible;margin:2px 0 6px;padding:0;gap:4px}.slotchips .chip{padding:4px 9px;font-size:clamp(10.5px,2.7vw,12px)}#pane0 .btn{padding:3px 0;min-height:26px;font-size:clamp(11px,3vw,13px);line-height:1.25}#pane0 .btns{gap:4px;margin-top:3px}#pane0 .mini{padding:3px 0;min-height:24px;font-size:clamp(10px,2.7vw,12px);line-height:1.25}#pane0 .quick{margin-top:3px;gap:4px}#pane0 .chips{margin-bottom:4px;padding-bottom:2px}#pane0 .chips .chip{padding:4px 9px}#pane0 .mon{padding:4px 8px;margin-bottom:4px}#pane0 .bar{height:11px;margin-top:2px}#pane0 .skl{gap:4px;margin-bottom:4px}#pane0 .skl .s{padding:3px 0 2px}</style></head><body><div id="app"><header><h1>一剑传世 · <span id="hName">布衣战士</span><span id="hGoldTxt">0 金币</span></h1><div class="kv"><span>Lv <b id="hLv">1</b></span><span id="powTap" style="cursor:pointer">战力 <b id="hPower">0</b><i style="font-style:normal;color:#8a877e;font-size:10px">明细</i></span><span><em id="hCurLbl" style="font-style:normal">水晶</em><b id="hCrystal">0</b></span><span>泡点 <b id="hPoint">0</b></span></div><div class="bar hp"><i id="pHp"></i><b id="tHp">HP</b></div><div class="bar mp"><i id="pMp"></i><b id="tMp">气力</b></div><div class="bar exp"><i id="pExp"></i><b id="tExp">EXP</b></div></header><main><div class="pane on" id="pane0"><div class="chips" id="mapChips"></div><div id="questLine" class="card" style="display:none;margin:6px 0;padding:8px 10px"></div><div id="goalLine" class="sub" style="padding:2px 4px 4px;color:#e0b34a;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div class="mon" id="monBox"><div class="t"><span id="monName">寻找猎物…</span><span id="monLv"></span></div><div class="bar"><i id="monHp" style="width:100%"></i><b id="monHpTxt">– / –</b></div></div><div class="btns" id="btnsMain"><div class="btn" id="btnRest">打坐回血</div><div class="btn gold" id="btnBoss">挑战 BOSS</div><div class="btn" id="btnTrial">历练副本</div></div><div class="btns" id="btnsTower"><div class="btn" id="btnTower">试炼塔</div></div><div class="quick" id="worldBtns"><div class="mini r" id="btnTg">天关</div><div class="mini r" id="btnXm">心魔</div><div class="mini p" id="btnVoid">虚空裂隙</div></div><div id="battleHint" class="sub" style="padding:2px 4px 4px;color:#8a877e;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div id="evLine" class="sub" style="padding:1px 4px 5px;color:#7d7a83;font-size:10px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div id="towerPanel" style="display:none"><div class="sec-t">试炼塔 · 500 级起 <em id="towerState"></em></div><div id="towerList"></div><div class="btns"><div class="btn" id="btnTowerClose">返回战斗</div></div></div><div class="skl" id="skillBtns"></div><div class="quick" id="logChips" style="margin-top:4px"><div class="mini b" data-lm="0">全部</div><div class="mini b" data-lm="1">精简</div><div class="mini b" data-lm="2">只看出货</div></div><div id="log"></div></div><div class="pane" id="pane1"><div class="sec-t">背包 <em id="bagCap"></em></div><div class="chips" id="bagChips"></div><div class="chips slotchips" id="bagSlotChips"></div><div class="btns"><div class="btn" id="btnMerge">合成（3 合 1）</div><div class="btn red" id="btnSellAll">一键回收</div></div><div class="quick"><div class="mini b" id="btnBest">一键穿最优</div><div class="mini y" id="btnExpand">扩容 +10</div><div class="mini g" id="btnRecCfg">回收设置</div><div class="mini y" id="btnSmartTidy">清理弱件</div></div><div id="bagList"></div></div><div class="pane" id="pane2"><div class="subtabs" id="charTabs"><div class="st on" data-c="0">装备</div><div class="st" data-c="1">属性</div><div class="st" data-c="2">称号 · 特戒</div><div class="st" data-c="3">幻化 · 至尊</div></div><div id="charGoals"></div><div id="char0"></div><div id="char1"></div><div id="char2"></div><div id="char3"></div></div><div class="pane" id="pane3"><div id="growBox"></div></div><div class="pane" id="pane4"><div class="sec-t">签到 <em id="signState"></em></div><div id="signBox"></div><div class="sec-t">每日任务 <em id="dailyDate"></em></div><div id="dailyList"></div><div class="sec-t">除魔任务 <em>每日刷新 · 完成领保底券</em></div><div id="questList"></div><div class="sec-t">词缀图鉴 <em>永久全属性加成</em></div><div id="affDexBox"></div><div class="sec-t">成就墙 <em id="achState"></em></div><div id="achWall"></div><div class="sec-t">共鸣进度 <em>专属灵器词条</em></div><div id="resoBox"></div><div class="sec-t">激活码 <em>输入兑换</em></div><div class="card"><div class="row"><input id="giftInput" placeholder="输入激活码" autocomplete="off"></div><div class="acts"><div class="mini b" id="btnGift">兑换</div></div></div><div class="sec-t">双倍活动 <em id="dblState"></em></div><div id="dblBox"></div><div class="sec-t">商城 <em id="shopNow"></em></div><div id="shopList"></div></div><div class="pane" id="pane5"><div class="sec-t">界面档位 <em>小屏 / 大字</em></div><div class="quick"><div class="mini b" id="uiDense">紧凑</div><div class="mini b" id="uiNormal">标准</div><div class="mini b" id="uiBig">大字</div></div><div class="sec-t">语言 / Language <em>默认跟随浏览器</em></div><div class="quick"><div class="mini b" id="langZh">中文</div><div class="mini b" id="langEn">English</div></div><div class="sec-t">天罚难度 <em id="tfState">常态</em></div><div class="quick" id="tfPick"><div class="mini b" data-tf="0">常态</div><div class="mini b" data-tf="1">凶险</div><div class="mini b" data-tf="2">绝境</div></div><div class="sub" style="padding:0 2px 8px;color:#8a877e;font-size:10.5px">强度与掉落随档位变化：凶险 ×1.4/×1.8，绝境 ×1.9/×2.5。改完立刻生效。</div><div id="cfgWrap" style="display:none"><div class="sec-t">调参面板 <em>改完点保存，立即生效</em></div><div id="cfgList"></div><div class="btns"><div class="btn gold" id="btnCfgSave">保存并应用</div><div class="btn" id="btnCfgDefault">恢复默认</div></div></div><div class="sec-t">自动回收设置 <em>挂机时自动处理</em></div><div id="recCfg"></div><div class="sec-t">数值体检 <em>实时算给你看</em></div><div id="diagBox"></div><div class="sec-t">存档体检 <em>写入是否正常</em></div><div class="card"><div class="sub" id="saveStat"></div></div><div class="sec-t">存档 <em>换手机、备份用</em></div><div class="card"><div class="sub" id="saveWhere">自动存档位置：浏览器本地存储（App 内写入手机私有目录并留一份备份，关掉再开不会丢）。</div><div class="sub">这串是你的存档，复制保存好；换手机粘进去点导入。</div><textarea id="saveBox" rows="4" spellcheck="false"></textarea><div class="acts"><div class="mini b" id="btnExport">导出并复制</div><div class="mini g" id="btnImport">从框里导入</div></div></div><div class="btns"><div class="btn red" id="btnReset">重置存档</div></div><div class="foot" id="footVer">单文件文字版 · 一剑传世<br>无广告、无权限 · 自动存档 + 本地数据库双备<br>GPL-3.0 开源 · 修改再发行需同样开源</div></div></main><nav class="tabs"><div class="tab on" data-p="0">战斗</div><div class="tab" data-p="1">背包</div><div class="tab" data-p="2">角色</div><div class="tab" data-p="3">养成</div><div class="tab" data-p="4">福利</div><div class="tab" data-p="5">设置</div></nav><div id="offModal" class="modal" style="display:none"><div class="modalCard"><div class="mTitle">离线战报</div><div id="offBody" class="mBody"></div><div class="acts" style="justify-content:center;margin-top:10px"><div class="mini y" id="btnOffResume">继续挂机</div><div class="mini y" id="btnOffDouble">双倍领取</div><div class="mini b" id="btnOffClose">知道了</div></div></div></div><div id="infoModal" class="modal" style="display:none"><div class="modalCard"><div class="mTitle" id="infoTitle">明细</div><div id="infoBody" class="mBody"></div><div class="acts" style="justify-content:center;margin-top:10px"><div class="mini b" id="btnInfoClose">知道了</div></div></div></div><div id="skyModal" class="modal" style="display:none"><div class="modalCard" style="border-color:#e0b34a;background:radial-gradient(circle at 50% 0%,#241d10,#12111a 70%)"><div class="mTitle" style="color:#e0b34a;text-align:center;font-size:20px;letter-spacing:2px">★ 破碎虚空 ★</div><div id="skyBody" class="mBody" style="text-align:center"></div><div class="acts" style="justify-content:center;margin-top:10px"><div class="mini y" id="btnSkyGo">立即继续挂机</div></div></div></div><div id="toast" class="toast"></div></div><script>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0b0f"><meta name="apple-mobile-web-app-capable" content="yes"><title>孤剑长歌</title><style>:root{--bg:#0a0a0d;--panel:#15141a;--panel2:#1d1c23;--line:#2c2a33;--gold:#c9a25a;--gold2:#f0d093;--text:#d9d6cf;--dim:#8a877e}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;overscroll-behavior:none;user-select:none;overflow-x:hidden}#app{display:flex;flex-direction:column;height:100vh;height:100dvh;width:100%;max-width:560px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}header{background:linear-gradient(#191822,#101016);border-bottom:1px solid var(--line);padding:6px 10px}h1{font-size:13px;margin:0;letter-spacing:1px;color:var(--gold);display:flex;justify-content:space-between}h1 span{font-size:11px;color:var(--dim);font-weight:400;letter-spacing:0}.kv{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);margin-top:3px}.kv b{color:#e8d9b6;font-weight:500}.bar{position:relative;height:12px;border-radius:6px;background:#08080c;border:1px solid #24222c;margin-top:3px;overflow:hidden}.bar i{position:absolute;left:0;top:0;bottom:0;width:0}.bar b{position:absolute;inset:0;font-size:9.5px;line-height:10px;text-align:center;color:#fff;text-shadow:0 1px 2px #000}.bar.hp i{background:linear-gradient(#e05a4a,#8e1f14)}.bar.mp i{background:linear-gradient(#4f95d9,#1c4a75)}.bar.exp i{background:linear-gradient(#e0b34a,#7a5510)}main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}.pane{display:none;padding:clamp(7px,2.2vw,12px)}.pane.on{display:block}#pane0.on{display:flex;flex-direction:column;height:100%;min-height:0}#pane0 .chips,#pane0 .btns,#pane0 .skl,#pane0 .mon{flex:0 0 auto}#log{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(11.5px,2.9vw,13px);line-height:1.55;background:#0c0c11;border:1px solid var(--line);border-radius:8px;padding:7px 8px;flex:1 1 0;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch}#log p{margin:0 0 2px;word-break:break-all}#log p.sys{color:#78757f}#log p.warn{color:#e0796c}#log p.good{color:#6fce8a}#log p.gold{color:var(--gold2)}#log p.drop{color:#8fb8ff}#log p.boss{color:#e57fd0}.chips{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:3px;margin-bottom:6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:0 0 auto;white-space:nowrap;padding:6px 11px;border-radius:5px;background:#232130;border:1px solid #3b3848;font-size:clamp(11px,2.9vw,13px);color:#ded6c4;line-height:1.3}@media (pointer:coarse){.chip{min-height:34px;display:inline-flex;align-items:center}}.chip.on{border-color:var(--gold);color:var(--gold2);background:#2b2415;font-weight:600}.chip.lock{color:#918c99;border-color:#302d3a;border-style:dashed;background:#17161c}.mon{background:linear-gradient(#1a1720,#121016);border:1px solid #3a2b40;border-radius:7px;padding:5px 8px;margin-bottom:5px;flex:0 0 auto}.mon.boss{border-color:#6b2c52;background:linear-gradient(#231320,#140f18)}.mon .t{display:flex;justify-content:space-between;font-size:12px;color:#e6b7dd}.mon .bar i{background:linear-gradient(#c04a86,#5c1840)}.mon.heaven{border-color:#a4791f;background:linear-gradient(#241c0b,#14100a);box-shadow:0 0 0 1px rgba(240,208,147,.25) inset}.mon.heaven .t{color:#f3d79b}.mon.heaven .bar i{background:linear-gradient(#f5dfae,#b4852c)}.btns{display:flex;gap:5px;margin-top:5px;flex:0 0 auto}.btn{flex:1;min-width:0;padding:6px 0;text-align:center;border-radius:6px;font-size:clamp(11.5px,3.1vw,14px);line-height:1.35;background:var(--panel2);border:1px solid var(--line);color:var(--text)}.btn.gold{border-color:#6b5324;background:#241d11;color:var(--gold2)}.btn.red{border-color:#5c2a24;background:#241313;color:#e5a096}.btn.on{border-color:#4f7a4a;background:#16201a;color:#9be0a2}.btn.off{opacity:.45}.sec-t{display:flex;justify-content:space-between;align-items:center;margin:8px 0 5px;font-size:12px;color:var(--gold)}.sec-t em{font-style:normal;color:var(--dim);font-size:11px}.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:5px;font-size:12.5px}.card .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.card .sub{color:var(--dim);font-size:11px;margin-top:2px;line-height:1.5}.card .aff{font-size:11px;margin-top:3px;line-height:1.6}.card .acts{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.mini{flex:1;min-width:0;padding:7px 0;text-align:center;border-radius:6px;font-size:clamp(10.5px,2.8vw,12.5px);background:#1e1c24;border:1px solid var(--line);color:var(--dim)}.mini.b{border-color:#4a5f7a;color:#9cc4ec}.mini.g{border-color:#4f7a4a;color:#9be0a2}.mini.r{border-color:#5c2a24;color:#e5a096}.mini.y{border-color:#6b5324;color:var(--gold2)}.mini.p{border-color:#4b3a63;color:#c48bff}.mini.off{opacity:.4}.stat{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px dashed #232130}.stat span{color:var(--dim)}.stat b{font-weight:500}.tabs{display:flex;border-top:1px solid var(--line);background:#101016}.tab{flex:1;padding:9px 0 10px;text-align:center;font-size:clamp(11px,2.9vw,12.5px);color:var(--dim)}@media (pointer:coarse){.tab{min-height:44px;display:flex;align-items:center;justify-content:center}}.tab.on{color:var(--gold2);background:#17141c}.empty{color:var(--dim);font-size:12px;text-align:center;padding:16px 0}.foot{color:#5d5a63;font-size:10.5px;text-align:center;padding:6px 0 9px;line-height:1.6}.skl{display:flex;gap:5px;margin-bottom:5px;flex:0 0 auto}.skl .s{flex:1;padding:4px 0 3px;text-align:center;border-radius:6px;background:#1a1622;border:1px solid #3a2b40;font-size:11.5px;line-height:1.3;color:#e6b7dd}.skl .s b{display:block;font-size:9.5px;color:var(--dim);margin-top:1px;font-weight:400}.skl .s.cd{opacity:.42}input,textarea{width:100%;background:#0c0c11;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:7px 8px;font-size:13px;font-family:inherit;outline:none}textarea{resize:vertical;min-height:58px;font-size:11px;line-height:1.5;font-family:ui-monospace,monospace}.cfg{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #232130}.cfg .lb{flex:1;font-size:12px;line-height:1.3}.cfg .lb em{display:block;font-style:normal;color:var(--dim);font-size:10.5px;margin-top:2px}.cfg input{flex:0 0 74px;width:74px;text-align:center;padding:6px 3px}.cfg .sw{flex:0 0 62px;text-align:center;padding:6px 0;border-radius:6px;font-size:11.5px;background:#1e1c24;border:1px solid var(--line);color:var(--dim)}.cfg .sw.on{border-color:#4f7a4a;color:#9be0a2;background:#16201a}.quick{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.quick .mini{flex:1 1 30%}.toast{position:fixed;left:50%;top:47%;transform:translate(-50%,-50%);z-index:99;max-width:84%;padding:8px 13px;border-radius:8px;background:rgba(20,18,26,.96);border:1px solid #4a3d22;color:#f0d093;font-size:12.5px;line-height:1.45;text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}.toast.show{opacity:1;transform:translate(-50%,-50%)}.modal{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px}.modalCard{width:100%;max-width:min(94vw,420px);background:#12111a;border:1px solid #4a3d22;border-radius:12px;padding:14px 14px 10px;box-shadow:0 10px 30px rgba(0,0,0,.6)}.mTitle{color:#f0d093;font-size:14px;margin-bottom:8px;letter-spacing:1px}.mBody{color:#c9c6bd;font-size:12.5px;line-height:1.8}.mBody b{color:#f0d093;font-weight:400}.toast.warn{border-color:#5c2a24;color:#e9a39a}.toast.good{border-color:#3d5a3d;color:#9be0a2}.dot{display:inline-block;width:7px;height:7px;border-radius:4px;margin-right:4px;border:1px solid #3a3742;background:#151520;vertical-align:middle}.dot.on{background:#c9a25a;border-color:#c9a25a}.subtabs{display:flex;gap:5px;margin-bottom:8px;overflow-x:auto}.st{flex:0 0 auto;padding:6px 11px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--dim)}.st.on{border-color:var(--gold);color:var(--gold2);background:#211d14}body.dense .card .sub,body.dense .foot{font-size:10px}body.dense .mini{font-size:10.5px;padding:5px 0}body.dense .chips .chip{font-size:10.5px;padding:4px 8px}body.big{font-size:15px}body.big .card .sub,body.big .foot{font-size:12.5px}body.big .mini{font-size:12.5px;padding:7px 0}body.big .chips .chip{font-size:12.5px;padding:6px 11px}.muted{color:#8a877e}@media (max-width:379px){header{padding:5px 8px}h1{font-size:12px}.kv{font-size:10px}.bar{height:11px}.pane{padding:7px}.card{padding:6px 8px}.card .sub{font-size:10.5px}.sec-t{font-size:11.5px}.btn{font-size:11.5px;padding:6px 0}.mini{font-size:10.5px}.chips{gap:3px}.chip{padding:5px 9px}#log{font-size:11px}}@media (min-width:600px){#app{max-width:640px}.pane{padding:12px}.bar{height:14px}.bar b{font-size:10.5px;line-height:12px}h1{font-size:15px}.kv{font-size:11.5px}.chip{font-size:13px;padding:7px 13px}.btn{font-size:14px;padding:8px 0}.mini{font-size:12.5px;padding:8px 0}.card{font-size:13.5px;padding:9px 11px}.card .sub{font-size:12px}.card .aff{font-size:12px}.sec-t{font-size:13px}#log{font-size:13px}.tab{font-size:12.5px;padding:11px 0}}@media (min-width:900px){#app{max-width:860px}.pane{padding:14px 16px}#bagList,#achWall,#dailyList,#questList,#shopList,#affDexBox,#towerList,#signBox{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}#bagList .card,#achWall .card,#dailyList .card,#questList .card,#shopList .card,#affDexBox .card,#towerList .card,#signBox .card{margin-bottom:0}.modalCard{max-width:520px}.toast{max-width:520px}}@media (min-width:1200px){#app{max-width:1040px}#bagList,#achWall,#shopList{grid-template-columns:1fr 1fr 1fr}.pane{padding:16px 20px}h1{font-size:17px}.kv{font-size:12.5px}.chip{font-size:13.5px}.btn{font-size:15px}.mini{font-size:13px}.card{font-size:14px}.card .sub{font-size:12.5px}#log{font-size:13.5px}}@media (max-height:560px) and (orientation:landscape){header{padding:3px 8px}.bar{height:10px;margin-top:2px}.bar b{font-size:9px;line-height:9px}.pane{padding:6px 12px}.mon{padding:4px 8px;margin-bottom:4px}.btns{margin-top:4px}#log{min-height:70px}.foot{padding:4px 0 5px}}@media (orientation:landscape) and (max-height:560px) and (min-width:660px){#app{max-width:100%}#pane0.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto auto auto auto auto 1fr;column-gap:10px;row-gap:4px;height:100%;min-height:0}#pane0 .chips{grid-column:1/-1;grid-row:1}#pane0 #questLine,#pane0 #goalLine{display:none!important}#monBox{grid-column:1;grid-row:2}#skillBtns{grid-column:2;grid-row:2;align-self:start;margin-bottom:0}#btnsMain{grid-column:1;grid-row:3}#logChips{grid-column:2;grid-row:3;align-self:start}#btnsTower{grid-column:1;grid-row:4}#worldBtns{grid-column:1;grid-row:5}#evLine{display:none}#battleHint{grid-column:1;grid-row:6}#towerPanel,#btnTowerClose{grid-column:1}#log{grid-column:2;grid-row:4/7;min-height:80px;height:100%;align-self:stretch;font-size:12px}#skillBtns .s{min-height:42px;font-size:13px}#btnsMain .btn{min-height:34px}}@media (pointer:coarse){.btn,.mini,.st{min-height:38px;display:flex;align-items:center;justify-content:center}.cfg .sw{min-height:36px}}@media (hover:hover){.btn:hover,.mini:hover,.chip:hover,.tab:hover,.st:hover{filter:brightness(1.18)}.btn{transition:filter .12s}}#bagChips{flex-wrap:wrap;overflow:visible}.slotchips{flex-wrap:wrap;overflow:visible;margin:2px 0 6px;padding:0;gap:4px}.slotchips .chip{padding:4px 9px;font-size:clamp(10.5px,2.7vw,12px)}#pane0 .btn{padding:3px 0;min-height:26px;font-size:clamp(11px,3vw,13px);line-height:1.25}#pane0 .btns{gap:4px;margin-top:3px}#pane0 .mini{padding:3px 0;min-height:24px;font-size:clamp(10px,2.7vw,12px);line-height:1.25}#pane0 .quick{margin-top:3px;gap:4px}#pane0 .chips{margin-bottom:4px;padding-bottom:2px}#pane0 .chips .chip{padding:4px 9px}#pane0 .mon{padding:4px 8px;margin-bottom:4px}#pane0 .bar{height:11px;margin-top:2px}#pane0 .skl{gap:4px;margin-bottom:4px}#pane0 .skl .s{padding:3px 0 2px}</style></head><body><div id="app"><header><h1>孤剑长歌 · <span id="hName">布衣战士</span><span id="hGoldTxt">0 金币</span></h1><div class="kv"><span>Lv <b id="hLv">1</b></span><span id="powTap" style="cursor:pointer">战力 <b id="hPower">0</b><i style="font-style:normal;color:#8a877e;font-size:10px">明细</i></span><span><em id="hCurLbl" style="font-style:normal">水晶</em><b id="hCrystal">0</b></span><span>泡点 <b id="hPoint">0</b></span></div><div class="bar hp"><i id="pHp"></i><b id="tHp">HP</b></div><div class="bar mp"><i id="pMp"></i><b id="tMp">气力</b></div><div class="bar exp"><i id="pExp"></i><b id="tExp">EXP</b></div></header><main><div class="pane on" id="pane0"><div class="chips" id="mapChips"></div><div id="questLine" class="card" style="display:none;margin:6px 0;padding:8px 10px"></div><div id="goalLine" class="sub" style="padding:2px 4px 4px;color:#e0b34a;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div class="mon" id="monBox"><div class="t"><span id="monName">寻找猎物…</span><span id="monLv"></span></div><div class="bar"><i id="monHp" style="width:100%"></i><b id="monHpTxt">– / –</b></div></div><div class="btns" id="btnsMain"><div class="btn" id="btnRest">打坐回血</div><div class="btn gold" id="btnBoss">挑战 BOSS</div><div class="btn" id="btnTrial">历练副本</div></div><div class="btns" id="btnsTower"><div class="btn" id="btnTower">试炼塔</div></div><div class="quick" id="worldBtns"><div class="mini r" id="btnTg">天关</div><div class="mini r" id="btnXm">心魔</div><div class="mini p" id="btnVoid">虚空裂隙</div></div><div id="battleHint" class="sub" style="padding:2px 4px 4px;color:#8a877e;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div id="evLine" class="sub" style="padding:1px 4px 5px;color:#7d7a83;font-size:10px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div id="towerPanel" style="display:none"><div class="sec-t">试炼塔 · 500 级起 <em id="towerState"></em></div><div id="towerList"></div><div class="btns"><div class="btn" id="btnTowerClose">返回战斗</div></div></div><div class="skl" id="skillBtns"></div><div class="quick" id="logChips" style="margin-top:4px"><div class="mini b" data-lm="0">全部</div><div class="mini b" data-lm="1">精简</div><div class="mini b" data-lm="2">只看出货</div></div><div id="log"></div></div><div class="pane" id="pane1"><div class="sec-t">背包 <em id="bagCap"></em></div><div class="chips" id="bagChips"></div><div class="chips slotchips" id="bagSlotChips"></div><div class="btns"><div class="btn" id="btnMerge">合成（3 合 1）</div><div class="btn red" id="btnSellAll">一键回收</div></div><div class="quick"><div class="mini b" id="btnBest">一键穿最优</div><div class="mini y" id="btnExpand">扩容 +10</div><div class="mini g" id="btnRecCfg">回收设置</div><div class="mini y" id="btnSmartTidy">清理弱件</div></div><div id="bagList"></div></div><div class="pane" id="pane2"><div class="subtabs" id="charTabs"><div class="st on" data-c="0">装备</div><div class="st" data-c="1">属性</div><div class="st" data-c="2">称号 · 特戒</div><div class="st" data-c="3">幻化 · 至尊</div></div><div id="charGoals"></div><div id="char0"></div><div id="char1"></div><div id="char2"></div><div id="char3"></div></div><div class="pane" id="pane3"><div id="growBox"></div></div><div class="pane" id="pane4"><div class="sec-t">签到 <em id="signState"></em></div><div id="signBox"></div><div class="sec-t">每日任务 <em id="dailyDate"></em></div><div id="dailyList"></div><div class="sec-t">除魔任务 <em>每日刷新 · 完成领保底券</em></div><div id="questList"></div><div class="sec-t">词缀图鉴 <em>永久全属性加成</em></div><div id="affDexBox"></div><div class="sec-t">成就墙 <em id="achState"></em></div><div id="achWall"></div><div class="sec-t">共鸣进度 <em>专属灵器词条</em></div><div id="resoBox"></div><div class="sec-t">激活码 <em>输入兑换</em></div><div class="card"><div class="row"><input id="giftInput" placeholder="输入激活码" autocomplete="off"></div><div class="acts"><div class="mini b" id="btnGift">兑换</div></div></div><div class="sec-t">双倍活动 <em id="dblState"></em></div><div id="dblBox"></div><div class="sec-t">商城 <em id="shopNow"></em></div><div id="shopList"></div></div><div class="pane" id="pane5"><div class="sec-t">界面档位 <em>小屏 / 大字</em></div><div class="quick"><div class="mini b" id="uiDense">紧凑</div><div class="mini b" id="uiNormal">标准</div><div class="mini b" id="uiBig">大字</div></div><div class="sec-t">语言 / Language <em>默认跟随浏览器</em></div><div class="quick"><div class="mini b" id="langZh">中文</div><div class="mini b" id="langEn">English</div></div><div class="sec-t">天罚难度 <em id="tfState">常态</em></div><div class="quick" id="tfPick"><div class="mini b" data-tf="0">常态</div><div class="mini b" data-tf="1">凶险</div><div class="mini b" data-tf="2">绝境</div></div><div class="sub" style="padding:0 2px 8px;color:#8a877e;font-size:10.5px">强度与掉落随档位变化：凶险 ×1.4/×1.8，绝境 ×1.9/×2.5。改完立刻生效。</div><div id="cfgWrap" style="display:none"><div class="sec-t">调参面板 <em>改完点保存，立即生效</em></div><div id="cfgList"></div><div class="btns"><div class="btn gold" id="btnCfgSave">保存并应用</div><div class="btn" id="btnCfgDefault">恢复默认</div></div></div><div class="sec-t">自动回收设置 <em>挂机时自动处理</em></div><div id="recCfg"></div><div class="sec-t">数值体检 <em>实时算给你看</em></div><div id="diagBox"></div><div class="sec-t">存档体检 <em>写入是否正常</em></div><div class="card"><div class="sub" id="saveStat"></div></div><div class="sec-t">存档 <em>换手机、备份用</em></div><div class="card"><div class="sub" id="saveWhere">自动存档位置：浏览器本地存储（App 内写入手机私有目录并留一份备份，关掉再开不会丢）。</div><div class="sub">这串是你的存档，复制保存好；换手机粘进去点导入。</div><textarea id="saveBox" rows="4" spellcheck="false"></textarea><div class="acts"><div class="mini b" id="btnExport">导出并复制</div><div class="mini g" id="btnImport">从框里导入</div></div></div><div class="btns"><div class="btn red" id="btnReset">重置存档</div></div><div class="foot" id="footVer">单文件文字版 · 孤剑长歌<br>无广告、无权限 · 自动存档 + 本地数据库双备<br>GPL-3.0 开源 · 修改再发行需同样开源</div></div></main><nav class="tabs"><div class="tab on" data-p="0">战斗</div><div class="tab" data-p="1">背包</div><div class="tab" data-p="2">角色</div><div class="tab" data-p="3">养成</div><div class="tab" data-p="4">福利</div><div class="tab" data-p="5">设置</div></nav><div id="offModal" class="modal" style="display:none"><div class="modalCard"><div class="mTitle">离线战报</div><div id="offBody" class="mBody"></div><div class="acts" style="justify-content:center;margin-top:10px"><div class="mini y" id="btnOffResume">继续挂机</div><div class="mini y" id="btnOffDouble">双倍领取</div><div class="mini b" id="btnOffClose">知道了</div></div></div></div><div id="infoModal" class="modal" style="display:none"><div class="modalCard"><div class="mTitle" id="infoTitle">明细</div><div id="infoBody" class="mBody"></div><div class="acts" style="justify-content:center;margin-top:10px"><div class="mini b" id="btnInfoClose">知道了</div></div></div></div><div id="skyModal" class="modal" style="display:none"><div class="modalCard" style="border-color:#e0b34a;background:radial-gradient(circle at 50% 0%,#241d10,#12111a 70%)"><div class="mTitle" style="color:#e0b34a;text-align:center;font-size:20px;letter-spacing:2px">★ 破界证道 ★</div><div id="skyBody" class="mBody" style="text-align:center"></div><div class="acts" style="justify-content:center;margin-top:10px"><div class="mini y" id="btnSkyGo">立即继续挂机</div></div></div></div><div id="toast" class="toast"></div></div><script>
 const OFFLINE_CAP_H=12,SKY_REVIVE_MS=20000,TICKET_STEP=5,SIT_CD_MS=60000,TG_MS=30000,MJ_CD_MS=120000,RELIEF_N=3;   // 文案与逻辑共用，别再各写一份
 let CONFIG={
 expRate:1.15,dropRate:0.95,monsterHpRate:1.0,monsterAtkRate:1.25,
@@ -45,14 +45,14 @@ const QUAL=[
 {n:"神器",c:"#ff6b6b",w:0.8,mul:3.5,slot:4}
 ];
 const NAME_T={
-weapon:["木剑","青铜剑","铁剑","斩马刀","炼狱战刃","屠龙巨刃"],
-armor:["布衣","皮甲","铁甲","精铁战甲","龙鳞战甲","魔龙甲"],
-helmet:["布帽","皮盔","铁盔","黑铁盔","龙骨盔","魔龙头盔"],
-necklace:["麻绳","铜链","银月项链","恶魔之链","幽冥项链","赤月之链"],
-ring:["铁戒","铜戒","银月戒指","恶魔之戒","幽冥戒指","赤月之戒"],
-bracelet:["木镯","铜镯","银月手镯","恶魔手镯","幽冥手镯","赤月手镯"],
-belt:["布带","皮带","精铁腰带","黑铁腰带","龙鳞腰带","魔龙腰带"],
-boots:["布鞋","皮靴","精铁战靴","黑铁战靴","龙骨战靴","魔龙战靴"]
+weapon:["木剑","青铜剑","铁剑","斩马刀","断岳战刃","斩龙巨刃"],
+armor:["布衣","皮甲","铁甲","精铁战甲","龙鳞战甲","炎龙甲"],
+helmet:["布帽","皮盔","铁盔","黑铁盔","龙骨盔","炎龙头盔"],
+necklace:["麻绳","铜链","银月项链","恶魔之链","幽冥项链","血月之链"],
+ring:["铁戒","铜戒","银月戒指","恶魔之戒","幽冥戒指","血月之戒"],
+bracelet:["木镯","铜镯","银月手镯","恶魔手镯","幽冥手镯","血月手镯"],
+belt:["布带","皮带","精铁腰带","黑铁腰带","龙鳞腰带","炎龙腰带"],
+boots:["布鞋","皮靴","精铁战靴","黑铁战靴","龙骨战靴","炎龙战靴"]
 };
 const ELE=["风","火","冰","雷","光"];
 const AFFS=[
@@ -68,30 +68,30 @@ const AFFS=[
 {k:"res",n:"元素抗性",c:"#7fb0ff",w:3}
 ];
 const MAPS=[
-{n:"新手村",lv:[1,8],tier:1,ele:0,boss:"鸡王",mobs:["鸡","鹿","稻草人","多钩猫"]},
-{n:"银杏村外",lv:[6,16],tier:2,ele:0,boss:"多钩猫王",mobs:["钉耙猫","蛤蟆","羊","半兽人"]},
-{n:"比奇城外",lv:[14,30],tier:3,ele:1,boss:"沃玛统领",mobs:["骷髅","蝎子","毒蜘蛛","野猪"]},
-{n:"兽人古墓",lv:[26,44],tier:4,ele:2,boss:"半兽勇士",mobs:["骷髅战士","腐尸","骨魔","幽灵"]},
-{n:"祖玛寺庙",lv:[40,62],tier:5,ele:3,boss:"祖玛教主",mobs:["祖玛卫士","祖玛弓手","祖玛雕像","祖玛战将"]},
-{n:"封魔谷",lv:[58,84],tier:6,ele:4,boss:"封魔剑圣",mobs:["封魔卫士","暗黑法师","魔化蜈蚣","血魔"]},
-{n:"赤月峡谷",lv:[78,110],tier:7,ele:1,boss:"赤月恶魔",mobs:["赤月卫士","血巨人","月魔蜘蛛","恶魔仆从"]},
-{n:"魔龙城",lv:[100,140],tier:8,ele:2,boss:"魔龙教主",mobs:["魔龙刀卫","龙血战士","冰霜法师","魔龙守卫"]},
-{n:"苍月岛",lv:[125,170],tier:9,ele:3,boss:"苍月岛主",mobs:["苍月卫士","海妖","雷鹰","深海祭司"]},
+{n:"新手村",lv:[1,8],tier:1,ele:0,boss:"鸡王",mobs:["鸡","鹿","稻草人","钩爪猫"]},
+{n:"银杏村外",lv:[6,16],tier:2,ele:0,boss:"钩爪猫王",mobs:["镰爪猫","蛤蟆","羊","兽人"]},
+{n:"青石城外",lv:[14,30],tier:3,ele:1,boss:"荒原统领",mobs:["骷髅","蝎子","毒蜘蛛","野猪"]},
+{n:"荒塚古墓",lv:[26,44],tier:4,ele:2,boss:"兽人勇士",mobs:["骸骨战士","行尸","骨妖","幽灵"]},
+{n:"沉沙古庙",lv:[40,62],tier:5,ele:3,boss:"古庙教主",mobs:["古庙卫士","古庙弓手","古庙雕像","古庙战将"]},
+{n:"镇魔谷",lv:[58,84],tier:6,ele:4,boss:"镇魔剑圣",mobs:["镇魔卫士","幽暗法师","魔化蜈蚣","血魔"]},
+{n:"血月峡谷",lv:[78,110],tier:7,ele:1,boss:"血月恶魔",mobs:["血月卫士","血巨人","月魔蜘蛛","恶魔仆从"]},
+{n:"炎龙城",lv:[100,140],tier:8,ele:2,boss:"炎龙教主",mobs:["炎龙刀卫","龙血战士","冰霜法师","炎龙守卫"]},
+{n:"沧澜岛",lv:[125,170],tier:9,ele:3,boss:"沧澜岛主",mobs:["沧澜卫士","海妖","雷鹰","深海祭司"]},
 {n:"天空之城",lv:[155,210],tier:10,ele:4,boss:"天空神将",mobs:["天空守卫","风灵","圣殿骑士","光耀祭司"]}
 ];
 const SKILLS={
 strike:{n:"致命一击",max:10,mp:0,desc:"被动：概率打出 2.6 倍伤害，每级 +0.08 倍"},
-fire:{n:"烈火剑法",max:20,mp:18,cd:6000,desc:"一击 1.7 倍伤害，每级 +0.05"},
-shield:{n:"魔法盾",max:20,mp:26,cd:17000,dur:11000,desc:"减伤 55%，每级 +1%，持续 11 秒"},
-poison:{n:"施毒术",max:20,mp:15,cd:7000,desc:"中毒 8 回合，每回合约攻击 18%，每级 +1.2%"}
+fire:{n:"烈焰斩",max:20,mp:18,cd:6000,desc:"一击 1.7 倍伤害，每级 +0.05"},
+shield:{n:"灵盾术",max:20,mp:26,cd:17000,dur:11000,desc:"减伤 55%，每级 +1%，持续 11 秒"},
+poison:{n:"蚀骨术",max:20,mp:15,cd:7000,desc:"中毒 8 回合，每回合约攻击 18%，每级 +1.2%"}
 };
 const TITLES=[
 {n:"布衣",c:"#c9c6bd",d:"初始称号",atk:0,hp:0,cond:()=>true},
 {n:"初入江湖",c:"#6fce8a",d:"达到 15 级",atk:3,hp:30,cond:()=>S.lv>=15},
 {n:"一方霸主",c:"#69a8ff",d:"达到 35 级",atk:10,hp:120,cond:()=>S.lv>=35},
 {n:"百战之身",c:"#c48bff",d:"击杀 1000 只怪",atk:18,hp:260,cond:()=>S.kills>=1000},
-{n:"屠龙勇士",c:"#f0a04a",d:"击杀 BOSS 30 次",atk:30,hp:500,cond:()=>S.bossKills>=30},
-{n:"传奇战神",c:"#ff6b6b",d:"完成一次转生",atk:50,hp:900,cond:()=>S.prestige>=1}
+{n:"斩龙勇士",c:"#f0a04a",d:"击杀 BOSS 30 次",atk:30,hp:500,cond:()=>S.bossKills>=30},
+{n:"百战战神",c:"#ff6b6b",d:"完成一次转生",atk:50,hp:900,cond:()=>S.prestige>=1}
 ];
 const MERIDIANS=[
 {k:"ren",n:"任脉",d:"攻击",per:{atk:6}},
@@ -108,7 +108,7 @@ const RELICS=[
 {k:"ding",n:"青铜鼎",per:{def:6}},
 {k:"mirror",n:"照妖镜",per:{atk:9}},
 {k:"seal",n:"镇魂印",per:{fix:9}},
-{k:"bell",n:"噬魂钟",per:{amp:1.5}},
+{k:"bell",n:"定魂钟",per:{amp:1.5}},
 {k:"pearl",n:"避水珠",per:{luckRes:3}}
 ];
 const ZODIAC=["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"];
@@ -177,7 +177,7 @@ function showEl(id,on){const c=_vc[id]||(_vc[id]={});const v=on?"":"none";if(c.d
 function E(id){const c=_elCache[id];if(c&&c.parentNode)return c;const e=(document.getElementById?document.getElementById(id):null)||$(("#"+id));if(e)_elCache[id]=e;return e;}
 const I18N_DICT={
 "战斗":"Battle","背包":"Bag","角色":"Hero","养成":"Growth","福利":"Perks","设置":"Settings",
-"一剑传世":"Legend Text","一剑传世 ·":"Legend Text ·","新手村":"Novice Village","寻找猎物…":"Searching for prey…",
+"孤剑长歌":"Lone Sword Saga","孤剑长歌 ·":"Lone Sword Saga ·","新手村":"Novice Village","寻找猎物…":"Searching for prey…",
 "打坐回血":"Meditate","挑战 BOSS":"Challenge BOSS","历练副本":"Dungeon","试炼塔":"Trial Tower","试炼塔 · 500 级起":"Trial Tower · Lv500+",
 "天关":"Heavenly Gate","心魔":"Inner Demon","虚空裂隙":"Void Rift","常态":"Normal","凶险":"Risky","绝境":"Desperate","轻松":"Easy","持平":"Even",
 "全部":"All","精简":"Compact","只看出货":"Loot only","返回战斗":"Back to Battle","知道了":"Got it",
@@ -200,7 +200,7 @@ const I18N_DICT={
 "重置存档":"Reset Save","写入是否正常":"Write status","实时算给你看":"Live calculation",
 "保存并应用":"Save & Apply","恢复默认":"Reset Defaults","改完点保存，立即生效":"Save to apply",
 "挂机时自动处理":"Handled while farming","保留稀有词条装备":"Keep rare-affix gear","关掉保护":"Protection off",
-"单文件文字版 · 一剑传世":"Single-file text RPG · Legend Text","无广告、无权限 · 自动存档 + 本地数据库双备":"No ads · auto-save + local DB backup",
+"单文件文字版 · 孤剑长歌":"Single-file text RPG · Lone Sword Saga","无广告、无权限 · 自动存档 + 本地数据库双备":"No ads · auto-save + local DB backup",
 "自动存档位置：浏览器本地存储（App 内写入手机私有目录并留一份备份，关掉再开不会丢）。":"Auto-save: browser storage with a local backup copy.",
 "这串是你的存档，复制保存好；换手机粘进去点导入。":"This is your save. Copy it, paste on a new device and import.",
 "强度与掉落随档位变化：凶险 ×1.4/×1.8，绝境 ×1.9/×2.5。改完立刻生效。":"Enemy strength/drops scale with tier. Takes effect immediately.",
@@ -211,11 +211,11 @@ const I18N_DICT={
 "距下一张自选券还差":"Affixes to next ticket","解锁「一方霸主」称号":"Unlocks title “Local Lord”",
 "六件套齐转灵晶":"Full set converts to crystal","每 10 层一层三星":"3 stars every 10 floors",
 "清完加永久属性":"Permanent stats on clear","每 50 层一次里程碑":"Milestone every 50 levels",
-"破碎虚空":"Shatter the Void","凡界":"Mortal Realm","天空之城":"Sky City","大世界":"Open World",
-"银杏村外":"Ginkgo Village","比奇城外":"Bich City","兽人古墓":"Orc Tomb","祖玛寺庙":"Zuma Temple",
+"破界证道":"Shatter the Void","凡界":"Mortal Realm","天空之城":"Sky City","大世界":"Open World",
+"银杏村外":"Ginkgo Village","青石城外":"Qingshi City","荒塚古墓":"Ancient Barrow","沉沙古庙":"Sinking Sand Temple",
 "秘境":"Secret Realm","天关清杀":"Gate cleared","宿敌":"Nemesis","道行":"Dao Path",
 "灵器":"Relic","词条":"Affix","灵晶":"Spirit Crystal","强化石":"Enhance Stone","洗炼石":"Reforge Stone","升星石":"Star Stone",
-"古物碎片":"Relic Shard","生肖石":"Zodiac Stone","传世令":"Legacy Token","至尊石":"Supreme Stone",
+"古物碎片":"Relic Shard","生肖石":"Zodiac Stone","传承令":"Legacy Token","至尊石":"Supreme Stone",
 "普通":"Common","精良":"Fine","稀有":"Rare","史诗":"Epic","传说":"Legendary","神器":"Mythic",
 "极品":"Quality","评分":"Score","掉落":"Drop","水晶 ×":"Crystal ×","灵晶 +":"Spirit Crystal +",
 "图鉴点亮":"Dex unlocked","图鉴凑满":"Dex complete","恭喜升级":"Level up","获得":"Obtained","换上":"Equip",
@@ -242,8 +242,8 @@ const I18N_DICT={
 "开关":"On","开":"On","关":"Off","挑战天关":"Challenge Gate","挑战心魔":"Challenge Demon","进入秘境":"Enter Dungeon",
 "当前目标":"Current Goal","本图目标":"Map Goal","今日可做":"Today","下一阶段":"Next stage",
 "普通怪":"Normal","精英怪":"Elite","守关者":"Guardian","域主":"Lord",
-"多钩猫":"Hook Cat","风":"Wind","火":"Fire","冰":"Ice","雷":"Thunder","光":"Light","鸡":"Chicken","鹿":"Deer","半兽人":"Orc","稻草人":"Scarecrow","钉耙猫":"Rake Cat","森林雪人":"Forest Yeti","毒蜘蛛":"Venom Spider","蝎子":"Scorpion","骷髅":"Skeleton","僵尸":"Zombie",
-"烈火剑法":"Flame Slash","魔法盾":"Magic Shield","施毒术":"Poison","回春":"Regen","荆棘":"Thorns","狂暴":"Frenzy","中毒":"Poisoned","分裂":"Split",
+"钩爪猫":"Claw Cat","风":"Wind","火":"Fire","冰":"Ice","雷":"Thunder","光":"Light","鸡":"Chicken","鹿":"Deer","兽人":"Beastman","稻草人":"Scarecrow","镰爪猫":"Scythe Cat","森林雪人":"Forest Yeti","毒蜘蛛":"Venom Spider","蝎子":"Scorpion","骷髅":"Skeleton","僵尸":"Zombie",
+"烈焰斩":"Blazing Slash","灵盾术":"Spirit Shield","蚀骨术":"Bone Melt","回春":"Regen","荆棘":"Thorns","狂暴":"Frenzy","中毒":"Poisoned","分裂":"Split",
 "你饮下气力药。":"You drink an MP potion.","你饮下生命药。":"You drink an HP potion.",
 };
 const I18N_RULES=[
@@ -272,7 +272,7 @@ const I18N_RULES=[
 [/^ · 备份副本 (\d+) \/ 3 · 当前写入源 (.+)$/," · backups $1/3 · source $2"],
 [/^最近一次写入：(.+)$/,"Last write: $1"],
 [/^(常态|凶险|绝境) · 强度×([\d.]+) \/ 掉落×([\d.]+)$/,"$1 · Power ×$2 / Drops ×$3"],
-[/^(烈火剑法|魔法盾|施毒术) (\d+)$/,"$1 Lv$2"],
+[/^(烈焰斩|灵盾术|蚀骨术) (\d+)$/,"$1 Lv$2"],
 [/^(\d+)\/(\d+) · (.+) \(Lv(\d+)\+\)$/,"$1/$2 · $3 (Lv$4+)"],
 [/^Lv(\d+) (.+?) 战士$/,"Lv$1 $2 Warrior"],
 [/^Lv(\d+) · (风|火|冰|雷|光)系$/,"Lv$1 · $2 Element"],
@@ -318,7 +318,7 @@ root.querySelectorAll("[title],[placeholder]").forEach(el=>{
 }
 function startI18n(){
 if(LANG!=="en")return;
-try{document.documentElement.lang="en";document.title="Legend Text";}catch(e){}
+try{document.documentElement.lang="en";document.title="Lone Sword Saga";}catch(e){}
 i18nApply(document.body);
 if(typeof MutationObserver==="function"){
 let q=[],raf=0;
@@ -954,7 +954,7 @@ return aMin*1.0+aMax*1.2+dMin*1.0+dMax*1.2+hp*0.22+fix*2+amp*4+red*3+spd*2.4+luc
 // 自动回收要保守（传说/成长件默认不卖），手动回收只认玩家自己按下的锁定
 function isLocked(it){return !!it.grow||!!it.lock;}   // 品质不再算永久保护：传说/神器是否回收由设置里的品质勾选决定
 function isManualLocked(it){return !!(it&&(it.lock||it.grow));}
-const MAT_NAMES={enh:"强化石",star:"升星石",stone:"洗炼石",relic:"古物碎片",zodiac:"生肖石",legacy:"传世令",supreme:"至尊石",hp:"金创药",mp:"气力药"};
+const MAT_NAMES={enh:"强化石",star:"升星石",stone:"洗炼石",relic:"古物碎片",zodiac:"生肖石",legacy:"传承令",supreme:"至尊石",hp:"金创药",mp:"气力药"};
 const MAT_SP={enh:14,star:45,stone:60,relic:12,zodiac:35,legacy:35,supreme:70};
 function matSpOf(k,n){return Math.max(0,Math.round((n||0)*(MAT_SP[k]||10)));}
 function gainMat(k,n){
@@ -1030,7 +1030,7 @@ const lines=[
 {t:"十部位史诗以上且 +12",ok:gearOK},
 {t:"经脉总层 ≥100（当前 "+meri+"）",ok:meri>=100},
 {t:"古物总级 ≥40（当前 "+relic+"）",ok:relic>=40},
-{t:"传世 ≥8 重（当前 "+(S.legacyLv||0)+"）",ok:(S.legacyLv||0)>=8},
+{t:"传承 ≥8 重（当前 "+(S.legacyLv||0)+"）",ok:(S.legacyLv||0)>=8},
 {t:"生肖 ≥5 个（当前 "+(S.zodiac||0)+"）",ok:(S.zodiac||0)>=5},
 {t:"等级 ≥170 且 4 转（当前 Lv"+S.lv+" / "+(S.prestige||0)+" 转）",ok:S.lv>=170&&(S.prestige||0)>=4}
 ];
@@ -1068,7 +1068,7 @@ if(S.realm!==1){notice("界门只对仙界之人显现。","warn");return;}
 if(S.lv<200){notice("需在仙界修到 Lv200 才能撼动界门封印。","warn");return;}
 if(cur&&cur.gate&&cur.hp>0){notice("界门封印正在与你对抗。","warn");return;}
 if(!fightGuard())return;   // 同上：别用界门覆盖掉塔/秘境/天关的当前战
-if(typeof confirm==="function"&&!confirm("打破界门即入大世界，不可回退：旧装备/背包/经脉/古物/生肖/传世/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印失效，金币按 120:1 折灵晶、背包每件另补 2 灵晶。确定开打？"))return;
+if(typeof confirm==="function"&&!confirm("打破界门即入大世界，不可回退：旧装备/背包/经脉/古物/生肖/传承/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印失效，金币按 120:1 折灵晶、背包每件另补 2 灵晶。确定开打？"))return;
 S.hp=stats().hp;S.mp=maxMp();
 const hp=Math.round(2.4e5*CONFIG.monsterHpRate);
 cur={name:"界门封印",lv:200,boss:true,gate:true,ele:4,hp,maxhp:hp,
@@ -1651,12 +1651,12 @@ log((nem?"【宿敌】怨气化形的 ":"【BOSS】")+cur.name+" Lv"+mlv+" 现�
 if(nem){notice("宿敌寻仇：复仇 "+nt+" 重，掉落 ×"+(2+Math.min(3,nt))+"。","warn");nemStory(nt);}
 renderMon();
 }
-// 破碎虚空：大世界满级后的终极挑战，天道是本作天花板
+// 破界证道：大世界满级后的终极挑战，天道是本作天花板
 function canSky(){return S.realm===2&&S.lv>=1000;}
 function spawnHeaven(){
 if(S.realm!==2){notice("天道只回应大世界修士。","warn");return;}
 if(S.skyWin){notice("虚空已碎，天道不再现身。","warn");return;}   // 通关后还能反复点，每次白拿 2 万灵晶
-if(S.lv<levelCap()){notice("需先把大世界修到 Lv1000，再谈破碎虚空。","warn");return;}
+if(S.lv<levelCap()){notice("需先把大世界修到 Lv1000，再谈破界证道。","warn");return;}
 if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，还需 "+Math.max(1,Math.ceil((S.deadEnd-Date.now())/1000))+" 秒才能再战天道。","warn");return;}
 if(cur&&cur.heaven&&cur.hp>0){notice("天道仍在头顶，先打完再说。","warn");return;}
 if(!fightGuard())return;   // 塔/秘境/虚空打到一半点天道，会把当前这战直接覆盖掉
@@ -1671,7 +1671,7 @@ S.mode="boss";S.skyTries=(S.skyTries||0)+1;
 S.hp=st.hp;S.mp=maxMp();S.deadEnd=0;
 try{const lg=$("#log");if(lg)lg.innerHTML="";logBuf=[];logPending=[];}catch(e){}
 goPanel("0");
-log("【破碎虚空】天幕裂开，天道本体降临：生命 "+nf(hp)+"，一击 "+nf(atk)+"（约你半条命）。","boss");
+log("【破界证道】天幕裂开，天道本体降临：生命 "+nf(hp)+"，一击 "+nf(atk)+"（约你半条命）。","boss");
 notice("天道降临，这一战没有退路。","warn");
 renderMon();render();save();
 }
@@ -1762,7 +1762,7 @@ let fire=false;
 if((forceFire||CONFIG.autoCast)&&Date.now()>=(S.fireReady||0)&&S.mp>=SKILLS.fire.mp){
 S.mp-=SKILLS.fire.mp;S.fireReady=Date.now()+SKILLS.fire.cd;
 dmg*=1.7+SkillLevel("fire")*0.05;fire=true;
-tag=tag.indexOf("暴击")>=0?"暴击·烈火":(tag==="致命一击！"?"致命一击·烈火":"烈火剑法");   // 暴击被“烈火剑法”盖掉，日志看不出暴击
+tag=tag.indexOf("暴击")>=0?"暴击·烈火":(tag==="致命一击！"?"致命一击·烈火":"烈焰斩");   // 暴击被“烈焰斩”盖掉，日志看不出暴击
 }
 dmg-=cur.def*0.5;
 dmg=Math.max(1,Math.round(dmg));
@@ -1819,15 +1819,15 @@ monsterAttack(true,st);
 }
 function castShield(q){
 if(deadBlocked())return false;
-if(Date.now()<(S.shieldReady||0)){if(!q)notice("魔法盾还在冷却。","warn");return false;}
+if(Date.now()<(S.shieldReady||0)){if(!q)notice("灵盾术还在冷却。","warn");return false;}
 if(S.mp<SKILLS.shield.mp){if(!q)notice("气力不够开盾。","warn");return false;}
 S.mp-=SKILLS.shield.mp;S.shieldEnd=Date.now()+SKILLS.shield.dur;S.shieldReady=Date.now()+SKILLS.shield.cd;
-bNotice("你凝起【魔法盾】，减伤 "+Math.round(shieldReduce()*100)+"%。","gold");return true;
+bNotice("你凝起【灵盾术】，减伤 "+Math.round(shieldReduce()*100)+"%。","gold");return true;
 }
 function castPoison(q,st){
 if(deadBlocked())return false;
 if(!cur||cur.hp<=0){if(!q)notice("眼前没有怪物。","warn");return false;}
-if(Date.now()<(S.poisonReady||0)){if(!q)notice("施毒术冷却中。","warn");return false;}
+if(Date.now()<(S.poisonReady||0)){if(!q)notice("蚀骨术冷却中。","warn");return false;}
 if(cur.poison>0){if(!q)notice("怪物身上还有残毒。","warn");return false;}
 if(S.mp<SKILLS.poison.mp){if(!q)notice("气力不够施毒。","warn");return false;}
 if(!st)st=stats();
@@ -1838,7 +1838,7 @@ bNotice("你对【"+cur.name+"】施毒，8 回合持续掉血。","good");retur
 function castFire(q,st){
 if(deadBlocked())return false;
 if(!cur||cur.hp<=0){if(!q)notice("眼前没有怪物。","warn");return false;}
-if(Date.now()<(S.fireReady||0)){if(!q)notice("烈火剑法冷却中。","warn");return false;}
+if(Date.now()<(S.fireReady||0)){if(!q)notice("烈焰斩冷却中。","warn");return false;}
 if(S.mp<SKILLS.fire.mp){if(!q)notice("气力不够放烈火。","warn");return false;}
 playerAttack(true,st);return true;
 }
@@ -1881,8 +1881,8 @@ if(cur&&cur.heaven){
 S.skyWin=true;S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
 const rw=Math.round(20000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+rw;
-log("天道在你刀下崩成光尘，虚空终于裂开一线——破碎虚空，达成。灵晶 +"+nf(rw)+"。","gold");
-notice("★ 破碎虚空成功！欢迎来到现实世界：Q群728403008","gold");
+log("天道在你刀下崩成光尘，虚空终于裂开一线——破界证道，达成。灵晶 +"+nf(rw)+"。","gold");
+notice("★ 破界证道成功！欢迎来到现实世界：Q群728403008","gold");
 checkAch();save();render();skyCelebrate();spawn();return;
 }
 if(cur&&cur.gate){
@@ -2059,7 +2059,7 @@ const lose=S.realm===2?0:Math.floor(Math.max(0,S.gold)*0.15);S.gold=Math.max(0,S
 if(wasHeaven){
 log("天道一击，你连残影都没留下。肉身需 "+(SKY_REVIVE_MS/1000)+" 秒才能重组。","warn");
 S.hp=0;S.mp=0;S.mode="normal";cur=null;S.deadEnd=Date.now()+SKY_REVIVE_MS;
-notice("破碎虚空失败，"+(SKY_REVIVE_MS/1000)+" 秒后复活。天道仍非绝境——把灵器与道行再往上堆，它就会倒。","warn");
+notice("破界证道失败，"+(SKY_REVIVE_MS/1000)+" 秒后复活。天道仍非绝境——把灵器与道行再往上堆，它就会倒。","warn");
 render();save();return;
 }
 if(cur&&(cur.mirror||cur.gate)){
@@ -2127,7 +2127,7 @@ autoMergeTick++;
 if(CONFIG.autoMerge&&autoMergeTick%25===0)mergeItems(true);
 autoAdvance();
 if(!cur||cur.hp<=0){if(cur&&cur.hp<=0)winMonster();else if(!S.mjChain)spawn();}
-if(S.shieldEnd&&__now>=S.shieldEnd){log("【魔法盾】消散了。","sys");S.shieldEnd=0;save();}
+if(S.shieldEnd&&__now>=S.shieldEnd){log("【灵盾术】消散了。","sys");S.shieldEnd=0;save();}
 const st=stats();
 if(S.hp>st.hp)S.hp=st.hp;   // 换装把生命上限压低后，别让超上限的血量拖到下一帧才收
 const mpMax=maxMp();   // 一帧只算一次气力上限（原来这个分支里要算 3 次）
@@ -2430,7 +2430,7 @@ if(S.realm===2){if((S.spirit||0)<n*3)return false;S.spirit-=n*3;}
 else{if((S.crystal||0)<n)return false;S.crystal-=n;}
 return true;
 }
-// 大世界拿到的洗炼石/升星石/古物/生肖/传世/至尊都是旧养成材料，用不上；一键折成灵晶
+// 大世界拿到的洗炼石/升星石/古物/生肖/传承/至尊都是旧养成材料，用不上；一键折成灵晶
 const MELT_MAT=[["stone",60],["star",45],["relic",12],["zodiac",35],["legacy",35],["supreme",70]];   // 与 MAT_SP 同口径，别一套材料两个价
 function meltOldMats(){
 if(S.realm!==2){notice("只有大世界才需要熔炼旧材料（凡界/仙界它们都能用）。","warn");return;}
@@ -2462,13 +2462,13 @@ function legacyCost(){const lv=Math.max(0,Math.round(Number(S.legacyLv)||0));ret
 function upLegacy(){
 if(sealedGrow())return;
 const lv0=Math.max(0,Math.round(Number(S.legacyLv)||0));
-if(lv0>=30){notice("传世已 30 重。","warn");return;}
+if(lv0>=30){notice("传承已 30 重。","warn");return;}
 const c=legacyCost();
 const legNeed=1+lv0;
-if(S.mat.legacy<legNeed){notice("传世令不足（需要 ×"+legNeed+"，BOSS 掉落）。","warn");return;}
+if(S.mat.legacy<legNeed){notice("传承令不足（需要 ×"+legNeed+"，BOSS 掉落）。","warn");return;}
 if(S.gold<c.gold||!payCrystal(c.crystal)){notice("需要 "+nf(c.gold)+" 金币 + "+crystalTxt(c.crystal)+"。","warn");return;}
 S.mat.legacy-=legNeed;S.gold-=c.gold;S.legacyLv=lv0+1;
-notice("★ 传世 "+S.legacyLv+" 重，全属性 +"+(S.legacyLv*1.5).toFixed(1)+"%。","gold");render();save();
+notice("★ 传承 "+S.legacyLv+" 重，全属性 +"+(S.legacyLv*1.5).toFixed(1)+"%。","gold");render();save();
 }
 function zodiacCost(){return {stone:S.zodiac+1,gold:Math.round(500*(S.zodiac+1)*(1+S.lv*0.05))};}
 function unlockZodiac(){
@@ -2935,7 +2935,7 @@ const ACHS=[
 {id:"a3",n:"千军",d:"击杀 2000 只",r:30,chk:()=>S.kills>=2000},
 {id:"a4",n:"独当一面",d:"达到 Lv35",r:20,chk:()=>S.lv>=35},
 {id:"a5",n:"第一转",d:"转生一次",r:30,chk:()=>S.prestige>=1},
-{id:"a6",n:"屠龙",d:"击杀 BOSS 1 次",r:20,chk:()=>S.bossKills>=1},
+{id:"a6",n:"斩龙",d:"击杀 BOSS 1 次",r:20,chk:()=>S.bossKills>=1},
 {id:"a7",n:"欧皇",d:"获得传说以上装备",r:20,chk:()=>SLOTS.some(s=>S.eq[s.k]&&S.eq[s.k].q>=4)},
 {id:"a8",n:"百炼",d:"任一装备 +10",r:30,chk:()=>SLOTS.some(s=>S.eq[s.k]&&S.eq[s.k].plus>=10)},
 {id:"a9",n:"图鉴达人",d:"点亮 15 种怪",r:25,chk:()=>Object.keys(S.dex).length>=15},
@@ -2949,7 +2949,7 @@ const ACHS=[
 {id:"a17",n:"天关常客",d:"累计打穿天关 10 次",r:35,chk:()=>(S.tgWins||0)>=10},
 {id:"a18",n:"心魔尽斩",d:"心魔 5 重全清",r:50,chk:()=>(S.xmWin||0)>=5},
 {id:"a19",n:"道行百里",d:"任意道行满 50 层",r:40,chk:()=>Math.max((S.dp.atk||0),(S.dp.def||0),(S.dp.hpm||0),(S.dp.crit||0))>=50},
-{id:"a20",n:"虚空破碎",d:"击败天道，破碎虚空",r:100,chk:()=>!!S.skyWin}
+{id:"a20",n:"虚空破碎",d:"击败天道，破界证道",r:100,chk:()=>!!S.skyWin}
 ];
 var _achN=-1;
 function checkAch(){
@@ -2973,7 +2973,7 @@ stone:{n:"洗炼石",cost:25,fn:q=>{S.mat.stone+=q;}},
 star:{n:"升星石",cost:30,fn:q=>{S.mat.star+=q;}},
 relic:{n:"古物碎片",cost:20,fn:q=>{S.mat.relic+=q;}},
 zodiac:{n:"生肖石",cost:20,fn:q=>{S.mat.zodiac+=q;}},
-legacy:{n:"传世令",cost:40,fn:q=>{S.mat.legacy+=q;}},
+legacy:{n:"传承令",cost:40,fn:q=>{S.mat.legacy+=q;}},
 supreme:{n:"至尊石",cost:50,fn:q=>{S.mat.supreme+=q;}}
 };
 const SEALED_SHOP=["enh","stone","star","relic","zodiac","legacy","supreme"];   // 大世界封印的旧养成材料，buy() 里统一拦
@@ -3087,7 +3087,7 @@ if(!S.skyWin){
 if(S.lv<300)return goalCache="目标：Lv300 起可开天关（每日 3 次，30 秒限时）";
 if(S.lv<500)return goalCache="目标：Lv500 解锁试炼塔，50 层拿保底券与灵晶";
 if(S.lv<900)return goalCache="目标：Lv900 解锁虚空裂隙，打穿必掉专属灵器";
-return goalCache="目标：Lv1000 挑战天道，破碎虚空";
+return goalCache="目标：Lv1000 挑战天道，破界证道";
 }
 return goalCache="目标：虚空已碎，随便刷——灵晶、灵器、道行，想堆哪条堆哪条";
 }
@@ -3114,7 +3114,7 @@ const affTxt=monAffText(cur);
 const ed=expDecay(cur.lv);
 let gap="";
 if(!cur.boss&&!cur.elite){const d=cur.lv-S.lv;gap=d<=-5?"轻松":(d>=6?"凶险":"持平");}
-_monLvTxt=(tLeft?("限时 "+tLeft+"s · "):"")+(cur.heaven?("Lv"+cur.lv+" · 天道 · 破碎虚空"):("Lv"+cur.lv+" · "+(ELE[cur.ele]||"无")+"系"+(affTxt?" · 词缀 "+affTxt:"")+(cur.shield>0?" · 护盾 "+cur.shield:"")+(ed<1?" · 经验"+Math.round(ed*100)+"%":"")+(gap?" · "+gap:"") ));
+_monLvTxt=(tLeft?("限时 "+tLeft+"s · "):"")+(cur.heaven?("Lv"+cur.lv+" · 天道 · 破界证道"):("Lv"+cur.lv+" · "+(ELE[cur.ele]||"无")+"系"+(affTxt?" · 词缀 "+affTxt:"")+(cur.shield>0?" · 护盾 "+cur.shield:"")+(ed<1?" · 经验"+Math.round(ed*100)+"%":"")+(gap?" · "+gap:"") ));
 }
 tEl("monName",_monNameTxt);
 tEl("monLv",_monLvTxt);
@@ -3199,7 +3199,7 @@ tEl("tHp","生命 "+Math.max(0,Math.round(S.hp))+" / "+st.hp);
 wEl("pMp",Math.min(100,S.mp/_mpM*100)+"%");
 tEl("tMp","气力 "+Math.round(S.mp)+" / "+_mpM);
 wEl("pExp",(_cap?100:Math.min(100,S.exp/_nv*100))+"%");
-tEl("tExp",(_cap?"已满级 Lv"+S.lv+(S.realm===0?"（需渡雷劫）":S.realm===1?"（需破界门）":S.skyWin?"（虚空已碎）":"（可破碎虚空）"):"经验 "+Math.round(S.exp/_nv*100)+"% Lv"+S.lv+(_dbl?"（双倍）":"")));
+tEl("tExp",(_cap?"已满级 Lv"+S.lv+(S.realm===0?"（需渡雷劫）":S.realm===1?"（需破界门）":S.skyWin?"（虚空已碎）":"（可破界证道）"):"经验 "+Math.round(S.exp/_nv*100)+"% Lv"+S.lv+(_dbl?"（双倍）":"")));
 renderMon();renderSkillBtns();
 const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
 tEl("btnBoss",bLeft>0?"BOSS 冷却 "+bLeft+"s":"挑战 BOSS");
@@ -3364,7 +3364,7 @@ push("专属灵器",artN+" / 6 件",artN,6,"六件套齐转灵晶");
 push("试炼塔","最高 "+(S.tower.best||0)+" / 50 层",S.tower.best||0,50,"每 10 层一层三星");
 push("心魔劫","已斩 "+(S.xmWin||0)+" / 5 重",S.xmWin||0,5,"清完加永久属性");
 push("道行","最高 "+Math.max(S.dp.atk||0,S.dp.def||0,S.dp.hpm||0,S.dp.crit||0)+" / 50 层",Math.max(S.dp.atk||0,S.dp.def||0,S.dp.hpm||0,S.dp.crit||0),50,"每 50 层一次里程碑");
-push("天道",S.skyWin?"已破碎":"Lv"+S.lv+" / 1000",S.skyWin?1000:S.lv,1000,S.skyWin?"已完成":"破碎虚空");   // 已破碎时进度条原来是 0.1%，应为满
+push("天道",S.skyWin?"已破碎":"Lv"+S.lv+" / 1000",S.skyWin?1000:S.lv,1000,S.skyWin?"已完成":"破界证道");   // 已破碎时进度条原来是 0.1%，应为满
 }
 return out;
 }
@@ -3486,7 +3486,7 @@ c.appendChild(pr);
 box.appendChild(c);
 });
 const tip=D("foot");
-tip.textContent="旧装备、经脉、古物、生肖、传世、魔魂、至尊、幻化、称号、特戒已全部封印，不再计入属性。";
+tip.textContent="旧装备、经脉、古物、生肖、传承、魔魂、至尊、幻化、称号、特戒已全部封印，不再计入属性。";
 box.appendChild(tip);
 return;
 }
@@ -3524,7 +3524,7 @@ const base=[
 ];
 const adv=[
 ["转生",S.prestige+" 转"],["转生点",S.attr.pts+"（强 "+S.attr.atk+" / 铁 "+S.attr.def+" / 体 "+S.attr.hp+"）"],
-["传世",S.legacyLv+" 重（+"+(S.legacyLv*1.5).toFixed(1)+"% 全属性）"],
+["传承",S.legacyLv+" 重（+"+(S.legacyLv*1.5).toFixed(1)+"% 全属性）"],
 ["魔魂",S.soulLv+" 级（攻击 +"+(S.soulLv*2)+"%）"],
 ["生肖",S.zodiac+" / 12"],["泡点",Math.floor(S.point)],
 ["图鉴",Object.keys(S.dex).length+" 种"],["击杀",nf(S.kills)+" / BOSS "+nf(S.bossKills)],
@@ -3642,7 +3642,7 @@ const acts1=D("acts");
 const b1=D("mini b");b1.textContent="重铸灵器";
 b1.onclick=()=>{goPanel("2");toast("已跳到角色页，点各部位右下角的「重铸」即可洗词条","good");};
 acts1.appendChild(b1); c1.appendChild(acts1);box.appendChild(c1);
-sec("破碎虚空","Lv1000 · 天道");
+sec("破界证道","Lv1000 · 天道");
 const cSky=D("card");
 cSky.innerHTML='<div class="row"><span style="color:'+(S.skyWin?"#e0b34a":"#8a877e")+'">天道挑战</span><span class="muted">'+(S.skyWin?"已破碎":"难度 MAX")+'</span></div>'+
 '<div class="sub">修到大世界 Lv1000 后可挑战天道。天道是本作天花板：血量按你自身战力堆到近乎打不动，一击约你半条命，失败不掉等级、不扣灵晶。</div>'+
@@ -3656,7 +3656,7 @@ sec("封印","旧世界养成已封存");
 const c2=D("card");
 const sl=S.sealed||{};
 c2.innerHTML='<div class="row"><span>状态</span><span style="color:#e9a39a">已封印</span></div>'+
-'<div class="sub">装备、灵器、经脉、古物、生肖、传世、魔魂、至尊、幻化、称号、特戒、转生：全部失效，不再提供任何属性。</div>'+
+'<div class="sub">装备、灵器、经脉、古物、生肖、传承、魔魂、至尊、幻化、称号、特戒、转生：全部失效，不再提供任何属性。</div>'+
 '<div class="sub">封存记录：装备 '+Object.keys(sl.eq||{}).length+' 件 · 背包物品 '+(sl.bag||0)+' 件（折算为灵晶）</div>';
 box.appendChild(c2);
 }
@@ -3729,12 +3729,12 @@ const pa2=D("acts");
 const b=D("mini "+cls);b.textContent=t;b.onclick=fn;pa2.appendChild(b);
 });
 c2.appendChild(pa2);box.appendChild(c2);
-sec("传世 · 魔魂 · 生肖","长期养成");
+sec("传承 · 魔魂 · 生肖","长期养成");
 const lc=legacyCost();
 const c3=D("card");
-c3.innerHTML='<div class="row"><span>传世</span><span class="muted">'+S.legacyLv+' / 30 重（+'+(S.legacyLv*1.5).toFixed(1)+'%）</span></div><div class="sub">传世令 ×1 + '+nf(lc.gold)+' 金币 + '+crystalTxt(lc.crystal)+'</div>';
+c3.innerHTML='<div class="row"><span>传承</span><span class="muted">'+S.legacyLv+' / 30 重（+'+(S.legacyLv*1.5).toFixed(1)+'%）</span></div><div class="sub">传承令 ×1 + '+nf(lc.gold)+' 金币 + '+crystalTxt(lc.crystal)+'</div>';
 const a3=D("acts");
-const b3=D("mini "+(S.legacyLv>=30?"off":"y"));b3.textContent=S.legacyLv>=30?"已满":"升传世 令×"+(1+S.legacyLv);b3.onclick=upLegacy;
+const b3=D("mini "+(S.legacyLv>=30?"off":"y"));b3.textContent=S.legacyLv>=30?"已满":"升传承 令×"+(1+S.legacyLv);b3.onclick=upLegacy;
 a3.appendChild(b3);c3.appendChild(a3);box.appendChild(c3);
 const sc=soulCost();
 const c4=D("card");
@@ -3853,7 +3853,7 @@ $("#shopNow").textContent=S.realm===2?("灵晶 "+nf(S.spirit||0)+"（金币在�
 const sl=$("#shopList");sl.innerHTML="";
 const big0=S.realm===2;
 const GOLD=big0?[["hp","金创药",60],["mp","气力药",40]]:[["hp","金创药",60],["mp","气力药",40],["enh","强化石",80]];   // 只给底价，大世界的 3:1 由 mk/buy 统一乘一次   // 大世界金币是废币：药水改按灵晶 3:1 标价，强化石已封印不上架
-const CRY=[["stone","洗炼石",25],["star","升星石",30],["relic","古物碎片",20],["zodiac","生肖石",20],["legacy","传世令",40],["supreme","至尊石",50]];
+const CRY=[["stone","洗炼石",25],["star","升星石",30],["relic","古物碎片",20],["zodiac","生肖石",20],["legacy","传承令",40],["supreme","至尊石",50]];
 const mk=(key,n,cost,curName)=>{
 const mul=(S.realm===2&&curName==="灵晶")?3:1;   // 大世界灵晶价 = 原价 3:1，按钮与标价得同步
 const priceOf=q=>Math.round(Math.round(cost*q*(q>=10?0.95:1))*mul);   // 与 buy() 的整批折扣同口径
@@ -3874,10 +3874,10 @@ dw.innerHTML='<div class="sub">大世界成长消耗统一用【灵晶】：水�
 sl.appendChild(dw);
 }
 if(big){
-// 大世界里洗炼石/升星石/古物/生肖/传世/至尊都随旧养成封印了，再花灵晶买等于买废料
+// 大世界里洗炼石/升星石/古物/生肖/传承/至尊都随旧养成封印了，再花灵晶买等于买废料
 const hx=D("sec-t");hx.textContent="材料商店";sl.appendChild(hx);
 const dx=D("card");
-dx.innerHTML='<div class="sub">洗炼石、升星石、古物碎片、生肖石、传世令、至尊石在凡界/仙界才有用；进入大世界后这套养成已封印，本店暂不上架，别花灵晶买废料。</div>';
+dx.innerHTML='<div class="sub">洗炼石、升星石、古物碎片、生肖石、传承令、至尊石在凡界/仙界才有用；进入大世界后这套养成已封印，本店暂不上架，别花灵晶买废料。</div>';
 const da=D("acts");
 const mb=D("mini y");mb.textContent="熔炼旧材料 → 灵晶";mb.onclick=meltOldMats;
 da.appendChild(mb);dx.appendChild(da);sl.appendChild(dx);
@@ -3890,7 +3890,7 @@ const rb0=$("#resoBox");if(rb0)rb0.innerHTML='<div class="card">'+resoHintHtml()
 const hold=D("foot");
 hold.textContent=big?("持有：强化石 "+S.mat.enh+" · 金创药 "+S.mat.hp+" · 气力药 "+S.mat.mp+"（其余材料已随旧养成封印）")
 :("持有：强化石 "+S.mat.enh+" · 洗炼石 "+S.mat.stone+" · 升星石 "+S.mat.star+
-" · 古物碎片 "+S.mat.relic+" · 生肖石 "+S.mat.zodiac+" · 传世令 "+S.mat.legacy+" · 至尊石 "+S.mat.supreme);
+" · 古物碎片 "+S.mat.relic+" · 生肖石 "+S.mat.zodiac+" · 传承令 "+S.mat.legacy+" · 至尊石 "+S.mat.supreme);
 sl.appendChild(hold);
 }
 function renderQuest(){
@@ -3932,7 +3932,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.99";
+const VER="5.00";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4469,7 +4469,7 @@ if(S.gift.pack){notice("这个礼包已经领过了。","warn");inp.value="";ret
 S.gift.pack=1;
 gainCrystal(1888);S.gold+=3000000;
 S.mat.enh+=30;S.mat.stone+=20;S.mat.star+=10;S.mat.relic+=20;S.mat.zodiac+=10;S.mat.legacy+=5;S.mat.supreme+=5;
-notice("★ 大礼包："+crystalTxt(1888)+"、金币 ×300万、强化石 30、洗炼石 20、升星石 10、碎片 20、生肖石 10、传世令 5、至尊石 5。","gold");
+notice("★ 大礼包："+crystalTxt(1888)+"、金币 ×300万、强化石 30、洗炼石 20、升星石 10、碎片 20、生肖石 10、传承令 5、至尊石 5。","gold");
 inp.value="";checkAch();render();save();
 }else if(code==="fornowai"){
 S.gift=S.gift||{};
@@ -4551,7 +4551,7 @@ function renderSet(){
 const lz=$("#langZh"),le=$("#langEn");
 if(lz)lz.className="mini "+(LANG==="zh"?"y":"b");
 if(le)le.className="mini "+(LANG==="en"?"y":"b");
-const fv=$("#footVer");if(fv)fv.innerHTML='单文件文字版 · 一剑传世 v'+VER+'<br>无广告、无权限 · 自动存档 + 本地数据库双备<br>GPL-3.0 开源 · 修改再发行需同样开源';
+const fv=$("#footVer");if(fv)fv.innerHTML='单文件文字版 · 孤剑长歌 v'+VER+'<br>无广告、无权限 · 自动存档 + 本地数据库双备<br>GPL-3.0 开源 · 修改再发行需同样开源';
 const ss=$("#saveStat");if(ss)ss.innerHTML=saveStatHtml();
 applyUiMode(S.uiMode);
 const tf=mapTier();
@@ -4681,7 +4681,7 @@ starterKit();
 S.hp=stats().hp;S.mp=maxMp();   // 原来写死 80，1 级气力上限 68，开局显示 80/68
 log("你在新手村醒来，身上是一整套 1 级白装（10 部位）。","sys");
 log("挂机自动打怪、开盾、施毒、捡装回收；技能条可手动释放。","sys");
-log("养成页有泡点、经脉、转生、传世、生肖、图鉴、古物、魔魂、强化、升星。","sys");
+log("养成页有泡点、经脉、转生、传承、生肖、图鉴、古物、魔魂、强化、升星。","sys");
 }
 if(S.lv<=5&&Object.keys(S.eq||{}).length===0)starterKit();
 S.auto=CONFIG.autoFight!==false;   // 自动挂机以设置页为准，S.auto 只是运行态
