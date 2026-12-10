@@ -1,7 +1,7 @@
-version: 5.03
+version: 5.04
 built: 2026-12-10
-bytes: 294425
-md5: 2b0703d1c04fcb6b2fd813aee96d5116
-source: 304103
+bytes: 295253
+md5: 40ed07471e3ca4574d5f59756fa8e894
+source: 304942
 license: GPL-3.0
-changes: 日志同帧置顶顺序修正；脏档普通装备词条按部位上限裁剪；每日宝箱/转生次数脏值钳位
+changes: 智能清理保留唯一升级件；背包重绘保留滚动位置；日常宝箱提示补齐折算灵晶；大世界角色页少算一次 stats
