@@ -1847,7 +1847,8 @@ if(!st)st=stats();
 if(S.hp<st.hp*0.85)castShield(true);
 if(cur&&cur.hp>0&&cur.poison<=0)castPoison(true,st);
 if(cur&&cur.hp>0&&Date.now()>=(S.fireReady||0)&&S.mp>=SKILLS.fire.mp)castFire(true,st);   // 自动施法原来漏了烈火，只有手动按钮能放
-if(S.mp<maxMp()*0.35)S.mp=Math.min(maxMp(),S.mp+Math.round(4+S.lv*0.8));
+const _mpM=maxMp();
+if(S.mp<_mpM*0.35)S.mp=Math.min(_mpM,S.mp+Math.round(4+S.lv*0.8));
 }
 let _celebTimer=0;
 function endSkyCeleb(){
@@ -1957,9 +1958,10 @@ const decay=expDecay(cur.lv);
 const gain=Math.round(cur.exp*decay*(worldEvNow()==="tide"?1.5:1));
 runStat.exp+=gain;runStat.kill=(runStat.kill||0)+1;S.killSafe=(S.killSafe||0)+1;if(S.killSafe>=30)S.deathStreak=0;   // 连杀 30 只不断，说明这套强度稳了
 if(S.realm!==2)S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再写出 NaN
-S.lastKill=Date.now();
-if(S.prevKill){const dt=Date.now()-S.prevKill;if(dt>0&&dt<120000)S.avgKill=Math.round(((S.avgKill||0)*0.8)+dt*0.2);}
-S.prevKill=Date.now();
+const __kn=Date.now();   // 一帧取一次：击杀节奏不需要三次系统调用
+S.lastKill=__kn;
+if(S.prevKill){const dt=__kn-S.prevKill;if(dt>0&&dt<120000)S.avgKill=Math.round(((S.avgKill||0)*0.8)+dt*0.2);}
+S.prevKill=__kn;
 if(S.realm!==2)rateAcc.g+=(cur.gold||0);   // 大世界怪物给的是废金币，进 rate.g 会离线按 120:1 折成灵晶（凭空生钱）
 rateAcc.e+=gain;rateAcc.ms+=CONFIG.tickMs;
 dailyAdd("kills",1);dailyAdd("gold",S.realm===2?0:cur.gold);
@@ -2117,6 +2119,7 @@ if(S.deadEnd){
 if(__now<S.deadEnd){flushBagDirty();renderFast();return;}
 S.deadEnd=0;S.hp=stats().hp;S.mp=maxMp();
 log("你从虚空裂隙里爬了回来，衣衫褴褛，尚有余力再试一次。","good");
+if(!cur&&!S.mjChain)spawn();   // 手动挂机档复活后没人刷怪，会永远停在「寻找猎物…」
 render();save();
 }
 if(!S.auto){flushBagDirty();if(tickN%4===0)renderSkillBtns();renderFast();return;}
@@ -3929,7 +3932,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="4.98";
+const VER="4.99";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3960,11 +3963,21 @@ sw.textContent="自动存档位置："+where+"。每次存档同时写备份，�
 }
 }
 }
+let _ptTs=0;
+function pointAccrue(now){
+if(!_ptTs){_ptTs=now;return 0;}
+const dt=Math.max(0,Math.min(3600,(now-_ptTs)/1000));   // 与离线结算同口径封顶 1 小时，后台节流回来后一次补齐
+_ptTs=now;
+const add=CONFIG.pointRate*dt/60;
+if(isFinite(add))S.point=(S.point||0)+add;
+return add;
+}
 function restartTimers(){
 try{clearInterval(tickTimer);clearInterval(saveTimer);}catch(e){}
 tickTimer=setInterval(tick,Math.max(150,CONFIG.tickMs));
+_ptTs=Date.now();
 saveTimer=setInterval(()=>{
-S.point+=CONFIG.pointRate/60*CONFIG.saveSec;
+pointAccrue(Date.now());
 save();
 },Math.max(1,CONFIG.saveSec)*1000);
 }

@@ -1,7 +1,7 @@
-version: 4.98
+version: 4.99
 built: 2026-12-10
-bytes: 291915
-md5: 83785bf05aa5c8a0c28d9e6f9d4a3591
-source: 301557
+bytes: 292414
+md5: e8d806ab722006027f04ba4b6517ec33
+source: 302067
 license: GPL-3.0
-changes: 背包卡片复用已算好的 itAgg、批锁走评分缓存；签到连签对时钟回拨/未来日期与超大天数做兜底；清掉 normalizeState 里重复的 rec/towerRun 清洗
+changes: 天道复活后补刷怪（手动档不再空场）；泡点改按真实流逝时间累计并封顶 1 小时；技能回复与击杀结算去掉重复取值
