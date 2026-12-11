@@ -1,7 +1,6 @@
-version: 5.08
-built: 2026-12-11
-bytes: 297366
-md5: 374401fc463cbb88c07284f274ed84fc
-source: 307082
-changes: 自动合成不再吞「稀有词条保护」件；庆功 30 秒内改设置不再偷偷重开挂机；角色详情页复用已算好的属性，每帧少算一遍
-license: GPL-3.0
+version 5.09
+built 2026-12-11
+bytes 298638
+md5 3e7bd9e1e7bc55360aa7cbe30a942940
+source 308364
+changes 大世界日常任务改为可达成组合(k/b/re/mj)+转生每日次数跨天归零

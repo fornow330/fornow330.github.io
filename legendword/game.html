@@ -1558,6 +1558,7 @@ if(!opt.ticket&&!opt.ptr){
 S.rerollCnt=(S.rerollCnt||0)+1;
 if(S.rerollCnt%10===0){S.ticket=(S.ticket||0)+1;extraMsg=" 洗练满 10 次，保底券 +1。";}
 }
+dailyAdd("reArt",1);   // 大世界日常「重铸灵器 3 次」的计数
 notice(((opt.ticket||opt.ptr)?"定向洗练（锁定类型「"+kindName+"」）：":"重铸完成：")+it.affs.length+" 条词条已重新随机"+(lkIdx.length?"（锁定 "+lkIdx.length+" 条保持原值）":"")+(it.grow?"（专属灵器数值比例上调，只升不降）":"")+extraMsg,"good");
 render();save();
 }
@@ -1955,7 +1956,7 @@ S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
 const sp=Math.round((60+Math.floor((S.lv-200)*1.6))*cfg.sp*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
 gainCrystal(4*layer);gainMat("enh",2*layer);
-questAdd("trial",1);   // 大世界每清一层也算一次历练
+questAdd("trial",1);dailyAdd("mj",1);   // 大世界日常「踏破秘境 2 层」的计数
 log("【秘境】"+cfg.n+" 清空：灵晶 +"+nf(sp)+"、"+crystalTxt(4*layer)+"、"+matTxt("enh",2*layer)+"。","gold");
 notice("秘境"+cfg.n+" 通过：灵晶 +"+nf(sp),"gold");
 save();   // 层间有 0.9 秒延时，先落盘：关页面/崩溃不该吞掉这一层的奖励
@@ -2564,10 +2565,15 @@ notice("★ 幻化 "+S.transmog+" 阶：全属性 +"+(S.transmog*3)+"%（每阶 
 const PRESTIGE_LV=35,PRESTIGE_STEP=35,PRESTIGE_COST=5,PRESTIGE_DAILY=3;
 // 转生门槛：第 1 转 35 级，之后每转 +35 级（第 4 转要 140 级）
 function prestigeReq(){return PRESTIGE_LV+(S.prestige||0)*PRESTIGE_STEP;}
+function prestigeLeft(){   // 转生次数是「每日」额度：日期没变才算数，只读字段会在零点后继续显示昨天的 0 次
+if(!S.daily||S.daily.d!==dayKey())return PRESTIGE_DAILY;
+return Math.max(0,PRESTIGE_DAILY-(S.prestigeToday||0));
+}
 function doPrestige(){
 if(S.realm!==0){notice("只有凡界才能转生；大世界不继承转生加成。","warn");return;}
 if((S.prestige||0)>=4){notice("凡界最多 4 转，转满就去渡雷劫吧。","warn");return;}   // 存档会把 >4 转钳回 4，这里不拦就白转
-if((S.prestigeToday||0)>=PRESTIGE_DAILY){notice("今日转生次数已用完（"+PRESTIGE_DAILY+"/"+PRESTIGE_DAILY+"），明天再来。","warn");return;}
+if(S.daily.d!==dayKey())resetDaily();   // 零点过后没杀怪/没领福利时，prestigeToday 还是昨天的数，先归零再判次数
+if(prestigeLeft()<=0){notice("今日转生次数已用完（"+PRESTIGE_DAILY+"/"+PRESTIGE_DAILY+"），明天再来。","warn");return;}
 const req=prestigeReq();
 if(S.lv<req){notice("第 "+(S.prestige+1)+" 转要 Lv"+req+"，你现在 Lv"+S.lv+"。","warn");return;}
 if(deadBlocked())return;
@@ -2890,7 +2896,7 @@ notice("历练完成：经验 "+nf(gain)+"、强化石 ×3、"+crystalTxt(5)+(up
 checkAch();render();save();
 }
 function resetDaily(){
-S.daily={d:dayKey(),kills:0,gold:0,drops:0,boss:0,rec:0,merge:0};
+S.daily={d:dayKey(),kills:0,gold:0,drops:0,boss:0,rec:0,merge:0,reArt:0,mj:0};
 S.dailyClaim={};S.dailyChest=0;S.prestigeToday=0;
 }
 function dailyAdd(k,v){
@@ -2904,9 +2910,17 @@ const DAILY=[
 {id:"r",n:"回收 20 件装备",goal:20,cur:()=>S.daily.rec,rew:"水晶 ×10、洗炼石 ×2"},
 {id:"m",n:"合成 3 次",goal:3,cur:()=>S.daily.merge,rew:"水晶 ×10、古物碎片 ×2"}
 ];
+// 大世界不掉普通装备，「回收 20 件」「合成 3 次」永远凑不满，宝箱等于关门：换成两件大世界真能做的事
+const DAILY2=[
+{id:"k",n:"击杀 300 只怪",goal:300,cur:()=>S.daily.kills,rew:"水晶 ×15、强化石 ×5"},
+{id:"b",n:"击杀 BOSS 3 次",goal:3,cur:()=>S.daily.boss,rew:"水晶 ×20、升星石 ×2"},
+{id:"re",n:"重铸灵器 3 次",goal:3,cur:()=>(S.daily.reArt||0),rew:"水晶 ×10、洗炼石 ×2"},
+{id:"mj",n:"踏破秘境 2 层",goal:2,cur:()=>(S.daily.mj||0),rew:"水晶 ×10、古物碎片 ×2"}
+];
+function dailyList(){return S.realm===2?DAILY2:DAILY;}
 function claimDaily(id,quiet){
 if(S.daily.d!==dayKey())resetDaily();
-const t=DAILY.find(x=>x.id===id);if(!t)return;
+const t=dailyList().find(x=>x.id===id);if(!t)return;
 if(S.dailyClaim[id]){notice("今天已领过了。","warn");return;}
 if(t.cur()<t.goal){notice("还没完成："+t.cur()+" / "+t.goal,"warn");return;}
 S.dailyClaim[id]=1;
@@ -2914,14 +2928,16 @@ if(id==="k"){gainCrystal(15);gainMat("enh",5);}
 if(id==="b"){gainCrystal(20);gainMat("star",2);}
 if(id==="r"){gainCrystal(10);gainMat("stone",2);}
 if(id==="m"){gainCrystal(10);gainMat("relic",2);}
+if(id==="re"){gainCrystal(10);gainMat("stone",2);}
+if(id==="mj"){gainCrystal(10);gainMat("relic",2);}
 if(!quiet)notice("领取每日任务："+dailyRew(t),"gold");   // 一键领取时别刷 4 条提示，最后再报总数
 else log("领取每日任务："+dailyRew(t),"gold");
 if(!quiet){render();save();}
 }
-function dailyAllDone(){return DAILY.every(t=>S.dailyClaim[t.id]);}
+function dailyAllDone(){return dailyList().every(t=>S.dailyClaim[t.id]);}
 // 奖励文案要跟着世界走：大世界水晶会折成灵晶，写死「水晶 ×15」会让玩家以为发错钱
 function dailyRew(t){
-const m={k:[15,"enh",5],b:[20,"star",2],r:[10,"stone",2],m:[10,"relic",2]}[t.id]||[0,"enh",0];
+const m={k:[15,"enh",5],b:[20,"star",2],r:[10,"stone",2],m:[10,"relic",2],re:[10,"stone",2],mj:[10,"relic",2]}[t.id]||[0,"enh",0];
 return crystalTxt(m[0])+"、"+matTxt(m[1],m[2]);
 }
 function claimDailyChest(){
@@ -3747,7 +3763,7 @@ sec("转生","35 级首转 · 每转门槛 +35 级");
 const req=prestigeReq();
 const can=S.lv>=req;
 const c2=D("card");
-c2.innerHTML='<div class="row"><span style="color:#f0d093">'+S.prestige+' 转</span><span class="muted">今日剩 '+(PRESTIGE_DAILY-(S.prestigeToday||0))+' / '+PRESTIGE_DAILY+'</span></div>'+
+c2.innerHTML='<div class="row"><span style="color:#f0d093">'+S.prestige+' 转</span><span class="muted">今日剩 '+prestigeLeft()+' / '+PRESTIGE_DAILY+'</span></div>'+
 '<div class="sub">每次消耗 5 级修为（等级 -5），+3 属性点；每转 +10% 攻、+8% 生命防御。</div>'+
 '<div class="sub">第 '+(S.prestige+1)+' 转需要 Lv'+req+'（当前 Lv'+S.lv+'）</div>'+
 '<div class="sub" style="color:'+(can?"#9be0a2":"#e9a39a")+'">'+(can?"条件已满足：转完下次要 Lv"+(req+PRESTIGE_STEP)+"。":"还差 "+(req-S.lv)+" 级。")+'</div>'+
@@ -3840,7 +3856,7 @@ a.appendChild(b);c.appendChild(a);sb.appendChild(c);
 if(S.daily.d!==dayKey())resetDaily();   // 跨天要在打开福利页时重置；原来借 dailyAdd("kills",0) 干这事，纯副作用
 $("#dailyDate").textContent=S.daily.d;
 const dl=$("#dailyList");dl.innerHTML="";
-DAILY.forEach(t=>{
+dailyList().forEach(t=>{
 const got=S.dailyClaim[t.id],v=Math.min(t.goal,t.cur());
 const d=D("card");
 const pct=Math.min(100,Math.round(v/t.goal*100));
@@ -3856,15 +3872,15 @@ const allBtn=D("mini y");allBtn.style.marginTop="6px";
 allBtn.textContent="一键领取全部可领";
 allBtn.onclick=()=>{
 let n=0;
-DAILY.forEach(t=>{if(!S.dailyClaim[t.id]&&t.cur()>=t.goal){claimDaily(t.id,true);n++;}});   // 批量领取不逐项全量重绘+存档
+dailyList().forEach(t=>{if(!S.dailyClaim[t.id]&&t.cur()>=t.goal){claimDaily(t.id,true);n++;}});   // 批量领取不逐项全量重绘+存档
 if(!n)notice("现在没有可领的每日任务。","warn");else{notice("已领取 "+n+" 项每日奖励。","gold");render();save();}
 };
 dl.appendChild(allBtn);
 (function(){
-const done=DAILY.filter(t=>S.dailyClaim[t.id]).length;
+const dl0=dailyList(),done=dl0.filter(t=>S.dailyClaim[t.id]).length;
 const cd=D("card");
 const chestDone=!!S.dailyChest,all=dailyAllDone();
-cd.innerHTML='<div class="row"><span style="color:'+(chestDone?"#6b6870":"#e0b34a")+'">日常全清宝箱</span><span class="muted">'+done+' / '+DAILY.length+'</span></div>'+
+cd.innerHTML='<div class="row"><span style="color:'+(chestDone?"#6b6870":"#e0b34a")+'">日常全清宝箱</span><span class="muted">'+done+' / '+dl0.length+'</span></div>'+
 '<div class="sub">领完全部每日任务可再开：'+crystalTxt(30)+(S.realm===2?"、灵晶折算":"、强化石 ×3、升星石 ×2、古物碎片 ×2、金币")+'。</div>';
 const ca=D("acts");
 const cb=D("mini "+(chestDone?"off":(all?"y":"off")));
@@ -3960,7 +3976,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.08";
+const VER="5.09";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4087,7 +4103,7 @@ st.rec=Object.assign({},b.rec,st.rec||{});
 if(!Array.isArray(st.rec.q)||st.rec.q.length!==6)st.rec.q=[true,true,true,false,false,false].slice();
 st.rate=Object.assign({g:0,e:0,sp:0},(st.rate&&typeof st.rate==="object")?st.rate:{});   // 缺 sp 的旧档离线结算会算出 NaN
 st.daily=Object.assign({},b.daily,(st.daily&&typeof st.daily==="object")?st.daily:{});
-["kills","gold","drops","boss","rec","merge"].forEach(k=>st.daily[k]=Math.floor(Math.max(0,num(st.daily[k],0,0))));
+["kills","gold","drops","boss","rec","merge","reArt","mj"].forEach(k=>st.daily[k]=Math.floor(Math.max(0,num(st.daily[k],0,0))));
 st.daily.d=typeof st.daily.d==="string"?st.daily.d:"";
 st.dailyClaim=(st.dailyClaim&&typeof st.dailyClaim==="object")?st.dailyClaim:{};
 st.dailyChest=st.dailyChest?1:0;
