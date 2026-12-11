@@ -2223,7 +2223,7 @@ log("◆ 掉落 "+fullName(it)+"  "+itemSub(it),"drop");
 autoEquip(it);
 enforceBag();
 if(S.bag.length>S.bagCap){const bi=S.bag.indexOf(it);
-if(bi>=0){S.bag.splice(bi,1);log("背包已满且清不动（锁定/稀有/未勾品质），「"+fullName(it)+"」这次没能收进来。","warn");}}   // 否则全锁定时背包会一路涨到几百件
+if(bi>=0){S.bag.splice(bi,1);dailyAdd("drops",-1);runStat.drop=Math.max(0,runStat.drop-1);log("背包已满且清不动（锁定/稀有/未勾品质），「"+fullName(it)+"」这次没能收进来。","warn");}}   // 否则全锁定时背包会一路涨到几百件
 bagDirty=1;   // 交给下一帧统一重绘，别再每掉一件重建整页
 }
 function autoEquip(it){
@@ -2325,7 +2325,7 @@ S.eq[s.k]=it;S.bag.splice(i,1);if(old)S.bag.push(old);S.equipCount=(S.equipCount
 }
 if(changed){bagDirty=1;enforceBag();}
 if(changed){const __bp1=calcPower(stats()),__bd=__bp1-__bp0;notice("一键换装完成，换上 "+changed+" 件更好的"+(__bd?"，战力 "+(__bd>0?"+":"")+nf(__bd):"")+"。","good");}
-else notice("背包里没有更好的装备。","warn");
+else notice(S.realm===2?"大世界不掉普通装备，没有可换的件。":"背包里没有更好的装备"+(S.bag.length?"":"（背包是空的）")+"。","warn");
 render();save();
 }
 const BAG_MAX=120;
@@ -2748,7 +2748,8 @@ acts.appendChild(rb);
 }
 if(done){
 const sw=D("mini "+(f>=best-2?"g":"off"));
-sw.textContent="扫荡 +"+nf(towerSweepSp(f))+" 灵晶";
+const swLeft=Math.max(0,Math.ceil(((S.sweepReady||0)-Date.now())/1000));
+sw.textContent="扫荡 +"+nf(towerSweepSp(f))+" 灵晶"+(swLeft?" · 冷却 "+swLeft+"s":"");
 sw.onclick=()=>sweepTower(f);
 acts.appendChild(sw);
 }
@@ -3317,7 +3318,7 @@ evTxt=left<=0?"下一场大世界事件即将开启":"下一场大世界事件�
 if(evTxt!==_evTxt){_evTxt=evTxt;evLine.textContent=evTxt;}   // 同一分钟内文字不变，别每次动作都重写一遍文本节点
 }
 if(E("towerPanel")&&E("towerPanel").style.display!=="none"){
-const ts=[S.tower&&S.tower.best,S.tower&&S.tower.end,S.spirit,S.ticket,S.sweepReady>Date.now()?1:0,(function(){const st2=S.tower&&S.tower.stars;if(!st2)return 0;let n2=0,c2=0;for(const k in st2){n2++;c2+=st2[k]||0;}return n2+"*"+(c2);})()].join("|");
+const ts=[S.tower&&S.tower.best,S.tower&&S.tower.end,S.spirit,S.ticket,(S.sweepReady>Date.now()?Math.ceil((S.sweepReady-Date.now())/1000):0),(function(){const st2=S.tower&&S.tower.stars;if(!st2)return 0;let n2=0,c2=0;for(const k in st2){n2++;c2+=st2[k]||0;}return n2+"*"+(c2);})()].join("|");
 if(ts!==__towerSig){__towerSig=ts;renderTowerList();}
 }
 if(refreshPanes){
@@ -3329,11 +3330,13 @@ if(on("pane4"))renderWelfare();
 }
 n2El("bagCap",S.bag.length,S.bagCap,(a,b)=>a+" / "+b);
 }
-const __subCache={},__affCache={};   // 背包卡片文本按件缓存：同一件没变就不再重拼 20 多个字段
+const __subCache={},__affCache={};let __cacheN=0;   // 背包卡片文本按件缓存：同一件没变就不再重拼 20 多个字段
 function subOf(it,agg){
 const s=it.plus+"|"+it.star+"|"+it.q+"|"+it.tier+"|"+it.lv+"|"+it.qi+"|"+it.slots;
 const c=__subCache[it.id];if(c&&c.s===s)return c.v;
-const v=itemSub(it,agg);__subCache[it.id]={s,v};return v;
+const v=itemSub(it,agg);__subCache[it.id]={s,v};
+if(++__cacheN>2000){for(const k in __subCache)delete __subCache[k];for(const k in __affCache)delete __affCache[k];__cacheN=0;}   // 长局别让按件缓存无限长
+return v;
 }
 function affOf(it){
 if(!it.affs||!it.affs.length)return "";
@@ -4004,7 +4007,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.12";
+const VER="5.13";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4527,6 +4530,7 @@ S.starterGiven=1;
 SLOTS.forEach(sl=>{S.eq[sl.k]=mkItem(sl.k,1,0,0);});
 }
 function uiCacheReset(){   // 重置/导入存档后，这些渲染缓存还留着上一份档的指纹，命中就会跳过重画（塔列表/怪物行会显示旧内容）
+for(const k in __subCache)delete __subCache[k];for(const k in __affCache)delete __affCache[k];__cacheN=0;   // uid 会从 1 重排，旧档 id=1 的文本会串到新档的装备上
 _monRef=null;_monT=-1;_monSh=-1;_monPo=-1;_monLv=-1;_monNameTxt="";_monLvTxt="";
 _skB=null;_evTxt="";__towerSig="";_achN=-1;goalSig="";goalCache="";questSig="";
 }

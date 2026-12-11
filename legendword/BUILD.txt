@@ -1,6 +1,6 @@
-version 5.12
+version 5.13
 built 2026-12-11
-bytes 301345
-md5 99cc6c1b08f6af7787aa3b3f7f01bd45
-source 311087
-changes 1)bag-overflow-guard 2)star-success-rate 3)expand-price 4)bag-text-cache 5)idb-throttle 6)world-empty-hint 7)enh-fail-text 8)star-fail-text
+bytes 302033
+md5 1f073e719b042fdac3eaefb560a2c2c0
+source 311781
+changes 1)ui-cache-reset 2)sub-cache-cap 3)drop-rollback 4)bestequip-empty 5)sweep-cooldown-label
