@@ -2344,7 +2344,8 @@ notice("背包扩到 "+S.bagCap+" 格。","gold");render();save();
 function mergeItems(silent){
 const groups={};
 for(const it of S.bag){
-if(it.lock)continue;          // 锁定件是玩家的保护开关
+if(it.lock||it.grow)continue;          // 锁定件/专属灵器是玩家的保护开关（v4.95 定的口径：合成只认锁定，95+ 极品率件照样能合）
+if(silent&&S.rec&&S.rec.keepRare&&hasRare(it))continue;   // 自动合成也要尊重「稀有词条保护」：背包一满就半夜把幸运/加深/减免件三合一吃掉
 if(it.plus>0||it.star>0)continue;   // 强化/升过星的件不参与：合出来是 +0 新件，别把 +20 和三颗星吃没
 if(it.q>4)continue;    // 神器不进合成：产物最高只到传说，拿神器合只会降级
 const k=it.slot+"|"+it.q;(groups[k]=groups[k]||[]).push(it);
@@ -2354,7 +2355,7 @@ for(const k in groups){
 const q=parseInt(k.split("|")[1],10);
 if(q<5&&groups[k].length>=3){key=k;break;}
 }
-if(!key){if(!silent)notice("合成规则：同部位同品质 3 合 1；锁定、强化、升星件不参与；最高合出传说。当前没有可合的 3 件。","warn");return 0;}
+if(!key){if(!silent)notice("合成规则：同部位同品质 3 合 1；锁定、强化、升星件不参与（自动合成还会跳过开了稀有保护的件）；最高合出传说。当前没有可合的 3 件。","warn");return 0;}
 const list=groups[key].sort((a,b)=>score(a)-score(b)).slice(0,3);
 const slotKey=list[0].slot,lv=Math.max(...list.map(x=>x.lv)),tier=Math.max(...list.map(x=>x.tier||0)),q=Math.min(4,list[0].q+1);   // 产物封顶传说：传说×3 只是重铸一件新传说
 const merged=new Set(list);
@@ -3542,7 +3543,7 @@ tip.textContent="10 个部位；强化/洗炼/升星在「养成 → 强化」�
 box.appendChild(tip);
 }
 if(charView===1){
-const st=stats();const box=$("#char1");box.innerHTML="";
+const st=st0||stats();const box=$("#char1");box.innerHTML="";   // render() 已经算过一份，别在详情页再算一遍整条属性链
 const base=[
 ["生命",st.hp],["气力",maxMp()],["物理攻击",st.atkMin+" - "+st.atkMax],["防御",st.defMin+" - "+st.defMax],
 ["攻击速度",st.spd+"%"],["幸运",st.luck+" / 12"],["幸运抵抗",st.luckRes],["固伤",st.fix],
@@ -3959,7 +3960,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.07";
+const VER="5.08";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3985,7 +3986,7 @@ function applyRuntime(key){
 if(key===undefined||key==="maxLog")trimLog();
 if(key===undefined||key==="tickMs"||key==="saveSec")restartTimers();
 if(key===undefined||key==="autoFight"){
-S.auto=!!CONFIG.autoFight;   // 「自动挂机」开关要真生效，原来这里无条件置 true，关掉也照打
+if(!S.celebEnd)S.auto=!!CONFIG.autoFight;   // 「自动挂机」开关要真生效；但庆功那 30 秒别把挂机偷偷打开，endSkyCeleb 会按 _celebAuto 恢复
 const sw=$("#saveWhere");
 if(sw){
 let where="浏览器本地存储";
