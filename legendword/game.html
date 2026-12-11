@@ -457,25 +457,31 @@ function itStat(it,k){
 const v=itBase(it,k)+affSum(it,k);
 return (k==="spd"||k==="luck"||k==="amp"||k==="red"||k==="luckRes"||k==="res")?r1(v):Math.round(v);
 }
-const EQK=["atkMin","defMin","hp","spd","luck","fix","amp","red","res","ele"];
-const EQR={spd:1,luck:1,amp:1,red:1,res:1};
-// 单次遍历 10 个装备位直接累加（原先每件装备调 10 次 itStat，每次再遍历一遍词条）
+const EQK=["atkMin","defMin","hp","spd","luck","fix","amp","red","res","ele","luckRes"];
+const EQR={spd:1,luck:1,amp:1,red:1,res:1,luckRes:1};
+// 聚合结果与临时词条表都复用同一份缓冲：stats() 每次战斗帧都要调，原实现每次新建 1 个结果对象 + 每个装备位再新建 1 个词条对象（10 个），挂机时纯属给 GC 添活
+const __eqO={},__eqAf={};
 function eqAgg(){
-const o={};for(let i=0;i<EQK.length;i++)o[EQK[i]]=0;
+const o=__eqO;for(let i=0;i<EQK.length;i++)o[EQK[i]]=0;
 let baseEle=0;
 for(const s of SLOTS){
 const it=S.eq[s.k];if(!it)continue;
 baseEle+=it.ele||0;
 const m=(1+(it.plus||0)*0.08)*(1+(it.star||0)*0.05)*(0.8+(it.qi||50)/100*0.25);
-const b=it.b||{},af={},affs=it.affs;
+const b=it.b||{},af=__eqAf,affs=it.affs;
+for(const k in af)af[k]=0;   // 复用缓冲要先清，不然上一件装备的词条会串味
 if(affs)for(let i=0;i<affs.length;i++){const a=affs[i];if(a&&a.v)af[a.k]=(af[a.k]||0)+a.v;}
 for(let i=0;i<EQK.length;i++){
 const k=EQK[i],bv=b[k];
-const v=(bv?bv*m:0)+(af[k]||0);
+// 词条键是 atk / def（不是 atkMin/defMin）：不并进来，这两类词条洗出来只涨面板、实战一点不加
+let av=af[k]||0;
+if(k==="atkMin")av+=(af.atk||0);
+else if(k==="defMin")av+=(af.def||0);
+const v=(bv?bv*m:0)+av;
 o[k]+=EQR[k]?r1(v):Math.round(v);
 }
 }
-o.spd=r1(o.spd);o.luck=r1(o.luck);o.amp=r1(o.amp);o.red=r1(o.red);o.res=r1(o.res);
+o.spd=r1(o.spd);o.luck=r1(o.luck);o.amp=r1(o.amp);o.red=r1(o.red);o.res=r1(o.res);o.luckRes=r1(o.luckRes);
 o.baseEle=baseEle;return o;
 }
 function meriBonus(){
@@ -497,9 +503,10 @@ if(n>=12){o.atk+=120;o.hp+=1200;o.amp+=12;o.red+=5;}
 return o;
 }
 function titleBonus(){const t=TITLES[S.title||0]||TITLES[0];return {atk:t.atk||0,hp:t.hp||0};}
-let __dexB=null,__dexN=-1,__dexRef=null;
+let __dexB=null,__dexN=-1,__dexRef=null,__dexGen=0;
 function dexBonus(){
-const dn=Object.keys(S.dex||{}).length;
+// 之前每次 stats() 都 Object.keys(S.dex).length：300 种图鉴就是在战斗帧里反复建一个 300 长的数组
+const dn=__dexGen;
 if(__dexB&&__dexRef===S.dex&&__dexN===dn)return __dexB;
 let atk=0,hp=0,fix=0;
 MAPS.forEach((m,i)=>{
@@ -812,7 +819,7 @@ defMax:Math.round((2+lv*0.8+dAdd)*(1+P*0.08+ap.def*0.03)*legM*dkp),
 hp:Math.round((110+lv*26+hAdd)*(1+P*0.08+ap.hp*0.05)*legM*dkp),
 spd:r1(E.spd+mb.spd+(S.transmog||0)*1.2),
 luck:Math.min(12,r1(E.luck+(S.transmog||0)*0.4)),
-luckRes:r1(mb.luckRes+rb.luckRes+(S.specialRing?3:0)),
+luckRes:r1(E.luckRes+mb.luckRes+rb.luckRes+(S.specialRing?3:0)),
 fix:Math.round(E.fix+mb.fix+rb.fix+zb.fix+db.fix+(S.specialRing?30:0)),
 amp:r1(E.amp+mb.amp+rb.amp+zb.amp),
 red:Math.min(70,r1(E.red+mb.red+zb.red)),
@@ -2009,7 +2016,7 @@ log("你击败了【"+name+"】，经验 "+nf(gain)+(decay<1?"（等级压制 "+
 {
 // 图鉴按“怪本体”去重：宿敌名带「（复仇 N 重）」，以前每重都记一条新图鉴，种类数虚高
 const dexName=String(name).replace(/^(精英·|词缀·|宿敌·)/,"").replace(/（复仇 \d+ 重）$/,""),first=!S.dex[dexName];
-S.dex[dexName]=(S.dex[dexName]||0)+1;
+S.dex[dexName]=(S.dex[dexName]||0)+1;__dexGen++;   // 图鉴缓存靠它判断“又点亮了一种”
 if(first&&!boss){gainMat("enh",2);gainCrystal(3);log("◆ 图鉴点亮【"+name+"】："+matTxt("enh",2)+"、"+crystalTxt(3),"drop");}
 }
 if(boss&&!cur.heaven&&!cur.gate&&!cur.mirror&&!cur.mijing&&S.realm===2){
@@ -3952,7 +3959,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.06";
+const VER="5.07";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
