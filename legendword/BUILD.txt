@@ -1,6 +1,6 @@
-version 5.11
+version 5.12
 built 2026-12-11
-bytes 299743
-md5 0425e169996e309c6cb48fc98b66d833
-source 309469
-changes 1)reset-gold 2)skillcost-min 3)world-skill-text 4)bag-card-pool 5)legacy-token-text 6)supreme-cost-text 7)dex-title
+bytes 301345
+md5 99cc6c1b08f6af7787aa3b3f7f01bd45
+source 311087
+changes 1)bag-overflow-guard 2)star-success-rate 3)expand-price 4)bag-text-cache 5)idb-throttle 6)world-empty-hint 7)enh-fail-text 8)star-fail-text

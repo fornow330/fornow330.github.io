@@ -2222,6 +2222,8 @@ S.bag.push(it);dailyAdd("drops",1);
 log("◆ 掉落 "+fullName(it)+"  "+itemSub(it),"drop");
 autoEquip(it);
 enforceBag();
+if(S.bag.length>S.bagCap){const bi=S.bag.indexOf(it);
+if(bi>=0){S.bag.splice(bi,1);log("背包已满且清不动（锁定/稀有/未勾品质），「"+fullName(it)+"」这次没能收进来。","warn");}}   // 否则全锁定时背包会一路涨到几百件
 bagDirty=1;   // 交给下一帧统一重绘，别再每掉一件重建整页
 }
 function autoEquip(it){
@@ -2272,7 +2274,7 @@ S.bag.splice(i,1);bagDirty=1;dailyAdd("rec",1);
 notice("回收 "+fullName(it)+"，得 "+gainTxt+"。","gold");render();save();
 }
 function sellAll(){
-if(!S.bag.length){notice("背包是空的。","warn");return;}
+if(!S.bag.length){notice(S.realm===2?"大世界不掉普通装备，背包里没有可回收的件。":"背包是空的。","warn");return;}
 let g=0,n=0,keep=0,rare=0;const left=[],out=[];const sOf=scCache();
 for(const it of S.bag){
 if(protSell(it)){left.push(it);keep++;continue;}   // 未勾品质/锁定/稀有/极品 95% 都不参与一键全清
@@ -2284,7 +2286,7 @@ S.bag=left;const gt=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
 notice("回收 "+n+" 件，得 "+gt+(keep?"（保留 "+keep+" 件：未勾品质/锁定/稀有/极品）":""),"gold");render();save();
 }
 function smartTidy(){
-if(!S.bag.length){notice("背包是空的。","warn");return;}
+if(!S.bag.length){notice(S.realm===2?"大世界不掉普通装备，没有可清弱的件。":"背包是空的。","warn");return;}
 const sOf=scCache();
 // 「最强」只在该部位可回收的件里评：原来连锁定/稀有件一起评，最强那件恰好在保护名单里时，
 // 这件不可卖，第二名就被当成普通弱件清掉，玩家反而没了唯一能换上的升级件
@@ -2336,10 +2338,17 @@ if(!o){const c=D("card"),acts=D("acts"),b1=D("mini"),b2=D("mini g"),b3=D("mini")
 acts.appendChild(b1);acts.appendChild(b2);acts.appendChild(b3);o=__bagCardPool[i]={c,acts,b1,b2,b3};}
 return o;
 }
-function expandBag(){
-if(S.bagCap>=BAG_MAX){notice("背包已扩到上限 "+BAG_MAX+" 格。","warn");return;}
+function expandPrice(){
+if(S.bagCap>=BAG_MAX)return {gain:0,cost:0,price:0,txt:"背包已满格"};
 const gain=Math.min(10,BAG_MAX-S.bagCap);   // 115 扩到 120 只多 5 格，原来照样收 10 格的钱
 const cost=Math.round((200+S.bagCap*40)*gain/10);
+const price=S.realm===2?cost*3:cost;
+return {gain,cost,price,txt:"扩容 +"+gain+" · "+nf(price)+(S.realm===2?" 灵晶":" 金币")};
+}
+function expandBag(){
+const ep=expandPrice();
+if(!ep.gain){notice("背包已扩到上限 "+BAG_MAX+" 格。","warn");return;}
+const gain=ep.gain,cost=ep.cost;
 if(S.realm===2){   // 大世界金币是废币，扩容改收灵晶（3:1）
 const price=cost*3;
 if((S.spirit||0)<price){notice("扩容需要 "+nf(price)+" 灵晶。","warn");return;}
@@ -2394,7 +2403,7 @@ const enhNeed=1+it.plus;
 if(S.mat.enh<enhNeed){notice("强化石不足（需要 ×"+enhNeed+"，打怪掉、商城买）。","warn");return;}
 S.gold-=cost;S.mat.enh-=enhNeed;
 if(Math.random()<Math.max(0.3,0.92-it.plus*0.045)){it.plus++;notice("★ 强化成功！"+fullName(it)+" → +"+it.plus,"gold");}
-else{const back=Math.round(cost*0.3);S.gold+=back;notice("强化失败，返还 "+nf(back)+" 金币。","warn");}
+else{const back=Math.round(cost*0.3);S.gold+=back;notice("强化失败，返还 "+nf(back)+" 金币（强化石 ×"+enhNeed+" 已消耗）。","warn");}
 checkAch();render();save();
 }
 function rerollCost(it){return Math.round(400*(1+it.q)*(1+it.lv*0.04));}
@@ -2428,7 +2437,7 @@ const c=starCost(it);
 if(S.gold<c){notice("升星需要 "+nf(c)+" 金币。","warn");return;}
 S.gold-=c;S.mat.star-=starNeed;
 if(Math.random()<0.85-it.star*0.05){it.star++;notice("★ 升星成功！"+fullName(it)+" 现在是 ★"+it.star,"gold");}
-else notice("升星失败，石头碎了。","warn");
+else notice("升星失败：升星石 ×"+starNeed+" 与 "+nf(c)+" 金币已消耗。","warn");
 checkAch();render();save();   // 升星也算养成进度，强化有结算、升星原来漏了
 }
 function skillCost(k){
@@ -3320,6 +3329,18 @@ if(on("pane4"))renderWelfare();
 }
 n2El("bagCap",S.bag.length,S.bagCap,(a,b)=>a+" / "+b);
 }
+const __subCache={},__affCache={};   // 背包卡片文本按件缓存：同一件没变就不再重拼 20 多个字段
+function subOf(it,agg){
+const s=it.plus+"|"+it.star+"|"+it.q+"|"+it.tier+"|"+it.lv+"|"+it.qi+"|"+it.slots;
+const c=__subCache[it.id];if(c&&c.s===s)return c.v;
+const v=itemSub(it,agg);__subCache[it.id]={s,v};return v;
+}
+function affOf(it){
+if(!it.affs||!it.affs.length)return "";
+let s=it.q+"|"+it.affs.length;for(const a of it.affs)s+=a.k+"$"+a.v+(a.lock?"L":"")+",";
+const c=__affCache[it.id];if(c&&c.s===s)return c.v;
+const v=affBlock(it);__affCache[it.id]={s,v};return v;
+}
 function affBlock(it){
 if(!it.affs||!it.affs.length)return "";
 return '<div class="aff">'+it.affs.map(a=>'<span style="color:'+affColor(a.k)+'">'+affText(a)+'</span>').join(" ｜ ")+'</div>';
@@ -3336,6 +3357,7 @@ return true;
 }
 function renderBag(){
 bagDirty=0;__bagAt=Date.now();
+const __ex=$("#btnExpand");if(__ex){const ep=expandPrice();if(__ex.textContent!==ep.txt)__ex.textContent=ep.txt;}
 const box=$("#bagList");const __bagTop=box.scrollTop||0;   // 先记滚动位置：换装/锁定/回收后重建列表，原来会直接弹回顶部，翻到第 5 页再点一下又从头看
 box.innerHTML="";
 const chips=$("#bagChips");chips.innerHTML="";
@@ -3381,7 +3403,7 @@ const o=bagCardSlot(ci++),c=o.c;
 const tag=!own?'<b style="color:#9be0a2">该部位空着 · 可穿</b>':
 diff>0?'<b style="color:#6fce8a">比身上强 +'+diff+'</b>':
 diff===0?'<b class="muted">与身上持平</b>':'<b style="color:#7d7a83">比身上弱 '+(-diff)+'</b>';
-c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+(it.lock?"🔒 ":"")+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+itemSub(it,agg)+'</div>'+affBlock(it)+'<div class="sub">'+tag+'</div>';
+c.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+(it.lock?"🔒 ":"")+fullName(it)+'</span><span class="muted">'+it.slotName+'</span></div><div class="sub">'+subOf(it,agg)+'</div>'+affOf(it)+'<div class="sub">'+tag+'</div>';
 const b1=o.b1;b1.className="mini "+(diff>0||!own?"b":"");b1.textContent=diff>0||!own?"穿戴":"仍要穿";b1.onclick=()=>wear(it.id);
 const b2=o.b2;b2.textContent="回收 +"+sellTxt(Math.round(sOf(it)*SELL_ADJ));b2.onclick=()=>sell(it.id);
 const b3=o.b3;b3.className="mini "+(it.lock?"y":"b");b3.textContent=it.lock?"🔒 已锁":"锁定";
@@ -3813,7 +3835,7 @@ d.innerHTML='<div class="row"><span style="color:'+QUAL[it.q].c+'">'+fullName(it
 const acts=D("acts");
 const b1=D("mini b");b1.textContent="强化 "+nf(enhCost(it))+" 石×"+(1+it.plus);b1.onclick=()=>enhance(s.k);
 const b2=D("mini y");b2.textContent="洗炼 1石+"+nf(rerollCost(it));b2.onclick=()=>reroll(s.k);
-const b3=D("mini p");b3.textContent="升星 石×"+(1+it.star)+" "+nf(starCost(it));b3.onclick=()=>starUp(s.k);
+const b3=D("mini p");b3.textContent="升星 石×"+(1+it.star)+" "+nf(starCost(it))+" · "+(85-it.star*5)+"%";b3.onclick=()=>starUp(s.k);
 acts.appendChild(b1);acts.appendChild(b2);acts.appendChild(b3);
 d.appendChild(acts);
 if(it.affs&&it.affs.length){
@@ -3982,7 +4004,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.11";
+const VER="5.12";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4087,7 +4109,7 @@ saveMeta.copies=(saveIdx%9===1)?countSnaps():saveMeta.copies;   // 没必要每 
 let nativeOk=false;
 try{if(window.NativeStore&&window.NativeStore.save){window.NativeStore.save(js);nativeOk=true;}}catch(e){}
 saveMeta.src=nativeOk?"手机私有目录（带备份）":(ok?"浏览器本地存储":"IndexedDB");   // 原来只要 localStorage 写成功就报本地，原生存储成功时文案是错的
-idbPut(js);
+if(saveIdx%3===0||!ok)idbPut(js);   // localStorage 每 5 秒已经写一次，IndexedDB 镜像没必要同频
 }
 let storageWarned=false;
 function storageFull(){
