@@ -154,7 +154,7 @@ skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0
 }
 let S=blank();
 let cur=null,uid=1,tickN=0,bagDirty=0,__bagWarnT=0,__towerSig="",tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0,sp:0};
-let __bagAt=0,__bagTimer=0;   // 背包页重绘节流：挂机时每秒掉好几件，原来每件都整页重建 24 张卡
+let __bagAt=0;   // 背包页重绘节流：挂机时每秒掉好几件，原来每件都整页重建 24 张卡
 function rehydrateUid(){
 let m=0;
 const scan=o=>{if(o&&typeof o.id==="number"&&o.id>m)m=o.id;};
@@ -2103,13 +2103,13 @@ S.deathStreak=0;
 }
 S.hp=stats().hp;S.mp=maxMp();S.mode="normal";cur=null;spawn();save();
 }
-function flushBagDirty(){
+function flushBagDirty(ms){
 if(!bagDirty)return;
 const p=E("pane1");
 if(!p||!p.classList||!p.classList.contains("on"))return;   // 背包页没开就留脏标记，切过去时 goPanel 会重画
 const now=Date.now();
-if(now-(__bagFlushT||0)<500)return;   // 背包页开着时每次掉落都整页重建 24 张卡，合并成 500ms 一次
-__bagFlushT=now;bagDirty=0;
+if(now-(__bagAt||0)<(ms||350))return;   // 挂机掉落很密：整页重建合并到 350ms 一次（v5.05 里 render 与 tick 两套节流重复，统一到这里）
+__bagAt=now;bagDirty=0;
 renderBag();
 }
 function tick(){
@@ -2320,8 +2320,9 @@ render();save();
 }
 const BAG_MAX=120;
 function expandBag(){
-const cost=200+S.bagCap*40;
 if(S.bagCap>=BAG_MAX){notice("背包已扩到上限 "+BAG_MAX+" 格。","warn");return;}
+const gain=Math.min(10,BAG_MAX-S.bagCap);   // 115 扩到 120 只多 5 格，原来照样收 10 格的钱
+const cost=Math.round((200+S.bagCap*40)*gain/10);
 if(S.realm===2){   // 大世界金币是废币，扩容改收灵晶（3:1）
 const price=cost*3;
 if((S.spirit||0)<price){notice("扩容需要 "+nf(price)+" 灵晶。","warn");return;}
@@ -2330,7 +2331,7 @@ S.spirit-=price;
 if(S.gold<cost){notice("扩容需要 "+nf(cost)+" 金币。","warn");return;}
 S.gold-=cost;
 }
-S.bagCap=Math.min(BAG_MAX,S.bagCap+10);
+S.bagCap=Math.min(BAG_MAX,S.bagCap+gain);
 notice("背包扩到 "+S.bagCap+" 格。","gold");render();save();
 }
 function mergeItems(silent){
@@ -3277,11 +3278,7 @@ if(ts!==__towerSig){__towerSig=ts;renderTowerList();}
 }
 if(refreshPanes){
 const on=(id)=>{const e=E(id);return !!(e&&e.classList&&e.classList.contains("on"));};
-if(bagDirty&&on("pane1")){
-const now=Date.now();
-if(now-__bagAt>=350){__bagAt=now;renderBag();}   // 挂机掉落很密，整页重建合并到 350ms 一次；点按钮的路径仍是即时重绘
-else if(!__bagTimer)__bagTimer=setTimeout(()=>{__bagTimer=0;if(bagDirty){__bagAt=Date.now();renderBag();}},350-(now-__bagAt));
-}
+if(bagDirty&&on("pane1"))flushBagDirty();   // 统一走一个节流入口，别再挂 setTimeout：定时器在重置/导入后还会多刷一帧
 if(on("pane2"))renderChar(st);
 if(on("pane3"))renderGrow();
 if(on("pane4"))renderWelfare();
@@ -3955,7 +3952,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.05";
+const VER="5.06";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4466,7 +4463,7 @@ S.mjChain=0;S.towerRun=null;S.tgEnd=0;S.voidEnd=0;S.offReport=null;   // 导入�
 S.bossReady=0;S.trialReady=0;   // BOSS/历练冷却也属于「对方设备的时间戳」，不清就把自己的按钮锁住了
 S.worldEv=null;S.worldEvNext=0;S.evAct=null;S.sweepReady=0;   // 别人的大世界事件/扫荡冷却也不该跟过来
 if(S.hp<=0)S.hp=stats().hp;if(S.mp<=0)S.mp=maxMp();   // 只在空血/空蓝时补满：无条件回满等于给玩家一个免费回血外挂
-cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0,sp:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
+uiCacheReset();__bagAt=0;cur=null;S.mode="normal";logBuf=[];logPending=[];rateAcc={g:0,e:0,ms:0,sp:0};runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";renderLog();spawn();renderChips();applyUiMode(S.uiMode);render();restartTimers();save();
 notice("存档导入成功：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
 }catch(e){
 notice(e&&e.message==="need-gz"?"这段存档需要在线版/新版APK才能解压，请更新后再导入。":"这段存档读不出来，确认复制完整。","warn");
@@ -4477,6 +4474,10 @@ if(S.starterGiven)return;   // 低等级把装备全卸了再切设置，原来�
 S.starterGiven=1;
 SLOTS.forEach(sl=>{S.eq[sl.k]=mkItem(sl.k,1,0,0);});
 }
+function uiCacheReset(){   // 重置/导入存档后，这些渲染缓存还留着上一份档的指纹，命中就会跳过重画（塔列表/怪物行会显示旧内容）
+_monRef=null;_monT=-1;_monSh=-1;_monPo=-1;_monLv=-1;_monNameTxt="";_monLvTxt="";
+_skB=null;_evTxt="";__towerSig="";_achN=-1;goalSig="";goalCache="";questSig="";
+}
 function resetAll(){
 if(!confirm("确定清空存档重来吗？调参解锁状态保留。"))return;
 try{localStorage.removeItem(KEY);for(let i=0;i<3;i++)localStorage.removeItem(KEY+":s"+i);
@@ -4484,6 +4485,7 @@ for(const k in localStorage){if(k.indexOf(KEY+":s")===0)localStorage.removeItem(
 }catch(e){}
 try{if(window.NativeStore&&NativeStore.clear)NativeStore.clear();}catch(e){}
 try{idbClear();}catch(e){}
+uiCacheReset();__bagAt=0;
 S=blank();cur=null;uid=1;rateAcc={g:0,e:0,ms:0,sp:0};logBuf=[];logPending=[];runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};
 bagDirty=1;mapOpen=false;towerAll=false;charView=0;bagView={filter:"all",shown:24,slot:""};logMode=0;goalSig="";questSig="";
 starterKit();
