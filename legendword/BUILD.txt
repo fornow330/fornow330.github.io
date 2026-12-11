@@ -1,6 +1,6 @@
-version 5.14
+version 5.15
 built 2026-12-11
-bytes 302352
-md5 832a94499161d327671d0d8eeb76700f
-source 312108
-changes Lv100-remove-newbie-quest
+bytes 302713
+md5 aa26fa2e73220afea1b61d0f462a3e5e
+source 312466
+changes 1)double-offline-point-fix 2)autoequip-guard 3)newbie-flag-persist

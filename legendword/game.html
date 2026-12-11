@@ -2227,7 +2227,7 @@ if(bi>=0){S.bag.splice(bi,1);dailyAdd("drops",-1);runStat.drop=Math.max(0,runSta
 bagDirty=1;   // 交给下一帧统一重绘，别再每掉一件重建整页
 }
 function autoEquip(it){
-if(!CONFIG.autoEquip)return;   // 锁定只管「不被回收/合成/换下」，更强的锁定件照样可以自动穿上
+if(!CONFIG.autoEquip||!it||!it.slot)return;   // 脏档/异常件缺 slot 时 S.eq[undefined] 会写坏装备表，addItem 抛异常还会把挂机循环打断   // 锁定只管「不被回收/合成/换下」，更强的锁定件照样可以自动穿上
 const old=S.eq[it.slot];
 if(old&&isManualLocked(old))return;   // 只有手动锁定/成长件才拦；传说以上只是不被回收，不该挡住更强的同部位升级
 if(!old||score(it)>score(old)){
@@ -3117,7 +3117,7 @@ function renderQuestLine(){
 const box=$("#questLine");if(!box)return;
 const i=qStep();
 if(S.lv>=100||S.newbieOff){   // Lv100 起新手任务整块撤下，不管有没有领完；用存档标记兜住转生把等级压回 35 的情况
-if(S.lv>=100)S.newbieOff=1;
+if(S.lv>=100&&!S.newbieOff){S.newbieOff=1;save();}   // 只留内存的话，Lv100 刚过就刷新会再冒出来一次
 if(box.style.display!=="none"||box.innerHTML){box.style.display="none";box.innerHTML="";}
 questSig="";return;
 }
@@ -4012,7 +4012,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.14";
+const VER="5.15";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4365,10 +4365,9 @@ dbl.onclick=()=>{
 if((S.point||0)<cost){notice("泡点不够，双倍需要 "+nf(cost)+"。","warn");return;}
 S.point-=cost;
 if(S.realm===2)S.spirit=(S.spirit||0)+(r.total||r.g);else S.gold+=r.g;   // 大世界按合计补一份，正好凑成 2 倍
-S.point+=r.p;
-gainExp(r.e);syncGrowArt();
+gainExp(r.e);syncGrowArt();   // 泡点首份在 offlineSettle 已入账，这里只按按钮写的「泡点 -cost」扣价，别再补一份（否则等于白拿 0.5 倍泡点）
 r.doubled=true;m.style.display="none";S.offReport=null;save();render();
-notice("双倍离线奖励已入账："+(S.realm===2?"灵晶 +"+nf(r.total||r.g):"金币 +"+nf(r.g))+"、经验 +"+nf(r.e)+"、泡点 +"+nf(r.p)+"。","gold");
+notice("双倍离线奖励已入账："+(S.realm===2?"灵晶 +"+nf(r.total||r.g):"金币 "+nf(r.g))+"、经验 +"+nf(r.e)+"，泡点 -"+nf(cost)+"。","gold");
 };
 }
 const resume=$("#btnOffResume"),close=$("#btnOffClose");
