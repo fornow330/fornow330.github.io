@@ -1,6 +1,6 @@
-version 5.09
+version 5.10
 built 2026-12-11
-bytes 298638
-md5 3e7bd9e1e7bc55360aa7cbe30a942940
-source 308364
-changes 大世界日常任务改为可达成组合(k/b/re/mj)+转生每日次数跨天归零
+bytes 299268
+md5 aefe16b5cabf1e6e4fac31304138f0b8
+source 308987
+changes 重置属性空转不扣水晶+技能首级价格归零+大世界技能文案+背包筛选条节点复用
