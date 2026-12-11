@@ -3116,6 +3116,11 @@ let questSig="";
 function renderQuestLine(){
 const box=$("#questLine");if(!box)return;
 const i=qStep();
+if(S.lv>=100||S.newbieOff){   // Lv100 起新手任务整块撤下，不管有没有领完；用存档标记兜住转生把等级压回 35 的情况
+if(S.lv>=100)S.newbieOff=1;
+if(box.style.display!=="none"||box.innerHTML){box.style.display="none";box.innerHTML="";}
+questSig="";return;
+}
 if(i>=NEWBIE.length){box.style.display="none";return;}   // 只按进度隐藏：到 Lv20 就藏会把第 5 步奖励吞掉
 const q=NEWBIE[i],ok=q.done();
 const sig=i+"|"+ok;
@@ -4007,7 +4012,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.13";
+const VER="5.14";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4226,7 +4231,7 @@ st.tower.lv=Math.floor(num(st.tower.lv,1,1,50));st.tower.best=Math.floor(num(st.
 st.tower.stars=(st.tower.stars&&typeof st.tower.stars==="object")?st.tower.stars:{};
 Object.keys(st.tower.stars).forEach(k=>{st.tower.stars[k]=Math.floor(num(st.tower.stars[k],0,0,3));});   // 星级 >3 会让 repeat(3-n) 抛负数异常，整页塔列表崩掉
 st.tower.end=Math.floor(num(st.tower.end,0,0,1e6));   // 浮屠塔是无限的，原来钳 50 会把 100 层之后的进度存档截断
-st.quest=st.quest||null;st.affDex=st.affDex||{};
+st.quest=st.quest||null;st.affDex=st.affDex||{};st.newbieOff=st.newbieOff?1:0;
 if(st.quest&&typeof st.quest==="object"){
 st.quest.step=Math.floor(num(st.quest.step,0,0,NEWBIE.length));   // 脏 step 会让新手任务取到 undefined 卡死
 st.quest.c=Object.assign({aff:0,boss:0,trial:0},st.quest.c||{});
