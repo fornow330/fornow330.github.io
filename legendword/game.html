@@ -154,6 +154,7 @@ skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0
 }
 let S=blank();
 let cur=null,uid=1,tickN=0,bagDirty=0,__bagWarnT=0,__towerSig="",tickTimer=null,saveTimer=null,rateAcc={g:0,e:0,ms:0,sp:0};
+let __bagAt=0,__bagTimer=0;   // 背包页重绘节流：挂机时每秒掉好几件，原来每件都整页重建 24 张卡
 function rehydrateUid(){
 let m=0;
 const scan=o=>{if(o&&typeof o.id==="number"&&o.id>m)m=o.id;};
@@ -3276,7 +3277,11 @@ if(ts!==__towerSig){__towerSig=ts;renderTowerList();}
 }
 if(refreshPanes){
 const on=(id)=>{const e=E(id);return !!(e&&e.classList&&e.classList.contains("on"));};
-if(bagDirty&&on("pane1"))renderBag();   // 没变就不重排背包
+if(bagDirty&&on("pane1")){
+const now=Date.now();
+if(now-__bagAt>=350){__bagAt=now;renderBag();}   // 挂机掉落很密，整页重建合并到 350ms 一次；点按钮的路径仍是即时重绘
+else if(!__bagTimer)__bagTimer=setTimeout(()=>{__bagTimer=0;if(bagDirty){__bagAt=Date.now();renderBag();}},350-(now-__bagAt));
+}
 if(on("pane2"))renderChar(st);
 if(on("pane3"))renderGrow();
 if(on("pane4"))renderWelfare();
@@ -3298,7 +3303,7 @@ if(f==="keep")return rare===undefined?hasRare(it):rare;
 return true;
 }
 function renderBag(){
-bagDirty=0;
+bagDirty=0;__bagAt=Date.now();
 const box=$("#bagList");const __bagTop=box.scrollTop||0;   // 先记滚动位置：换装/锁定/回收后重建列表，原来会直接弹回顶部，翻到第 5 页再点一下又从头看
 box.innerHTML="";
 const chips=$("#bagChips");chips.innerHTML="";
@@ -3327,11 +3332,11 @@ d.onclick=()=>{bagView.filter=k;bagView.shown=24;renderBag();};
 chips.appendChild(d);
 });
 const none=D("chip"+(bagView.slot?"":" on"));none.textContent="不限部位";
-none.onclick=()=>{bagView.slot="";renderBag();};slotRow.appendChild(none);
+none.onclick=()=>{bagView.slot="";bagView.shown=24;renderBag();};slotRow.appendChild(none);   // 换部位筛选时回到只显示一页，别把上一个筛选展开的几十张卡一起重建
 SLOTS.forEach(sl=>{
 const d=D("chip"+(bagView.slot===sl.k?" on":""));
 d.textContent=sl.n;
-d.onclick=()=>{bagView.slot=bagView.slot===sl.k?"":sl.k;renderBag();};
+d.onclick=()=>{bagView.slot=bagView.slot===sl.k?"":sl.k;bagView.shown=24;renderBag();};
 slotRow.appendChild(d);
 });
 if(bagView.slot){
@@ -3950,7 +3955,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.04";
+const VER="5.05";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -3988,7 +3993,7 @@ sw.textContent="自动存档位置："+where+"。每次存档同时写备份，�
 let _ptTs=0;
 function pointAccrue(now,rate){
 if(!_ptTs){_ptTs=now;return 0;}
-const dt=Math.max(0,Math.min(3600,(now-_ptTs)/1000));   // 与离线结算同口径封顶 1 小时，后台节流回来后一次补齐
+const dt=Math.max(0,Math.min(OFFLINE_CAP_H*3600,(now-_ptTs)/1000));   // 原来封 1 小时：手机锁屏/切后台超过 1 小时，超出的泡点直接吞掉；与离线结算统一按 12 小时封顶
 _ptTs=now;
 const add=(rate===undefined?CONFIG.pointRate:rate)*dt/60;
 if(isFinite(add))S.point=(S.point||0)+add;

@@ -1,7 +1,7 @@
-version: 5.04
-built: 2026-12-10
-bytes: 295253
-md5: 40ed07471e3ca4574d5f59756fa8e894
-source: 304942
+version: 5.05
+built: 2026-12-11
+bytes: 295860
+md5: 91b73c18edf3d74f4fe801a1aa90b50f
+source: 305560
+changes: 泡点补算上限对齐离线 12 小时（锁屏/切后台不再吞点）；背包页掉落重绘合并到 350ms 一次；切换部位筛选收回一页
 license: GPL-3.0
-changes: 智能清理保留唯一升级件；背包重绘保留滚动位置；日常宝箱提示补齐折算灵晶；大世界角色页少算一次 stats
