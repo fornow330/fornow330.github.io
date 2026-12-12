@@ -1,6 +1,6 @@
-version 5.15
-built 2026-12-11
-bytes 302713
-md5 aa26fa2e73220afea1b61d0f462a3e5e
-source 312466
-changes 1)double-offline-point-fix 2)autoequip-guard 3)newbie-flag-persist
+version 5.16
+built 2026-12-12
+bytes 302964
+md5 044a784330f0c7621cfe361af516fd96
+source 312717
+changes 1)newbie-earlyexit 2)deathframe-stats-reuse 3)offreport-slfix 4)bag-sort-guard 5)chest-tip-split 6)tower-tip-sweep
