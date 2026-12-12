@@ -1,7 +1,7 @@
-version 5.22
+version 5.24
 built 2026-12-12
-bytes 314492
-md5 a950e4103ab00af7fdbea7592ae214a1
-source 324514
-source_md5 a9817e972eb677b843865b201bbef288
-changes 存档瘦身：装备的 b/name/slotName/slots 等派生字段不入档，导入时按 slot+lv+tier+q 重建（导出体积再降约 32%）；新增「导出成文件」「从文件导入」，绕开剪贴板/输入框字符上限
+bytes 314376
+md5 75818de79608802ee7051c9374653ab8
+source 324380
+source_md5 c932053d77c64e5828c565e0d917c4bb
+changes 存档再压：装备改数组编码+词条串化+id 不入档（Lv200 档 3,266→1,830 字符）；移除分段复制 UI（文件导出导入已覆盖）
