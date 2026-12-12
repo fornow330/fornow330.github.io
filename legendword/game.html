@@ -1980,7 +1980,7 @@ runStat.exp+=gain;runStat.kill=(runStat.kill||0)+1;S.killSafe=(S.killSafe||0)+1;
 if(S.realm!==2)S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再写出 NaN
 const __kn=Date.now();   // 一帧取一次：击杀节奏不需要三次系统调用
 S.lastKill=__kn;
-if(S.prevKill){const dt=__kn-S.prevKill;if(dt>0&&dt<120000)S.avgKill=Math.round(((S.avgKill||0)*0.8)+dt*0.2);}
+if(S.prevKill){const dt=__kn-S.prevKill;if(dt>0&&dt<120000)S.avgKill=S.avgKill?Math.round(S.avgKill*0.8+dt*0.2):dt;}   // 首次直接取实测间隔，别从 0 做 EMA（要几十只才爬回真值）
 S.prevKill=__kn;
 if(S.realm!==2)rateAcc.g+=(cur.gold||0);   // 大世界怪物给的是废金币，进 rate.g 会离线按 120:1 折成灵晶（凭空生钱）
 rateAcc.e+=gain;rateAcc.ms+=CONFIG.tickMs;
@@ -2687,7 +2687,7 @@ function towerRollPreview(f){
 if(deadBlocked()){notice("复活等待中不能换塔词缀。","warn");return;}
 f=Math.floor(Number(f)||0);
 const openF=(S.tower&&S.tower.best>=TOWER_MAX)?(TOWER_MAX+towerEndN()+1):Math.min(TOWER_MAX,((S.tower&&S.tower.best)||0)+1);
-if(f<1||f>openF){notice("这一层现在还不能预览（有效范围 1~"+openF+"）。","warn");return;}
+if(f<1||f>openF){notice("只能换第 "+openF+" 层的词缀：已过的层换了用不上，更后面的层还没资格。","warn");return;}
 if(f!==openF){notice("只能换下一层（第 "+openF+" 层）的词缀，已过的层换了也用不上。","warn");return;}   // 原来第 1 层也能刷，纯白扣灵晶
 const cost=towerRerollCost(f);
 if((S.spirit||0)<cost){notice("灵晶不够（需 "+nf(cost)+"）。","warn");return;}
@@ -2708,8 +2708,18 @@ g+='<div class="mini '+(done?"y":(next?"b":"off"))+'" data-tf2="'+f+'" style="fl
 g+='</div>';
 return g;
 }
+let __swBtns=null;
+function updateSweepBtns(now,left){   // 冷却每秒只重写这几颗按钮的文案：整页重建一次要造 3~4 张卡，纯属浪费
+if(!__swBtns||!Object.keys(__swBtns).length)return false;   // 空表（还没通任何层）就让调用方重建一次，别拿旧页面糊弄
+for(const f in __swBtns){const b=__swBtns[f];if(!b)continue;
+const txt="扫荡 +"+nf(towerSweepSp(f))+" 灵晶"+(left?" · 冷却 "+left+"s":"");
+if(b.textContent!==txt)b.textContent=txt;
+}
+return true;
+}
 function renderTowerList(){
 const box=$("#towerList");if(!box)return;
+__swBtns={};
 const st=$("#towerState");if(st)st.textContent="已通 "+(S.tower.best||0)+"/"+TOWER_MAX+" 层"+(towerEndN()?" · 浮屠塔 "+towerEndN()+" 层":"");
 box.innerHTML="";
 const best=S.tower.best||0;
@@ -2747,9 +2757,10 @@ rb.onclick=()=>towerRollPreview(f);
 acts.appendChild(rb);
 }
 if(done){
-const sw=D("mini "+(f>=best-2?"g":"off"));
 const swLeft=Math.max(0,Math.ceil(((S.sweepReady||0)-Date.now())/1000));
+const sw=D("mini "+((f>=best-2&&!swLeft)?"g":"off"));   // 冷却中就别画成能点的绿色按钮
 sw.textContent="扫荡 +"+nf(towerSweepSp(f))+" 灵晶"+(swLeft?" · 冷却 "+swLeft+"s":"");
+if(__swBtns)__swBtns[f]=sw;
 sw.onclick=()=>sweepTower(f);
 acts.appendChild(sw);
 }
@@ -3236,14 +3247,42 @@ const nv=need(S.lv),capd=S.lv>=levelCap();
 pEl("pExp",capd?100:Math.min(100,S.exp/nv*100));
 n3El("tExp",capd?100:Math.round(S.exp/nv*100),S.lv,capd,(p,lv,cap)=>"经验 "+p+"% Lv"+lv);
 renderMon();
-const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-Date.now())/1000));
+const __now=Date.now();renderSlow(__now);   // 冷却文案节流到秒级，一帧复用同一个时间戳
+const bLeft=Math.max(0,Math.ceil(((S.bossReady||0)-__now)/1000));
 nEl("btnBoss",bLeft,b=>b>0?"BOSS 冷却 "+b+"s":"挑战 BOSS");   // 只比较秒数，不再每帧拼一遍字符串
-const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
+const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-__now)/1000));
 if(E("btnTrial"))nEl("btnTrial",tLeft,left=>left>0?"历练 "+left+"s":(S.realm===2?"历练副本（逐层）":"历练副本"));
 tEl("goalLine",goalText());   // 走 tEl 缓存：目标文字没变就不碰 DOM，否则每帧都触发一次文本变更
 renderQuestLine();
 }
-let _evTxt="";
+let _evTxt="",__slowMs=-1,__swLeft=-1,__voidTxt="",__evMin=-1;
+function evLineText(){
+if(S.realm!==2)return "大世界事件：进入大世界后开启（当前"+realmName()+"）";
+const k=worldEvNow();
+if(k){const a=(S.evAct&&S.evAct.k===k)?S.evAct:null;
+return "当前事件：「"+WEV[k].n+"」"+WEV[k].d+" · 剩余 "+worldEvLeft()+" 分钟"+(a?(" · 参与 "+Math.min(a.goal,a.n)+"/"+a.goal+(a.got?"（宝箱已领）":"")):"");}
+// 不再 worldEvEnsure()：ensure 每 tick 在 tickWorldEvent 里已经跑过，渲染路径只读不写
+const left=S.worldEvNext?Math.ceil((S.worldEvNext-Date.now())/60000):0;
+return left<=0?"下一场大世界事件即将开启":"下一场大世界事件约 "+left+" 分钟后";
+}
+function renderSlow(now){   // 冷却文案按秒/分钟自己走，别等下一次 render()：塔扫荡和虚空按钮原来会一直停在旧数字
+const sec=Math.floor(now/1000);if(sec===__slowMs)return false;__slowMs=sec;
+const tp=E("towerPanel");
+if(tp&&tp.style.display!=="none"&&S.tower){
+const left=Math.max(0,Math.ceil(((S.sweepReady||0)-now)/1000));
+if(left!==__swLeft){__swLeft=left;if(!updateSweepBtns(now,left))renderTowerList();}
+}else __swLeft=-1;
+if(S.realm===2&&S.lv>=VOID_LV){const vb=E("btnVoid");if(vb){
+const cd=Math.max(0,(S.voidReady||0)-now),txt=cd>0?("裂隙 "+Math.ceil(cd/60000)+"m"):"虚空裂隙";
+if(txt!==__voidTxt){__voidTxt=txt;vb.textContent=txt;}
+}}
+const evl=E("evLine");
+if(evl){
+const left=S.realm===2?(worldEvNow()?worldEvLeft():Math.max(0,Math.ceil(((S.worldEvNext||0)-now)/60000))):-1;
+if(left!==__evMin){__evMin=left;const t=evLineText();if(t!==_evTxt){_evTxt=t;evl.textContent=t;}}
+}
+return true;
+}
 function render(refreshPanes){
 tEl("goalLine",goalText());
 if(refreshPanes===undefined)refreshPanes=true;
@@ -3309,19 +3348,8 @@ const showWorld=(S.realm===2);
 showEl("btnTg",showWorld);showEl("btnXm",showWorld);   // 走显示缓存：原来每帧直写 style.display 会触发样式重算
 if(E("battleHint"))tEl("battleHint","天罚 "+TIANFA[mt0].n+" · 强度 ×"+TIANFA[mt0].mul+" / 掉落 ×"+TIANFA[mt0].drop);
 })();
-const evK=worldEvNow(),evLine=E("evLine");
-const evAct=(S.evAct&&S.evAct.k===evK)?S.evAct:null;
-if(evLine){
-let evTxt;
-if(S.realm!==2)evTxt="大世界事件：进入大世界后开启（当前"+realmName()+"）";
-else if(evK)evTxt="当前事件：「"+WEV[evK].n+"」"+WEV[evK].d+" · 剩余 "+worldEvLeft()+" 分钟"+(evAct?(" · 参与 "+Math.min(evAct.goal,evAct.n)+"/"+evAct.goal+(evAct.got?"（宝箱已领）":"")):"");
-else{
-// 这里不再 worldEvEnsure()：ensure 每 tick 在 tickWorldEvent 里已经跑过，渲染路径只读不写
-const left=S.worldEvNext?Math.ceil((S.worldEvNext-Date.now())/60000):0;
-evTxt=left<=0?"下一场大世界事件即将开启":"下一场大世界事件约 "+left+" 分钟后";
-}
-if(evTxt!==_evTxt){_evTxt=evTxt;evLine.textContent=evTxt;}   // 同一分钟内文字不变，别每次动作都重写一遍文本节点
-}
+const evLine=E("evLine");
+if(evLine){const evTxt=evLineText();if(evTxt!==_evTxt){_evTxt=evTxt;evLine.textContent=evTxt;}}   // 同一分钟内文字不变，别每次动作都重写一遍文本节点
 if(E("towerPanel")&&E("towerPanel").style.display!=="none"){
 const ts=[S.tower&&S.tower.best,S.tower&&S.tower.end,S.spirit,S.ticket,(S.sweepReady>Date.now()?Math.ceil((S.sweepReady-Date.now())/1000):0),(function(){const st2=S.tower&&S.tower.stars;if(!st2)return 0;let n2=0,c2=0;for(const k in st2){n2++;c2+=st2[k]||0;}return n2+"*"+(c2);})()].join("|");
 if(ts!==__towerSig){__towerSig=ts;renderTowerList();}
@@ -4012,7 +4040,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.16";
+const VER="5.17";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4353,7 +4381,7 @@ if(!m||!b)return;
 const line=(k,v)=>'<div><span class="muted">'+k+'</span><b>'+v+'</b></div>';
 const gLabel=S.realm===2?"灵晶":"金币";
 b.innerHTML=line("离线时长",r.min+" 分钟")+line("泡点",nf(r.p))+line(gLabel,nf(r.g))+
-line("经验",nf(r.e))+(r.estKill?line("同期预计击杀（按最近 "+r.kpm+" 只/分 估算）",nf(r.estKill)+" 只"):line("预计击杀","在线时间太短，暂无节奏样本"))+(r.ticket?line("保底券","×1（离线 2 小时以上）"):"")+(r.up?"<div>等级 <b>+"+r.up+"（现 Lv"+r.lv+"）</b></div>":"")+
+line("经验",nf(r.e))+(r.estKill?line("同期预计击杀（按最近 "+r.kpm+" 只/分、在线 60% 效率估算）",nf(r.estKill)+" 只"):line("预计击杀","在线时间太短，暂无节奏样本"))+(r.ticket?line("保底券","×1（离线 2 小时以上）"):"")+(r.up?"<div>等级 <b>+"+r.up+"（现 Lv"+r.lv+"）</b></div>":"")+
 (r.stale?'<div style="color:#e9a39a">离线前已停手超过 3 分钟，没有近期战斗数据，这次按保底公式估算。</div>':'')+
 '<div style="margin-top:8px;color:#8a877e">离线按在线收益的 '+Math.round((typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5)*100)+'% 折算，最长结算 '+OFFLINE_CAP_H+' 小时。</div>';
 m.style.display="flex";
@@ -4535,6 +4563,7 @@ SLOTS.forEach(sl=>{S.eq[sl.k]=mkItem(sl.k,1,0,0);});
 }
 function uiCacheReset(){   // 重置/导入存档后，这些渲染缓存还留着上一份档的指纹，命中就会跳过重画（塔列表/怪物行会显示旧内容）
 for(const k in __subCache)delete __subCache[k];for(const k in __affCache)delete __affCache[k];__cacheN=0;   // uid 会从 1 重排，旧档 id=1 的文本会串到新档的装备上
+__slowMs=-1;__swLeft=-1;__voidTxt="";__evMin=-1;__swBtns=null;   // 换档后冷却文案的节流状态也要重来，否则新档第一秒会被旧档的秒数挡住
 _monRef=null;_monT=-1;_monSh=-1;_monPo=-1;_monLv=-1;_monNameTxt="";_monLvTxt="";
 _skB=null;_evTxt="";__towerSig="";_achN=-1;goalSig="";goalCache="";questSig="";
 }
