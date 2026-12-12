@@ -1,6 +1,7 @@
-version 5.18
+version 5.19
 built 2026-12-12
-bytes 305599
-md5 fc7a935f560cab4bee3befc5cdeabf81
-source 315389
-changes 全量代码审计清理 / 修复刷新打断限时局(虚空裂隙·天关)后冷却与次数白亏 / 新增 repairTimedRuns 接档补偿
+bytes 305844
+md5 9978c12bf21bbd41356134439f91eabc
+source 315634
+source_md5 14cd56d615ebe864fa7d09ff90e4a4d7
+changes 本次挂机灵晶统计补齐塔通关/塔三星/塔扫荡/大世界事件宝箱/心魔/破界证道六路产出；生命上限收紧时血量就地收口（score/stats 统一钳制）
