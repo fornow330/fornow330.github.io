@@ -1,6 +1,6 @@
-version 5.17
+version 5.18
 built 2026-12-12
-bytes 304970
-md5 69f55d84138a47721b7a730e6c45e7c2
-source 314745
-changes avgKill 首杀直取实测间隔 / 离线报告注明 60% 效率 / 新增 renderSlow 秒级节流刷新(塔冷却·虚空裂隙·大世界事件) / 扫荡按钮冷却只改文案不重建整页 / 冷却中扫荡按钮不再显示为可点 / 换词缀越界提示与实际可换层对齐
+bytes 305599
+md5 fc7a935f560cab4bee3befc5cdeabf81
+source 315389
+changes 全量代码审计清理 / 修复刷新打断限时局(虚空裂隙·天关)后冷却与次数白亏 / 新增 repairTimedRuns 接档补偿
