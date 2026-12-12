@@ -1,7 +1,7 @@
-version 5.24
+version 5.25
 built 2026-12-12
-bytes 314376
-md5 75818de79608802ee7051c9374653ab8
-source 324380
-source_md5 c932053d77c64e5828c565e0d917c4bb
-changes 存档再压：装备改数组编码+词条串化+id 不入档（Lv200 档 3,266→1,830 字符）；移除分段复制 UI（文件导出导入已覆盖）
+bytes 314664
+md5 2c976c6d2c6c56c0db7657b082f26c49
+source 324680
+source_md5 c813a045ba444e156c974255fc822ca9
+changes 所有导出路径统一走 packForSave（导出并复制/分享链接/导出成文件 一致瘦身）；修复把整条分享链接粘进存档框时 %2B%2F 被洗掉导致导入失败；大世界存档往返校验
