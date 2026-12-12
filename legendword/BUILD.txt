@@ -1,7 +1,7 @@
-version 5.26
+version 5.27
 built 2026-12-13
-bytes 316459
-md5 8aae19c1c0ff4bbbcc1ed995edaf78e3
-source 326514
-source_md5 dc3509e5d3abec6707cceb4b7f979997
-changes 修复「破解界门封印」点击无反应（内置 confirm 被部分 WebView 静默屏蔽）；界门/回收/清空存档/分享导入统一改自绘确认框
+bytes 320947
+md5 fb8fdb7f157d59283c9e03974046987a
+source 331125
+source_md5 c771060568576f5c17ee3f64e2a9cef8
+changes 丰富 200-1000：十一域各带一条域规（精英率/护盾/攻防血/灵晶/天罚）、域主首通奖励、每 100 级境界里程碑
