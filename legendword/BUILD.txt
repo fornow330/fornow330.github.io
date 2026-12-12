@@ -1,7 +1,7 @@
-version 5.19
+version 5.20
 built 2026-12-12
-bytes 305844
-md5 9978c12bf21bbd41356134439f91eabc
-source 315634
-source_md5 14cd56d615ebe864fa7d09ff90e4a4d7
-changes 本次挂机灵晶统计补齐塔通关/塔三星/塔扫荡/大世界事件宝箱/心魔/破界证道六路产出；生命上限收紧时血量就地收口（score/stats 统一钳制）
+bytes 309708
+md5 7a72be8200d534ba5bfff4d0ad2d68cc
+source 319571
+source_md5 60cb66c2d33fe3fcda0c6ef43db623b3
+changes 存档系统：复制改真异步+隐藏域execCommand兜底+失败自动全选；新增「生成分享链接」(#s=高压缩存档，打开即询问导入)；importSave 抽出 applySave 复用
