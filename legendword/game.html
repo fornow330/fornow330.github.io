@@ -397,6 +397,26 @@ try{const b=$("#toast");if(!b)return;b.textContent=msg;b.className="toast show "
 clearTimeout(toastTimer);toastTimer=setTimeout(()=>{b.className="toast "+(cls||"");},2400);}catch(e){}
 }
 function notice(m,c){log(m,c);toast(m,c);}
+// 内置 confirm 在部分 WebView / 桌面壳里被静默屏蔽（存在但直接返回 undefined），点了就像没反应，
+// 影响最大的就是「破解界门封印」：点了不出框、也不开战。统一改自绘确认框，保证每次点击都有可见反馈。
+function askBox(text,onOk,okTxt){
+let mask=null;
+try{
+mask=D("askmask");
+mask.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(8,7,11,.72);z-index:130;display:flex;align-items:center;justify-content:center;padding:16px";
+const c=D("card");
+c.style.cssText="max-width:420px;width:100%;background:#15131b;border:1px solid #4a3d22;border-radius:10px;padding:12px 12px 10px;box-shadow:0 12px 30px rgba(0,0,0,.6)";
+const t=D("sub");t.style.cssText="color:#d9d6cf;line-height:1.75;font-size:12.5px;white-space:pre-wrap";t.textContent=text;c.appendChild(t);
+const a=D("acts");a.style.cssText="display:flex;gap:8px;margin-top:10px";
+const close=()=>{try{mask.parentNode?mask.parentNode.removeChild(mask):mask.remove();}catch(e){}};
+const no=D("mini b");no.textContent="取消";no.onclick=close;   // 取消时给一句提示，别让玩家以为点空了
+const yes=D("mini y");yes.textContent=okTxt||"确定";
+yes.onclick=()=>{close();try{onOk&&onOk();}catch(e){notice("操作失败："+((e&&e.message)||e),"warn");}};
+a.appendChild(no);a.appendChild(yes);c.appendChild(a);mask.appendChild(c);
+document.body.appendChild(mask);
+}catch(e){ if(typeof confirm==="function"&&onOk){try{if(confirm(text)===true)onOk();}catch(_){}} }
+return mask;
+}
 function bNotice(m,c){
 log(m,c);
 try{if(document.querySelector("#pane0").classList.contains("on"))toast(m,c);}catch(e){}
@@ -1096,7 +1116,13 @@ if(S.realm!==1){notice("界门只对仙界之人显现。","warn");return;}
 if(S.lv<200){notice("需在仙界修到 Lv200 才能撼动界门封印。","warn");return;}
 if(cur&&cur.gate&&cur.hp>0){notice("界门封印正在与你对抗。","warn");return;}
 if(!fightGuard())return;   // 同上：别用界门覆盖掉塔/秘境/天关的当前战
-if(typeof confirm==="function"&&!confirm("打破界门即入大世界，不可回退：旧装备/背包/经脉/古物/生肖/传承/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印失效，金币按 120:1 折灵晶、背包每件另补 2 灵晶。确定开打？"))return;
+askBox("打破界门即入大世界，不可回退：旧装备/背包/经脉/古物/生肖/传承/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印失效，金币按 120:1 折灵晶、背包每件另补 2 灵晶。确定开打？",startGate,"开打");
+}
+function startGate(){
+if(S.realm!==1){notice("界门只对仙界之人显现。","warn");return;}   // 确认框开着的时候状态也可能变，进门再校验一次
+if(S.lv<200){notice("需在仙界修到 Lv200 才能撼动界门封印。","warn");return;}
+if(cur&&cur.gate&&cur.hp>0)return;
+if(!fightGuard())return;
 S.hp=stats().hp;S.mp=maxMp();
 const hp=Math.round(2.4e5*CONFIG.monsterHpRate);
 cur={name:"界门封印",lv:200,boss:true,gate:true,ele:4,hp,maxhp:hp,
@@ -2293,9 +2319,12 @@ if(protSell(it)){left.push(it);keep++;continue;}   // 未勾品质/锁定/稀有
 if(it.q>=4)rare++;   // 传说/神器被勾选时先问一次：误点一下整排神装就没了
 out.push(it);g+=Math.round(sOf(it)*SELL_ADJ);n++;
 }
-if(rare>0&&typeof confirm==="function"&&!confirm("将回收 "+rare+" 件传说/神器（共 "+n+" 件）。确定？")){notice("已取消，传说/神器保留。","warn");return;}
+const doSell=()=>{
 S.bag=left;const gt=sellCoin(g);bagDirty=1;dailyAdd("rec",n);
 notice("回收 "+n+" 件，得 "+gt+(keep?"（保留 "+keep+" 件：未勾品质/锁定/稀有/极品）":""),"gold");render();save();
+};
+if(rare>0){askBox("将回收 "+rare+" 件传说/神器（共 "+n+" 件）。确定？",doSell,"回收");return;}
+doSell();
 }
 function smartTidy(){
 if(!S.bag.length){notice(S.realm===2?"大世界不掉普通装备，没有可清弱的件。":"背包是空的。","warn");return;}
@@ -4052,7 +4081,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.25";
+const VER="5.26";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4707,10 +4736,10 @@ const m=h.match(/^#(?:s|save)=(.+)$/);if(!m)return false;
 const raw=decodeURIComponent(m[1]);
 const o=await unpackSave(cleanSaveText(raw));
 if(!o||typeof o.lv!=="number")return false;
-const ask=typeof confirm!=="function"||confirm("收到一份分享存档（Lv"+o.lv+(o.realm===2?" · 大世界":"")+"）。导入会覆盖当前进度，确定吗？");
-if(!ask)return false;
+askBox("收到一份分享存档（Lv"+o.lv+(o.realm===2?" · 大世界":"")+"）。导入会覆盖当前进度，确定吗？",()=>{
 applySave(o);
 notice("分享存档已导入：Lv"+S.lv+"、金币 "+nf(S.gold)+"。","gold");
+},"导入");
 return true;
 }catch(e){notice(e&&e.message==="need-gz"?"这份分享存档需要新版浏览器解压，请更新后再试。":"分享存档读不出来，链接可能被截断了。","warn");return false;}
 finally{try{if(typeof history!=="undefined"&&history.replaceState)history.replaceState(null,"",location.pathname+location.search);}catch(e){}}
@@ -4727,7 +4756,9 @@ _monRef=null;_monT=-1;_monSh=-1;_monPo=-1;_monLv=-1;_monNameTxt="";_monLvTxt="";
 _skB=null;_evTxt="";__towerSig="";_achN=-1;goalSig="";goalCache="";questSig="";
 }
 function resetAll(){
-if(!confirm("确定清空存档重来吗？调参解锁状态保留。"))return;
+askBox("确定清空存档重来吗？调参解锁状态保留。",doResetAll,"清空");
+}
+function doResetAll(){
 try{localStorage.removeItem(KEY);for(let i=0;i<3;i++)localStorage.removeItem(KEY+":s"+i);
 for(const k in localStorage){if(k.indexOf(KEY+":s")===0)localStorage.removeItem(k);}   // 旧版小数快照键 s0.333 等也要清，否则重置后还能读回旧档
 }catch(e){}

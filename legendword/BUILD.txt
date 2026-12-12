@@ -1,7 +1,7 @@
-version 5.25
-built 2026-12-12
-bytes 314664
-md5 2c976c6d2c6c56c0db7657b082f26c49
-source 324680
-source_md5 c813a045ba444e156c974255fc822ca9
-changes 所有导出路径统一走 packForSave（导出并复制/分享链接/导出成文件 一致瘦身）；修复把整条分享链接粘进存档框时 %2B%2F 被洗掉导致导入失败；大世界存档往返校验
+version 5.26
+built 2026-12-13
+bytes 316459
+md5 8aae19c1c0ff4bbbcc1ed995edaf78e3
+source 326514
+source_md5 dc3509e5d3abec6707cceb4b7f979997
+changes 修复「破解界门封印」点击无反应（内置 confirm 被部分 WebView 静默屏蔽）；界门/回收/清空存档/分享导入统一改自绘确认框
