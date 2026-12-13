@@ -462,19 +462,21 @@ while(S.exp>=need(S.lv)&&S.lv<levelCap()){S.exp-=need(S.lv);S.lv++;n++;}
 if(n){S.hp=stats().hp;S.mp=maxMp();if(S.realm===2){syncGrowArt();checkMile();}}   // 离线/泡点/历练升级也要让专属灵器跟着成长
 return n;
 }
-function checkMile(){   // 大世界每 100 级发一次里程碑，只在升级时检查，不额外跑定时器
+function checkMile(){   // 大世界每 100 级发一次里程碑；升级时与打开成长页时都会补发（旧档/导入档整批补齐）
 if(S.realm!==2)return;
 S.mile=S.mile||{};
+let got=0,sp=0,tk=0;
 for(const k of MILE_LV){
 if(S.lv>=k&&!S.mile[k]){
 S.mile[k]=1;
 const bw=Math.round(k*40*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+bw;runStat.sp=(runStat.sp||0)+bw;
 S.ticket=(S.ticket||0)+1;
-log("◆ 境界里程碑 Lv"+k+"：灵晶 +"+nf(bw)+"、保底券 ×1。","gold");
-notice("里程碑 Lv"+k+"：灵晶 +"+nf(bw)+"、保底券 ×1","gold");
+sp+=bw;tk++;got++;
 }
 }
+if(got===1){log("◆ 境界里程碑补齐 1 档：灵晶 +"+nf(sp)+"、保底券 ×1。","gold");notice("里程碑：灵晶 +"+nf(sp)+"、保底券 ×1","gold");}
+else if(got>1){log("◆ 境界里程碑一次补齐 "+got+" 档：灵晶 +"+nf(sp)+"、保底券 ×"+tk+"。","gold");notice("里程碑补齐 "+got+" 档：灵晶 +"+nf(sp)+"、保底券 ×"+tk,"gold");}
 }
 function gainExp(x){
 if(!(x>0))return 0;
@@ -4380,25 +4382,26 @@ box.appendChild(cRule);
 sec("境界里程碑","每 100 级一档");
 const cMile=D("card");
 (function(){
+checkMile();   // 旧档/导入档可能整批没发过，进页时补齐
 const got=S.mile||{};const next=MILE_LV.find(k=>!got[k]);
 const dots=MILE_LV.map(k=>'<b style="color:'+(got[k]?"#9be0a2":"#4d4a52")+'">'+k+'</b>').join(" · ");
 cMile.innerHTML='<div class="row"><span>已领 '+(Object.keys(got).length)+' / '+MILE_LV.length+'</span><span class="muted">'+(S.realm===2?("当前 Lv"+S.lv):"大世界生效")+'</span></div>'+
 '<div class="sub">'+dots+'</div>'+
-'<div class="sub">'+(next?("下一档 Lv"+next+"：再修 "+(next-S.lv)+" 级，给灵晶 ×"+(next*40)+"、保底券 ×1。"):"八档里程碑已全部领取。")+'</div>';
+'<div class="sub">'+(next?("下一档 Lv"+next+"：再修 "+Math.max(0,next-S.lv)+" 级，给灵晶 ×"+(next*40)+"、保底券 ×1。"):"八档里程碑已全部领取。")+'</div>';
 })();
 box.appendChild(cMile);
+if(!S.skyWin){   // 天道碎了以后这块整卡收起，成长页直接进穿帮档案
 sec("破界证道","Lv1000 · 天道");
 const cSky=D("card");
-cSky.innerHTML='<div class="row"><span style="color:'+(S.skyWin?"#e0b34a":"#8a877e")+'">天道挑战</span><span class="muted">'+(S.skyWin?"已破碎":"难度 MAX")+'</span></div>'+
+cSky.innerHTML='<div class="row"><span style="color:#8a877e">天道挑战</span><span class="muted">难度 MAX</span></div>'+
 '<div class="sub">修到大世界 Lv1000 后可挑战天道。天道是本作天花板：血量按你自身战力堆到近乎打不动，一击约你半条命，失败不掉等级、不扣灵晶。</div>'+
-(S.skyWin?'<div class="sub" style="color:#e0b34a">★ 天道已碎：点下面【加入作者群】进入第 0 层。</div>':
-'<div class="sub">已尝试 '+(S.skyTries||0)+' 次'+(canSky()?"":"（未达 Lv1000，暂不可挑战）")+'</div>');
+'<div class="sub">已尝试 '+(S.skyTries||0)+' 次'+(canSky()?"":"（未达 Lv1000，暂不可挑战）")+'</div>';
 const acts0=D("acts");
 const b0=D("mini "+(canSky()?"r":"off"));b0.textContent=canSky()?"挑战天道":"需 Lv1000";
 b0.onclick=()=>{spawnHeaven();};
 acts0.appendChild(b0);
-if(S.skyWin){const rb=D("mini r");rb.textContent="加入作者群 · 第 0 层";rb.onclick=rwEnter;acts0.appendChild(rb);}
 cSky.appendChild(acts0);box.appendChild(cSky);
+}
 if(S.skyWin){   // 穿帮档案：把三章的可复现破绽摊开，顺便当"是否已击退修正者"的进度条
 const r=rwState(),d=(r.deb&&typeof r.deb==="object")?r.deb:{cred:RW_DEBATE.cred,win:0};
 sec("穿帮档案 · 第 0 层","只在通关天道后可见");
@@ -4808,7 +4811,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.55";
+const VER="5.56";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

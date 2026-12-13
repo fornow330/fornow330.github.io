@@ -1,7 +1,7 @@
-version 5.55
+version 5.56
 built 2026-12-13
-bytes 377009
-md5 d9330af0989e4dae0c2008453b583c52
-source 388850
-source_md5 aedefdc26e76e8593a10a822d62c4e63
-changes 怪物信息条去掉经验文案并改不换行省略；战斗页移除第0层入口(只留破界证道)
+bytes 377162
+md5 600844f28bfb70b659fbf622533b614a
+source 389003
+source_md5 812c9cc3977de77259536e08f3654d34
+changes 破界后隐藏破界证道整卡；修复里程碑整批漏发(Lv1000旧档补齐8档并合并提示)
