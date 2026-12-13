@@ -1,7 +1,7 @@
-version 5.34
+version 5.35
 built 2026-12-13
-bytes 350106
-md5 0df65f59d6e304f6d616ddcca0340d9b
-source 361149
-source_md5 79357678f223335f0ed3f10faee2bf3b
-changes 全量审计：套装生命/增伤未生效、倍速未按门槛回收、离线击杀未入今日统计、面板 undefined 文案
+bytes 350127
+md5 9593b7072bcfac3a40faac1d5aff8ad1
+source 361171
+source_md5 5ea3e6aa9ddf4b0913ed74eb768d499d
+changes 金币→灵晶折算统一 4000:1（卖装/界门旧币/系统发放/泡点同口径，不设上限）

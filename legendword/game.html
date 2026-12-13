@@ -1140,7 +1140,7 @@ if(S.realm!==1){notice("界门只对仙界之人显现。","warn");return;}
 if(S.lv<200){notice("需在仙界修到 Lv200 才能撼动界门封印。","warn");return;}
 if(cur&&cur.gate&&cur.hp>0){notice("界门封印正在与你对抗。","warn");return;}
 if(!fightGuard())return;   // 同上：别用界门覆盖掉塔/秘境/天关的当前战
-askBox("打破界门即入大世界，不可回退：旧装备/背包/经脉/古物/生肖/传承/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印失效，金币按 120:1 折灵晶、背包每件另补 2 灵晶。确定开打？",startGate,"开打");
+askBox("打破界门即入大世界，不可回退：旧装备/背包/经脉/古物/生肖/传承/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印失效，金币按 "+SP_RATE+":1 折灵晶、背包每件另补 2 灵晶。确定开打？",startGate,"开打");
 }
 function startGate(){
 if(S.realm!==1){notice("界门只对仙界之人显现。","warn");return;}   // 确认框开着的时候状态也可能变，进门再校验一次
@@ -1163,8 +1163,8 @@ eq:S.eq,bag:S.bag.length,meri:S.meri,relic:S.relic,zodiac:S.zodiac,legacy:S.lega
 supreme:S.supreme,attr:S.attr,prestige:S.prestige,title:S.title,transmog:S.transmog,specialRing:S.specialRing
 };
 S.spirit=(S.spirit||0)+S.bag.length*2;
-const oldGold=goldToSp(S.gold,GOLD_SP_SELL);
-if(oldGold>0){S.spirit+=oldGold;log("界门折算：旧世界金币按 120:1 兑成灵晶 +"+nf(oldGold)+"。","gold");}
+const oldGold=goldToSp(S.gold);
+if(oldGold>0){S.spirit+=oldGold;log("界门折算：旧世界金币按 "+SP_RATE+":1 兑成灵晶 +"+nf(oldGold)+"。","gold");}
 S.gold=0;   // 大世界金币是废币：进来折算清零，之后不再产出
 S.eq={};S.bag=[];S.art=artBlank();S.artGrow=null;   // 仙界灵器也算"封印在身后"：原来六件（含专属/觉醒）被带进大世界继续吃加成
 S.meri={ren:0,du:0,chong:0,dai:0,yin:0,yang:0,ren2:0,wei:0};
@@ -2338,7 +2338,7 @@ const __kn=Date.now();   // 一帧取一次：击杀节奏不需要三次系统�
 S.lastKill=__kn;
 if(S.prevKill){const dt=__kn-S.prevKill;if(dt>0&&dt<120000)S.avgKill=S.avgKill?Math.round(S.avgKill*0.8+dt*0.2):dt;}   // 首次直接取实测间隔，别从 0 做 EMA（要几十只才爬回真值）
 S.prevKill=__kn;
-if(S.realm!==2)rateAcc.g+=(cur.gold||0);   // 大世界怪物给的是废金币，进 rate.g 会离线按 120:1 折成灵晶（凭空生钱）
+if(S.realm!==2)rateAcc.g+=(cur.gold||0);   // 大世界怪物给的是废金币，进 rate.g 会离线按 SP_RATE:1 折成灵晶（凭空生钱）
 rateAcc.e+=gain;rateAcc.ms+=CONFIG.tickMs;
 dailyAdd("kills",1);dailyAdd("gold",S.realm===2?0:cur.gold);
 if(S.realm===2&&worldEvNow()&&S.evAct&&S.evAct.k===worldEvNow()&&!S.evAct.got){
@@ -2622,15 +2622,16 @@ const __p1=calcPower(stats()),__dp=__p1-__p0;
 notice("换上 "+fullName(it)+(old?"（比原装强 "+Math.round(score(it)-score(old))+"）":"（"+it.slotName+"原本空着）")+(__dp?"，战力 "+(__dp>0?"+":"")+nf(__dp):""),"good");
 render();save();
 }
-const GOLD_SP_SELL=120,GOLD_SP_GRANT=2000,SELL_ADJ=1.25;   // 回收统一按评分 1.25 倍折价（自动/手动/整理同口径）；卖装 120:1、系统发放 2000:1
-function goldToSp(g,rate){return Math.max(0,Math.round((g||0)/(rate||GOLD_SP_SELL)));}
+const SP_RATE=4000,SELL_ADJ=1.25;   // 金币→灵晶统一 4000:1：卖装、界门旧币、系统发放、泡点同口径，不设上限
+const GOLD_SP_SELL=SP_RATE,GOLD_SP_GRANT=SP_RATE;   // 旧名保留，测试与外部脚本仍可用
+function goldToSp(g){return Math.max(0,Math.round((g||0)/SP_RATE));}
 function sellTxt(g){   // 回收按钮上的预览：大世界要显示折算后的灵晶，别写金币
 if(!(g>0))return "0";
-return S.realm===2?(nf(Math.max(1,Math.round(g/GOLD_SP_SELL)))+" 灵晶"):(nf(g)+" 金币");
+return S.realm===2?(nf(Math.max(1,Math.round(g/SP_RATE)))+" 灵晶"):(nf(g)+" 金币");
 }
 function sellCoin(g){   // 大世界只认灵晶：金币在那儿是废币，回收装备不能给金币
 if(!(g>0))return "0";
-if(S.realm===2){const sp=Math.max(1,Math.round(g/GOLD_SP_SELL));S.spirit=(S.spirit||0)+sp;return nf(sp)+" 灵晶";}
+if(S.realm===2){const sp=Math.max(1,Math.round(g/SP_RATE));S.spirit=(S.spirit||0)+sp;return nf(sp)+" 灵晶";}
 S.gold+=g;return nf(g)+" 金币";
 }
 function sell(id){
@@ -3270,7 +3271,7 @@ if(p<10){notice("泡点不足 10 点。","warn");return;}
 S.point-=p;
 const gain=Math.round(p*S.lv*8);
 if(S.realm===2){   // 大世界金币是废币，泡点换金币等于白烧
-const sp=Math.max(1,goldToSp(gain,GOLD_SP_GRANT));
+const sp=Math.max(1,goldToSp(gain));
 S.spirit=(S.spirit||0)+sp;
 notice("用 "+p+" 泡点换 "+nf(sp)+" 灵晶（大世界不产金币）。","gold");render();save();return;
 }
@@ -3351,7 +3352,7 @@ if(!dailyAllDone()){notice("需先领完全部 4 项每日任务。","warn");ret
 S.dailyChest=1;
 const g=Math.round(2000*(1+S.lv*2));
 if(S.realm===2){   // 大世界只认灵晶：金币与旧材料在这里都是废料
-const sp=Math.max(50,goldToSp(g,GOLD_SP_GRANT));
+const sp=Math.max(50,goldToSp(g));
 S.spirit=(S.spirit||0)+sp;
 const csp=gainCrystal(30);   // 30 水晶在大世界会折成 90 灵晶，提示里得算进去，别只报 sp 少报一截
 log("🎁 日常全清宝箱："+crystalTxt(30)+"、灵晶 +"+nf(sp)+"。","boss");
@@ -4493,7 +4494,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.34";
+const VER="5.35";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
