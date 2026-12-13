@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一剑传世 · 攻略与全掉落手册</title>
+<meta name="description" content="《一剑传世》完整攻略：掉落、灵器、技能、大世界玩法与存档说明。">
+<style>
+
+:root{--bg:#12100e;--card:#1b1815;--line:#332e28;--fg:#e8e3d8;--dim:#a29a8c;--gold:#e0b34a}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(18,16,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hd{max-width:860px;margin:0 auto;padding:10px 18px;display:flex;justify-content:space-between;gap:12px;font-size:14px}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+.play{color:var(--dim)}
+main{max-width:860px;margin:0 auto;padding:24px 18px 60px}
+.title{font-size:clamp(22px,5vw,30px);font-weight:700;letter-spacing:.02em}
+.meta{color:var(--dim);font-size:13px;margin:6px 0 18px}
+nav{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin-bottom:26px}
+nav a{color:var(--dim)}
+h1{display:none}
+h2{font-size:19px;margin:34px 0 12px;padding-left:10px;border-left:3px solid var(--gold);line-height:1.4}
+h3{font-size:16px;margin:22px 0 8px;color:var(--gold)}
+p{margin:10px 0;color:#dcd6ca}
+ul,ol{margin:10px 0 10px 20px;padding:0}
+li{margin:5px 0}
+code{background:#26211c;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.92em;color:#e7cf9b}
+.tw{overflow-x:auto;margin:14px 0;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;min-width:100%;font-size:14px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#241f1a;color:var(--gold);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:#1a1714}
+blockquote{margin:14px 0;padding:8px 14px;border-left:3px solid var(--line);background:var(--card);color:var(--dim);border-radius:0 8px 8px 0}
+hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:#6f685d;font-size:13px}
+@media(max-width:480px){body{font-size:15px}main{padding:18px 14px 50px}h2{font-size:17px}th,td{padding:6px 8px;font-size:13px}}
+
+</style>
+</head>
+<body>
+<header><div class="hd"><a class="home" href="./">← 回到游戏首页</a><a class="play" href="./game.html">直接开始游戏</a></div></header>
+<main>
+<div class="title">攻略与全掉落手册</div>
+<div class="meta">更新：2026-12-13 · 与线上版本同步修订</div>
+<nav><a href="#一-这游戏怎么玩">一、这游戏怎么玩</a><a href="#二-境界与等级上限">二、境界与等级上限</a><a href="#三-核心挂机机制">三、核心挂机机制</a><a href="#四-技能-四级技能-凡界到大世界通用">四、技能（四级技能，凡界到大世界通用）</a><a href="#五-装备-凡界-天空">五、装备（凡界 / 天空）</a><a href="#六-灵器-大世界">六、灵器（大世界）</a><a href="#七-全掉落文档">七、全掉落文档</a><a href="#八-大世界玩法">八、大世界玩法</a><a href="#九-经济与折算">九、经济与折算</a><a href="#十-存档-分享与防丢">十、存档、分享与防丢</a><a href="#十一-常见问题-FAQ">十一、常见问题（FAQ）</a><a href="#十二-版本变更-近期">十二、版本变更（近期）</a></nav>
+<article>
+<h1 id="top">《一剑传世》攻略与全掉落手册</h1>
+<p>版本：v5.40（2026-12-13）</p>
+<p>适用：浏览器 / TapTap 单文件版，数据口径与当前线上版本一致</p>
+<hr>
+<h2 id="一-这游戏怎么玩">一、这游戏怎么玩</h2>
+<p>一句话：<strong>挂机刷怪 → 升级换装 → 转生渡劫 → 破界进大世界 → 爬专属灵器与套装 → 打穿 1000 级</strong>。</p>
+<ul><li>战斗全自动，关掉页面也有离线收益（最长 12 小时）。</li><li>三个境界段：凡界（Lv1–170）、天空（Lv170–200）、大世界（Lv200–1000）。</li><li>每个阶段的核心资产不同：凡界/天空靠<strong>装备+经脉+古物</strong>，大世界靠<strong>灵器+词条+套装</strong>。</li></ul>
+<hr>
+<h2 id="二-境界与等级上限">二、境界与等级上限</h2>
+<div class="tw"><table><thead><tr><th>境界</th><th>等级区间</th><th>上限</th><th>关键动作</th></tr></thead><tbody><tr><td>凡界</td><td>1–170</td><td>170</td><td>4 转（Lv35/70/105/140，每天 3 次，每次 -5 级）</td></tr><tr><td>天空（仙界）</td><td>170–200</td><td>200</td><td>渡雷劫飞升，天空地图 3 张</td></tr><tr><td>大世界</td><td>200–1000</td><td>1000</td><td>破界门，旧装备/经脉/古物全部封印失效</td></tr></tbody></table></div>
+<p><strong>飞升（凡界 → 天空）六条件</strong>：十部位史诗以上且 +12；经脉总层 ≥100；古物总级 ≥40；传承 ≥8 重；生肖 ≥5 个；等级 ≥170 且 4 转。</p>
+<p><strong>破界门（天空 → 大世界）</strong>：不可回退，旧装备/背包/经脉/古物/生肖/传承/魔魂/至尊/灵器/道行/称号/特戒/转生全部封印；旧金币按 <strong>4000:1</strong> 折灵晶，背包每件另补 2 灵晶。</p>
+<hr>
+<h2 id="三-核心挂机机制">三、核心挂机机制</h2>
+<h3 id="离线结算">离线结算</h3>
+<ul><li>离线 ≥60 秒开始计算，<strong>最长按 12 小时封顶</strong>，效率为在线的 50%。</li><li>灵晶/金币/经验按离线前的实测速度（30 秒窗口，超过 3 分钟视为&quot;停手&quot;按 0 算）。</li><li>大世界额外给基础灵晶：<code>(5 + floor((等级-200)/8)) × 分钟 × 灵晶倍率 × 50%</code>，与实测速率<strong>取较大值</strong>，不叠加。</li><li>离线 ≥2 小时送 1 张保底券。</li><li><strong>Lv500 起</strong>：离线满 5 分钟额外结算&quot;离线战斗&quot;——按历史击杀节奏（默认 5 秒一只）折算击杀，效率 60%，单次最多 4000 只，经验 = 击杀数 × 同图怪物经验 × 0.5。</li></ul>
+<h3 id="挂机倍速-Lv600-解锁">挂机倍速（Lv600 解锁）</h3>
+<ul><li>1x / 2x / 3x，实现在同一帧间隔里多跑几次 tick，<strong>掉率与收益口径不变，只省现实时间</strong>。</li><li>未解锁的档位改存档也会被强制回 1x。</li></ul>
+<h3 id="收益报表-Lv700-解锁">收益报表（Lv700 解锁）</h3>
+<ul><li>本档挂机分钟数、击杀、经验、灵晶、掉落件数，并按分钟折算时均；附今日击杀/废金币/掉落。</li></ul>
+<hr>
+<h2 id="四-技能-四级技能-凡界到大世界通用">四、技能（四级技能，凡界到大世界通用）</h2>
+<p>四项技能：致命一击（上限 10）、烈焰斩 / 灵盾术 / 蚀骨术（各上限 20）。</p>
+<div class="tw"><table><thead><tr><th>技能</th><th>效果</th><th>每级成长</th></tr></thead><tbody><tr><td>致命一击</td><td>被动，概率打出 2.6 倍伤害</td><td>+0.08 倍</td></tr><tr><td>烈焰斩</td><td>一击 1.7 倍伤害，6 秒 CD</td><td>+0.05 倍</td></tr><tr><td>灵盾术</td><td>减伤 55%，持续 11 秒，17 秒 CD</td><td>+1% 减伤</td></tr><tr><td>蚀骨术</td><td>中毒 8 回合，每回合按攻击力流血，7 秒 CD</td><td>+1.2% / 回合</td></tr></tbody></table></div>
+<p><strong>飞升不清技能</strong>：Lv170 渡劫只清经验、当前战、BOSS/历练/盾毒冷却、地图进度，<code>skills</code> 不动；渡劫失败也只掉 15% 金币和 1–3 级。破界门同样不清技能。</p>
+<p><strong>两种货币口径</strong></p>
+<ul><li>凡界 / 仙界：金币 + 强化石。金币价 = <code>600 × 等级^1.65 × (1 + 当前等级 × 0.05)</code>，强化石 = 等级 + 1。首级按 1 级价收，不再白送。</li><li>大世界：金币断供，只扣灵晶，价格 = <strong>金币价 ÷ 4000 × 3</strong>（与金币折灵晶同口径，×3 补金币不再产出）。</li></ul>
+<div class="tw"><table><thead><tr><th>技能等级</th><th>金币价（Lv200）</th><th>大世界灵晶价</th></tr></thead><tbody><tr><td>1</td><td>6,600</td><td>5</td></tr><tr><td>5</td><td>93,939</td><td>70</td></tr><tr><td>10</td><td>294,811</td><td>221</td></tr><tr><td>15</td><td>575,565</td><td>432</td></tr><tr><td>20</td><td>925,217</td><td>694</td></tr></tbody></table></div>
+<p>四项全部点满约 2,300 灵晶，大世界开局一小时内的收入就够。</p>
+<blockquote>结论：飞升前把技能点满仍然最省——仙界用的是即将作废的金币，破界后这些金币只按 4000:1 折灵晶。</blockquote>
+<p><strong>界面位置</strong>：凡界 / 仙界的「成长」页有技能卡片；大世界同样在「成长」页，位于「道行」下方、宿敌档案上方，显示等级 / 上限、下一级灵晶价与升级按钮。</p>
+<h2 id="五-装备-凡界-天空">五、装备（凡界 / 天空）</h2>
+<h3 id="品质与掉落">品质与掉落</h3>
+<p>品质权重（<code>rollQual</code>）：普通 46、精良 27、稀有 15、史诗 8、传说 3.4、神器 0.8；地图阶级越高，高品质权重按 <code>1 + 阶级×0.08</code> 放大，BOSS 再 +1 阶。</p>
+<ul><li>普通怪：每只 40% 概率掉 1 件（受掉率设置、双倍时段影响）。</li><li>BOSS：天空/凡界固定 3 件，必掉。</li><li>掉落的装备等级 ≈ 怪物等级（略低 0–4 级）。</li><li>大世界不掉普通装备（只掉灵器）。</li></ul>
+<h3 id="强化">强化</h3>
+<ul><li>上限 <strong>+20</strong>；消耗金币 + 强化石（需求 = 当前等级+1）。</li><li>成功率 <code>max(30%, 92% - 当前强化等级×4.5%)</code>；失败返还 30% 金币，强化石不退。</li></ul>
+<h3 id="合成">合成</h3>
+<ul><li>同部位、同品质 <strong>3 合 1</strong>，产物品质 +1，<strong>最高只合到传说</strong>（神器不参与合成）。</li><li>锁定件、强化过、升过星的件不参与；开启&quot;稀有词条保护&quot;时自动合成也会跳过。</li></ul>
+<h3 id="背包与保护">背包与保护</h3>
+<ul><li>背包上限 120（初始 50）。锁定件不会被回收/合成/自动换下。</li><li>&quot;极品率&quot;≥95% 视为镇档件，任何自动路径都不动它。</li></ul>
+<hr>
+<h2 id="六-灵器-大世界">六、灵器（大世界）</h2>
+<h3 id="品质-品级-词条数">品质 / 品级 / 词条数</h3>
+<ul><li>品质四档：<strong>凡 / 灵 / 仙 / 神</strong>；品级三档：<strong>下品 / 中品 / 上品</strong>。</li><li>词条数 <code>4 + 3×(品质-1) + 品级</code>，凡品固定 3 条；即 凡3、灵4–6、仙7–9、神10–12。</li><li>单条数值随灵器等级与品质倍率（凡0.55 / 灵0.95 / 仙1.6 / 神2.7）成长。</li></ul>
+<h3 id="品质掉率-v5-39-口径">品质掉率（v5.39 口径）</h3>
+<div class="tw"><table><thead><tr><th>灵器等级</th><th>凡品</th><th>灵品</th><th>仙品</th><th>神品</th></tr></thead><tbody><tr><td>200–349</td><td>≈83.9%</td><td>≈11.2%</td><td>≈4.2%</td><td>≈0.7%</td></tr><tr><td>350–599</td><td>≈65.2%</td><td>≈28.3%</td><td>≈5.4%</td><td>≈1.1%</td></tr><tr><td>600–849</td><td>≈60%</td><td>≈26%</td><td>≈12%</td><td>≈2%</td></tr><tr><td>850–1000</td><td>≈58.8%</td><td>≈25.5%</td><td>≈11.8%</td><td>≈3.9%</td></tr></tbody></table></div>
+<h3 id="品级-下-中-上-规则">品级（下/中/上）规则</h3>
+<ul><li>凡品、灵品：下/中/上各约 1/3。</li><li><strong>仙品：灵器等级 ≥600 才可能出上品</strong>；低于 600 只出下品，中品约 10%。</li><li><strong>神品：灵器等级 ≥850 才可能出上品</strong>；低于 850 只出下品，中品约 10%。</li><li>BOSS 的品质/品级加成（<code>dropArtQ</code> 的 boost）同样受此上限约束：低等级 BOSS 也刷不出仙/神·上品。</li></ul>
+<h3 id="词条上限与重铸">词条上限与重铸</h3>
+<ul><li>普通灵器：满档（神品·上品）基础 12 条；<strong>六件灵器全齐时 +1，可实际铸到 13 条</strong>；低品质按自身条数封顶（如灵品·下品 4 条）。</li><li>专属灵器：<strong>固定 12 条</strong>，不享受六件 +1；词条随等级增长 3 → 12（Lv848 满）。</li><li>重铸消耗灵晶（专属更贵），可锁词条（最多锁&quot;上限-1&quot;条），锁住的不会被洗掉。</li><li>保底券：每洗练 10 次得 1 张，试炼塔首通也送；词缀自选券：图鉴每集满 7 条送 1 张。</li></ul>
+<h3 id="套装-Lv800-解锁">套装（Lv800 解锁）</h3>
+<p>灵器掉落时自带三套之一：<strong>战意 / 玄冰 / 焚天</strong>（概率 14% / 16% / 70%）。</p>
+<div class="tw"><table><thead><tr><th>套装</th><th>2 件</th><th>4 件</th><th>6 件</th></tr></thead><tbody><tr><td>战意</td><td>攻击 +6%</td><td>生命 +8%</td><td>暴击 +6%</td></tr><tr><td>玄冰</td><td>生命 +6%</td><td>攻击 +6%</td><td>减伤 +4%</td></tr><tr><td>焚天</td><td>暴击 +4%</td><td>攻击 +8%</td><td>增伤 +6%</td></tr></tbody></table></div>
+<ul><li><strong>只结算件数最多的一套</strong>，三套不会叠加。</li><li>拆到 5 件或更少时，13 条词条会回落，重铸时按 12 条裁。</li></ul>
+<h3 id="专属灵器">专属灵器</h3>
+<ul><li>获取：BOSS 2%（词缀/宿敌 BOSS 5%，最高阶天图再 +4%）；虚空裂隙必得；秘境 1–4 层 6%/14%/26%/35%。</li><li>只会掉到还没有专属灵器的部位；六件齐后机缘自动折灵晶。</li><li>单条数值 ×1.5，满 12 条评分约为&quot;13 条普通灵器&quot;的 1.8 倍。</li><li>觉醒需要词条满 12 条（Lv848 之后才可能），觉醒后可指定攻击/生命方向加成。</li></ul>
+<h3 id="装备图鉴-Lv800-解锁">装备图鉴（Lv800 解锁）</h3>
+<ul><li>普通装备按&quot;部位+品质&quot;、灵器按&quot;部位+品质+品级&quot;记账，只增不减；面板显示已收录类数。</li></ul>
+<hr>
+<h2 id="七-全掉落文档">七、全掉落文档</h2>
+<h3 id="1-普通装备-仅凡界-天空">1. 普通装备（仅凡界/天空）</h3>
+<div class="tw"><table><thead><tr><th>来源</th><th>概率</th><th>数量</th></tr></thead><tbody><tr><td>普通怪</td><td>40%</td><td>1 件</td></tr><tr><td>BOSS</td><td>100%</td><td>3 件</td></tr><tr><td>双倍时段</td><td>上述概率×2</td><td>—</td></tr></tbody></table></div>
+<p>品质权重见上；BOSS 额外 +1 地图阶级。</p>
+<h3 id="2-灵器-仅大世界">2. 灵器（仅大世界）</h3>
+<div class="tw"><table><thead><tr><th>来源</th><th>概率</th><th>数量/备注</th></tr></thead><tbody><tr><td>精英怪</td><td>出现率 10%（兽潮事件 30%，域规可加）</td><td>死亡后 20% 掉 1 件</td></tr><tr><td>词缀怪</td><td>出现率 20%</td><td>死亡后 14% 掉 1 件</td></tr><tr><td>普通怪</td><td>0</td><td>—</td></tr><tr><td>BOSS</td><td>100%</td><td>1 件；宿敌 BOSS 2–5 件（随复仇重数）</td></tr><tr><td>词缀/宿敌 BOSS</td><td>100%</td><td>走 <code>dropArtQ</code>，品质/品级有 boost</td></tr></tbody></table></div>
+<h3 id="3-专属灵器">3. 专属灵器</h3>
+<div class="tw"><table><thead><tr><th>来源</th><th>概率</th></tr></thead><tbody><tr><td>普通 BOSS</td><td>2%</td></tr><tr><td>词缀 / 宿敌 BOSS</td><td>5%</td></tr><tr><td>上述两者且最高阶天图</td><td>再 +4%（6% / 9%）</td></tr><tr><td>虚空裂隙通关</td><td>100%</td></tr><tr><td>秘境一层 / 二层 / 三层 / 四层</td><td>6% / 14% / 26% / 35%</td></tr></tbody></table></div>
+<h3 id="4-货币与材料">4. 货币与材料</h3>
+<div class="tw"><table><thead><tr><th>物品</th><th>来源</th><th>数量</th></tr></thead><tbody><tr><td>灵晶</td><td>大世界每只怪</td><td><code>5 + floor((怪等级-200)/8)</code>，精英×2、兽潮×1.5、天罚×掉落倍率、灵晶倍率、宿敌×2–5</td></tr><tr><td>灵晶（BOSS 3 倍档）</td><td>大世界 BOSS</td><td>约普通怪 3 倍，另有域主首通一次性奖励</td></tr><tr><td>金币</td><td>凡界/天空每只怪</td><td>随等级与地图成长；大世界为废币</td></tr><tr><td>水晶</td><td>凡界/天空普通怪</td><td>6% 概率 1–3 个；BOSS/宝箱另有</td></tr><tr><td>强化石</td><td>普通怪</td><td>图鉴首次点亮 +2；宝箱/任务另有</td></tr><tr><td>生命药 / 气力药</td><td>普通怪</td><td>10% / 6% 各 +1</td></tr><tr><td>灵魂</td><td>每只怪</td><td>普通 2、BOSS 12</td></tr><tr><td>保底券</td><td>离线≥2 小时、域主首通、虚空裂隙、洗练满 10 次</td><td>1 张</td></tr><tr><td>升星石 / 古物碎片 等</td><td>BOSS、日常、宝箱</td><td>按各玩法发放</td></tr></tbody></table></div>
+<h3 id="5-一次性-里程碑奖励">5. 一次性/里程碑奖励</h3>
+<div class="tw"><table><thead><tr><th>来源</th><th>奖励</th></tr></thead><tbody><tr><td>等级里程碑（300/400/…/1000）</td><td>灵晶 + 保底券</td></tr><tr><td>域主首通（每张大世界地图一次）</td><td><code>(900 + 200×地图序号)</code> 灵晶 + 1 券</td></tr><tr><td>心魔五重</td><td>每重永久全属性 +4%，灵晶 <code>(1200+等级×6)</code></td></tr><tr><td>虚空裂隙</td><td>灵晶 <code>(2600+等级×14)</code>、水晶、强化石×6、保底券、专属灵器</td></tr><tr><td>天关（每日 3 次，30 秒）</td><td>灵晶 <code>(1200+等级×10)</code></td></tr><tr><td>秘境四层</td><td><code>(60+(等级-200)×1.6)×层倍率</code> 灵晶 + 水晶 + 强化石</td></tr></tbody></table></div>
+<hr>
+<h2 id="八-大世界玩法">八、大世界玩法</h2>
+<h3 id="地图与天罚">地图与天罚</h3>
+<ul><li>11 张域：落霞 → 寒霜 → 赤炎 → 玄水 → 苍雷 → 幽冥 → 真空 → 天罡 → 万象 → 归墟 → 无极（Lv200–1000）。</li><li>每域有<strong>域规</strong>（精英率/灵晶/怪物攻防生命修正），进图即生效。</li><li>天罚三档：常态（1.0 强度 / 1.0 掉落）、凶险（1.4 / 1.8）、绝境（1.9 / 2.5）——强度与掉落同涨。</li></ul>
+<h3 id="BOSS-宿敌">BOSS / 宿敌</h3>
+<ul><li>BOSS 90 秒冷却，灵晶约为普通怪 3 倍，并给专属灵器机缘。</li><li>宿敌：被同一只怪击杀会累积复仇重数（最高 12），宿敌 BOSS 掉 2–5 件灵器，每第 5 重给&quot;怨气结晶&quot;（永久全属性 +2%）。</li></ul>
+<h3 id="秘境-每日">秘境（每日）</h3>
+<ul><li>四层：Lv200 / 320 / 500 / 700，失败或超时冷却 120 秒。</li><li>清层即得灵晶/水晶/强化石，概率给专属灵器，等级够会自动续下一层。</li></ul>
+<h3 id="虚空裂隙">虚空裂隙</h3>
+<ul><li>Lv900 解锁，60 秒内打穿，冷却 10 分钟；通关必得专属灵器。</li></ul>
+<h3 id="世界事件-兽潮-潮汐等">世界事件（兽潮 / 潮汐等）</h3>
+<ul><li>随机刷新，带限时增益或额外掉落；兽潮期间精英出现率 30%。</li></ul>
+<h3 id="黑市-Lv900-解锁">黑市（Lv900 解锁）</h3>
+<p>每日随机 3 件，灵晶结算，买过即售罄，隔日重开：</p>
+<div class="tw"><table><thead><tr><th>商品</th><th>价格（灵晶）</th></tr></thead><tbody><tr><td>保底券 ×1</td><td>12,000</td></tr><tr><td>升星石 ×3</td><td>15,000</td></tr><tr><td>强化石 ×20</td><td>9,000</td></tr><tr><td>水晶 ×200</td><td>6,000</td></tr><tr><td>古物碎片 ×2</td><td>8,000</td></tr></tbody></table></div>
+<h3 id="灵宠-Lv1000-解锁">灵宠（Lv1000 解锁）</h3>
+<ul><li>升级价 <code>5000 × (等级+1)^1.5 × 灵晶倍率</code>，<strong>50 级封顶</strong>。</li><li>被动：攻击 +2%/级（上限 +40%）；每帧额外撕咬，伤害 = 面板攻击 ×10% ×(1+0.06×等级)。</li></ul>
+<hr>
+<h2 id="九-经济与折算">九、经济与折算</h2>
+<ul><li><strong>金币 → 灵晶统一 4000:1</strong>（卖装、界门旧币、系统发放、泡点同口径），<strong>不设上限</strong>。</li><li>水晶在大世界按 <strong>3:1</strong> 折灵晶（获得与消费都按此换算）。</li><li>卖装按评分 ×1.25 折价；大世界卖装直接给灵晶（最低 1）。</li><li>泡点：每分钟按泡点速率累积，可换金币（大世界直接折灵晶）。</li></ul>
+<hr>
+<h2 id="十-存档-分享与防丢">十、存档、分享与防丢</h2>
+<ul><li>自动存档：每 30 秒 + 关键操作后；本地保留 1 个主档 + 3 个滚动快照。</li><li><strong>导出存档</strong>：压缩为 <code>G1...</code> 文本（约为明文 1/10 体积），可复制或下载成 <code>.txt</code> 文件。</li><li><strong>导入存档</strong>：粘贴文本或选文件；超大文本（&gt;2MB）会被拒绝。</li><li><strong>分享链接</strong>：<code>游戏地址#s=&lt;存档&gt;</code>，对方打开会提示是否导入。</li><li>换机流程：旧机导出 <code>.txt</code> → 发给自己 → 新机选文件导入。</li><li>存档脏值会统一清洗（等级/字段/灵器/背包/图鉴/黑市都会兜底，不会白屏）。</li></ul>
+<hr>
+<h2 id="十一-常见问题-FAQ">十一、常见问题（FAQ）</h2>
+<p><strong>Q：为什么 4 件史诗戒指没合成？</strong></p>
+<p>合成只认&quot;同部位 + 同品质 + 未锁定 + 未强化/升星&quot;，3 件才触发，且最高合到传说；神器不参与。</p>
+<p><strong>Q：灵器词条上限到底 12 还是 13？</strong></p>
+<p>普通灵器满档 12 条，<strong>六件灵器全齐时 +1，可以真铸到 13 条</strong>；专属灵器固定 12 条。</p>
+<p><strong>Q：为什么我的专属灵器不能觉醒？</strong></p>
+<p>需要词条满 12 条，而专属词条随等级增长，<strong>Lv848 才满 12</strong>，未满前觉醒按钮不生效。</p>
+<p><strong>Q：为什么 200 级刷不出仙品·上品 / 神品·上品？</strong></p>
+<p>v5.39 起，仙品需灵器等级 ≥600、神品需 ≥850 才给上品；低于门槛只出下品，中品约 10%。前期能掉仙/神，但只能是下品或少量中品。</p>
+<p><strong>Q：200 级神品怎么感觉很难掉？</strong></p>
+<p>Lv&lt;350 的神品权重已减半，实际约 0.7%。</p>
+<p><strong>Q：为什么套装共鸣只有一套生效？</strong></p>
+<p>设计如此：只结算件数最多的一套，避免三套叠加把面板打爆。</p>
+<p><strong>Q：挂机倍速按钮不见了？</strong></p>
+<p>倍速 Lv600 解锁，灵宠 Lv1000，黑市 Lv900，图鉴/套装 Lv800，报表 Lv700，离线战斗 Lv500——都显示在成长页「天工」卡片里。</p>
+<p><strong>Q：离线收益怎么算少了？</strong></p>
+<p>离线效率 50%，上限 12 小时；如果离线前 3 分钟内完全没打怪，判定&quot;已停手&quot;，只发基础灵晶不发实测速率。</p>
+<p><strong>Q：大世界金币还有用吗？</strong></p>
+<p>没有，金币是废币；破界时已按 4000:1 折成灵晶，之后的金币收益不再产生（怪物只掉灵晶）。</p>
+<p><strong>Q：为什么背包满了清不动？</strong></p>
+<p>锁定件、95%+ 极品率件、开启稀有保护时的稀有词条件都不会被自动回收，需要手动解锁/关闭保护。</p>
+<p><strong>Q：换手机存档怎么搬？</strong></p>
+<p>导出 <code>.txt</code> 文件发给自己，新设备&quot;导入存档 → 选文件&quot;；剪贴板有长度限制，长存档优先用文件方式。</p>
+<hr>
+<h2 id="十二-版本变更-近期">十二、版本变更（近期）</h2>
+<div class="tw"><table><thead><tr><th>版本</th><th>内容</th></tr></thead><tbody><tr><td>5.33</td><td>500–1000 六项功能：离线战斗、倍速、图鉴+套装、黑市、灵宠、报表</td></tr><tr><td>5.34</td><td>修复套装生命/增伤未生效、倍速越门槛、离线击杀未计入今日</td></tr><tr><td>5.35</td><td>金币→灵晶统一 4000:1，不设上限</td></tr><tr><td>5.36</td><td>修复战意套装（set=0）存档被裁掉</td></tr><tr><td>5.37</td><td>六件共鸣 +1 词条上限落地（满档可铸 13 条），低档按自身条数显示</td></tr><tr><td>5.38</td><td>仙品/神品前期也给小概率掉落</td></tr><tr><td>5.39</td><td>200 档神品权重减半；仙/神低于推荐等级（600/850）不掉上品，中品约 10%</td></tr><tr><td>5.40</td><td>大世界技能价改金币价÷4000×3；技能首级不再白送；大世界成长页补技能升级区块</td></tr></tbody></table></div>
+<hr>
+<p>数据以游戏内当前版本为准；本手册随版本更新同步修订。</p>
+</article>
+<footer>数据以游戏内当前版本为准 · <a href="./game.html">进游戏</a></footer>
+</main>
+</body>
+</html>
