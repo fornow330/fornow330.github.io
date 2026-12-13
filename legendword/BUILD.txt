@@ -1,7 +1,7 @@
-version 5.33
+version 5.34
 built 2026-12-13
-bytes 349822
-md5 f8bdfa4a405cd005277320efdc497112
-source 360864
-source_md5 eca8adf99c6169c6714080b2af7910bf
-changes 500-1000 六项功能：离线战斗结算/挂机倍速/图鉴套装/每日黑市/灵宠助战/收益报表
+bytes 350106
+md5 0df65f59d6e304f6d616ddcca0340d9b
+source 361149
+source_md5 79357678f223335f0ed3f10faee2bf3b
+changes 全量审计：套装生命/增伤未生效、倍速未按门槛回收、离线击杀未入今日统计、面板 undefined 文案
