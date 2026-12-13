@@ -1,7 +1,7 @@
-version 5.40
+version 5.41
 built 2026-12-13
-bytes 352280
-md5 c2a121d8628efe8ec0cbc7cae2898f27
-source 363374
-source_md5 108f7e6277aabd3877ad78c00451bb24
-changes 大世界技能价改金币价÷4000×3；技能首级不再白送；大世界成长页新增技能升级区块
+bytes 352405
+md5 e835f35ca1d09a559e1419fa70c96f3a
+source 363502
+source_md5 1bd2dad1982c3a40c416bd884162aec6
+changes 灵器品级统一 50/40/10（含专属灵器，只升不降），取消推荐等级锁上品

@@ -1918,11 +1918,11 @@ const tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
 for(let i=0;i<w.length;i++){r-=w[i];if(r<=0)return i;}
 return 0;
 }
-function artSubRoll(mlv,q,boost){   // 品级推荐等级：仙品 600 / 神品 850 起才给上品；低于推荐只出下品，中品约 10%
+function artSubRoll(mlv,q,boost){   // 品级固定分布：下品 50% / 中品 40% / 上品 10%（不分品质、不看等级、专属同样适用）
 boost=boost||0;
-const need=q>=3?850:(q>=2?600:0),low=need>0&&mlv<need;
-let sub=low?(Math.random()<0.10?1:0):Math.floor(Math.random()*3);
-return Math.min(low?1:2,sub+boost);
+const r=Math.random();
+let sub=r<0.5?0:(r<0.9?1:2);
+return Math.min(2,sub+boost);
 }
 function dropArtQ(mlv,boost){
 boost=boost||0;
@@ -1951,9 +1951,10 @@ const gs=growArtSlots();
 gs.forEach(it=>{
 const t=growTier(S.lv);
 const cnt=growAffCount(S.lv);
-if(t.q!==it.q||t.sub!==it.sub||it.affs.length!==cnt){
-const cand2=artRollAffs(t.q,t.sub,S.lv,true,it.kind);
-it.q=t.q;it.sub=t.sub;it.lv=S.lv;
+const nsub=Math.max(it.sub||0,t.sub);   // 品级只升不降：掉落时掷到上品就一路保住
+if(t.q!==it.q||nsub!==it.sub||it.affs.length!==cnt){
+const cand2=artRollAffs(t.q,nsub,S.lv,true,it.kind);
+it.q=t.q;it.sub=nsub;it.lv=S.lv;
 // mergeNoDowngrade 不传 count 时按「旧条数」兜底，等级越高条数只涨不封顶
 it.affs=trimAffsTo(mergeNoDowngrade(it.affs,cand2,cnt),cnt);capArtAffs(it);
 log("◆ 专属灵器成长："+artTitle(it)+"（"+it.affs.length+" 条词条）","boss");
@@ -1963,6 +1964,7 @@ else if(it.lv!==S.lv)it.lv=S.lv;   // 词条已封顶不再重掷时，器级也
 }
 function grantGrowArt(){
 const t=growTier(S.lv);
+const rsub=artSubRoll(S.lv,0,0);   // 专属灵器同样按 50/40/10 掷品级
 S.art=S.art||artBlank();
 const free=ART_KINDS.filter(k=>{const it=S.art[k];return !(it&&it.grow);});
 if(!free.length){
@@ -1979,7 +1981,7 @@ const osp=artMeltSp(old);
 S.spirit=(S.spirit||0)+osp;
 log("◆ 专属灵器顶替了 "+artTitle(old)+"，旧灵器熔炼返还灵晶 +"+nf(osp)+"。","drop");
 }
-const it=makeArt(kind,Math.max(200,S.lv),t.q,t.sub,true);
+const it=makeArt(kind,Math.max(200,S.lv),t.q,Math.max(t.sub,rsub),true);
 S.art[kind]=it;
 const gs=growArtSlots();S.artGrow=gs[0]||null;   // 只作内存指针，存档里会剔除
 log("★★ 历练秘境深处，一尊专属灵器认你为主："+artTitle(it)+"（"+it.affs.length+" 条词条，已集 "+gs.length+"/6）","boss");
@@ -4523,7 +4525,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.40";
+const VER="5.41";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
