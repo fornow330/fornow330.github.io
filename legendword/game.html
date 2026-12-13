@@ -2567,7 +2567,7 @@ S.lastKill=__kn;
 if(S.prevKill){const dt=__kn-S.prevKill;if(dt>0&&dt<120000)S.avgKill=S.avgKill?Math.round(S.avgKill*0.8+dt*0.2):dt;}   // 首次直接取实测间隔，别从 0 做 EMA（要几十只才爬回真值）
 S.prevKill=__kn;
 if(S.realm!==2)rateAcc.g+=(cur.gold||0);   // 大世界怪物给的是废金币，进 rate.g 会离线按 SP_RATE:1 折成灵晶（凭空生钱）
-rateAcc.e+=gain;rateAcc.ms+=CONFIG.tickMs;
+rateAcc.e+=gain;   // 计时交给 tick：按击杀累计只会在慢怪时把速率虚高几倍
 dailyAdd("kills",1);dailyAdd("gold",S.realm===2?0:cur.gold);
 if(S.realm===2&&worldEvNow()&&S.evAct&&S.evAct.k===worldEvNow()&&!S.evAct.got){
 S.evAct.n++;
@@ -2720,7 +2720,9 @@ renderBag();
 }
 function tick(){
 tickN++;
-const __now=Date.now();   // 一帧只取一次时间：下面 4 处冷却/限时判断共用，少 3 次系统调用
+const __now=Date.now();
+rateAcc.ms+=CONFIG.tickMs;
+if(rateAcc.ms>=30000){const _w=rateAcc.ms/1000;S.rate={g:rateAcc.g/_w,e:rateAcc.e/_w,sp:(rateAcc.sp||0)/_w,t:Date.now()};rateAcc={g:0,e:0,ms:0,sp:0};}   // 每帧计真实时间：慢怪/倍速下「每小时产出」不再虚高，离线结算同口径
 tickWorldEvent();
 if(cur&&cur.voudn&&S.voidEnd&&__now>=S.voidEnd){
 log("【虚空裂隙】裂隙合拢，守卫退回虚空——这次失败了。","warn");
@@ -2765,7 +2767,6 @@ if(featOn("pet")&&petLv()>0&&cur&&cur.hp>0){cur.hp=Math.max(0,cur.hp-Math.round(
 if(cur.hp<=0){if(S.hp<=0){die();renderFast(st);return;}winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);return;}
 monsterAttack(undefined,st);
 if(S.hp<=0){die();renderFast(st);return;}   // 倒下就收工，别再走一遍本帧剩余流程
-if(rateAcc.ms>=30000){S.rate={g:rateAcc.g/30,e:rateAcc.e/30,sp:(rateAcc.sp||0)/30,t:Date.now()};rateAcc={g:0,e:0,ms:0,sp:0};}
 flushBagDirty();
 renderFast(st);
 }
@@ -4826,7 +4827,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.64";
+const VER="5.65";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
