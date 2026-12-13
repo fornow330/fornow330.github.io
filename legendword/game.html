@@ -2824,15 +2824,17 @@ checkAch();render();save();   // 升星也算养成进度，强化有结算、�
 }
 function skillCost(k){
 let lv=Math.floor(Number(S.skills[k]));if(!isFinite(lv)||lv<0)lv=0;
-return {gold:Math.max(1,Math.round(600*Math.pow(lv,1.65)*(1+S.lv*0.05))),enh:1+lv};   // lv=0 时 pow(0,1.65)=0：首级原来白送，按钮还会写「升级 0」
+return {gold:Math.max(1,Math.round(600*Math.pow(Math.max(1,lv),1.65)*(1+S.lv*0.05))),enh:1+lv};   // lv=0 时 pow(0,1.65)=0：首级曾白送（1 金/1 灵晶），按 1 级价收
 }
+// 大世界金币是废币、也不再产出：技能价按金币价换算成灵晶（SP_RATE:1 同口径），再乘 3 补金币断供
+function skillSpCost(k){const c=skillCost(k);return Math.max(1,Math.round(c.gold*3/SP_RATE));}
 function upSkill(k){
 const def=SKILLS[k];
 if(!def){notice("没有这个技能。","warn");return;}
 if(Math.floor(Number(S.skills[k])||0)>=def.max){notice("【"+def.n+"】已满级。","warn");return;}
 const c=skillCost(k);
 if(S.realm===2){   // 大世界金币是废币：原来吃废金币就能把技能点到满级
-const price=c.gold*3;
+const price=skillSpCost(k);
 if((S.spirit||0)<price){notice("升级需要 "+nf(price)+" 灵晶。","warn");return;}
 S.spirit-=price;S.skills[k]=Math.floor(Number(S.skills[k])||0)+1;
 }else{
@@ -4096,6 +4098,24 @@ const b=D("mini "+((S.spirit||0)>=co?"y":"off"));
 b.textContent="升 "+n;b.onclick=()=>worldUp(k);acts.appendChild(b);
 c.appendChild(acts);box.appendChild(c);
 });
+sec("技能","飞升不清技能 · 大世界改付灵晶");
+(function(){
+const cSk=D("card");
+cSk.innerHTML='<div class="sub">凡界点过的技能等级全部带到这里，效果照旧；大世界金币断供，升级只扣灵晶（按金币价 '+SP_RATE+':1 折算后 ×3）。</div>'+
+["strike","fire","shield","poison"].map(k=>{
+const def=SKILLS[k],lv=Math.floor(Number(S.skills[k])||0),full=lv>=def.max;
+return '<div class="row"><span style="color:#f0d093">'+def.n+'</span><span class="muted">'+lv+' / '+def.max+(full?' · 已满级':' · 下一级 '+nf(skillSpCost(k))+' 灵晶')+'</span></div><div class="sub">'+def.desc+(full?'':'')+'</div>';
+}).join("");
+const acts=D("acts");
+["strike","fire","shield","poison"].forEach(k=>{
+const def=SKILLS[k],lv=Math.floor(Number(S.skills[k])||0);
+if(lv>=def.max)return;
+const co=skillSpCost(k);
+const b=D("mini "+((S.spirit||0)>=co?"y":"off"));b.textContent=def.n+" 升级";
+b.onclick=()=>upSkill(k);acts.appendChild(b);
+});
+cSk.appendChild(acts);box.appendChild(cSk);
+})();
 sec("宿敌档案","复仇链记录");
 const cNem=D("card");
 (function(){
@@ -4366,7 +4386,7 @@ const d=D("card");
 d.innerHTML='<div class="row"><span style="color:#f0d093">'+def.n+'</span><span class="muted">'+lv+' / '+def.max+'</span></div><div class="sub">'+def.desc+'</div>';
 const acts=D("acts");
 if(lv<def.max){const c=skillCost(k);const b=D("mini y");
-b.textContent=S.realm===2?("升级 "+nf(c.gold*3)+" 灵晶"):("升级 "+nf(c.gold)+" + 石×"+c.enh);   // 大世界只扣灵晶，别再写「石×N」
+b.textContent=S.realm===2?("升级 "+nf(skillSpCost(k))+" 灵晶"):("升级 "+nf(c.gold)+" + 石×"+c.enh);   // 大世界只扣灵晶，别再写「石×N」
 b.onclick=()=>upSkill(k);acts.appendChild(b);}
 else{const b=D("mini off");b.textContent="已满级";acts.appendChild(b);}
 d.appendChild(acts);box.appendChild(d);
@@ -4503,7 +4523,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.39";
+const VER="5.40";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

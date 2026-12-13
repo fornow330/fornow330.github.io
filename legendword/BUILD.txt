@@ -1,7 +1,7 @@
-version 5.39
+version 5.40
 built 2026-12-13
-bytes 350997
-md5 f9683cb8bb2aa78864c3a2728b53fc39
-source 362047
-source_md5 74f949a83005c7da6f4c0ef3bff445bd
-changes 200 档神品权重减半；仙/神低于推荐等级(600/850)不掉上品，中品约 10%
+bytes 352280
+md5 c2a121d8628efe8ec0cbc7cae2898f27
+source 363374
+source_md5 108f7e6277aabd3877ad78c00451bb24
+changes 大世界技能价改金币价÷4000×3；技能首级不再白送；大世界成长页新增技能升级区块
