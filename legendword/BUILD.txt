@@ -1,7 +1,7 @@
-version 5.58
+version 5.59
 built 2026-12-13
-bytes 377549
-md5 29df0ad5b231a405537680962e00c489
-source 389327
-source_md5 b585a3f29b3ad21b3f84befb57bc8004
-changes 成长页做完即收起(里程碑/第0层档案/第1层/裂缝/淬体/技能) + 定向洗目录常驻
+bytes 378022
+md5 9813e9204525efa41aa5c77221f15495
+source 389804
+source_md5 59f21aa551921dc3a96faa3450ea9841
+changes 作者规则逆天化(经验/灵晶×5 怪血×0.4 认知×3 BOSS+35pp 攻命×1.8) + 槽位5/30 + 读档规则不丢
