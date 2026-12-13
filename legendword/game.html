@@ -1542,6 +1542,38 @@ log("【第 0 层】第 "+(lv+1)+" 次系统自检——维护者从日志里爬
 notice("第 "+(lv+1)+" 次巡检开始：奖励 认知 +"+rw.ins+"、灵晶 ×"+nf(rw.sp),"warn");
 renderMon();render();save();
 }
+const RW_L2=[
+{n:"第一章 · 回收站",sub:"群文件 › 回收站",
+lines:[{f:"阿七",t:"你真去翻群文件了。"},{f:"作者",t:"回收站里的东西别乱动，那是废弃的稿子。"},{f:"系统",t:"正在还原：一剑传世_未发布.html（3 天前 · 由「你」删除）"}],
+flaw:{n:"由「你」删除",d:"回收站显示删除者是你，可你从没建过、也没删过这个文件。时间还写着「3 天前」——三天后的事。"},
+note:"它不是废弃的稿子，是还没发生的事被提前归了档。"},
+{n:"第二章 · 版本日志",sub:"群文件 › 版本记录",
+lines:[{f:"阿七",t:"往下翻，最后一条。"},{f:"系统",t:"5.54 · 修复：玩家发现第 12 行。状态：未发布"},{f:"作者",t:"那条别看。看上面的。"}],
+flaw:{n:"5.54 · 未发布",d:"当前版本是 5.53，日志里却有一条 5.54，描述正好是你刚才做的事；作者让你别看，说明他知道你会看见。"},
+note:"把玩家做过的事写进「修复项」，等于承认这个世界在照着你的动作改。"},
+{n:"第三章 · 发布页",sub:"草稿 › 发布设置",
+lines:[{f:"审核",t:"这版可以过。日期填好了。"},{f:"阿七",t:"你看发布日期。"},{f:"作者",t:"别点发布按钮——那不是你的手。"}],
+flaw:{n:"发布日期 2026-13-32",d:"月份写着 13、日期写着 32，两个都不存在；系统却显示「校验通过」。"},
+note:"校验器认不出不存在的日期，因为它也在同一份草稿里。"}
+];
+function l2State(){if(!S.l2||typeof S.l2!=="object")S.l2={ch:0,fl:{},done:0};return S.l2;}
+function l2Unlock(){return !!(S.skyWin&&Object.keys(rwState().fl||{}).length>=RW_CH.length);}   // 三处穿帮记齐才开草稿
+function l2Observe(i){
+const st=l2State();
+if(!l2Unlock()){notice("先把第 0 层三处穿帮记齐（"+Object.keys(rwState().fl||{}).length+"/3）。","warn");return;}
+if(st.fl[i])return;
+st.fl[i]=1;insAdd(1);log("【第 1 层】记下草稿穿帮："+RW_L2[i].flaw.n+"。","gold");
+if(Object.keys(st.fl).length>=RW_L2.length&&!st.done){
+st.done=1;
+const sp=Math.round(5000*CONFIG.spiritRate);
+S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
+const add=insAdd(10);S.ticket=(S.ticket||0)+1;
+log("【第 1 层】草稿合上：三处穿帮指回同一件事——这个「现实」也是写出来的。认知 +"+add+"、灵晶 +"+nf(sp)+"、保底券 ×1。","gold");
+notice("第 1 层完成：草稿页已解锁完毕，第 2 层·读者评论区（待开放）","gold");
+}
+save();render();
+}
+function l2Next(){const st=l2State();if(st.ch<RW_L2.length-1){st.ch++;save();render();}}
 const FEAT_LV={off:500,spd:600,rpt:700,set:800,shop:900,pet:1000};
 function featOn(k){return S.realm===2&&S.lv>=(FEAT_LV[k]||9999);}
 const ART_SETS=[
@@ -4383,6 +4415,21 @@ cFl.innerHTML='<div class="row"><span>已记穿帮 '+(Object.keys(r.fl||{}).leng
 const fa=D("acts");
 const fb=D("mini r");fb.textContent="进入群聊";fb.onclick=rwEnter;
 fa.appendChild(fb);cFl.appendChild(fa);box.appendChild(cFl);
+sec("第 1 层 · 草稿页","第 0 层三处穿帮集齐后解锁");
+const st2=l2State(),un2=l2Unlock(),c2=D("card"),ch2=RW_L2[Math.min(st2.ch,RW_L2.length-1)];
+const lines2=ch2.lines.map(l=>'<div class="sub"><b style="color:#c48bff">'+l.f+'</b>：'+String(l.t).replace("{nth}",8+((rwMeta().runs)||0))+'</div>').join("");
+const got2=st2.fl[st2.ch];
+c2.innerHTML='<div class="row"><span>'+(un2?"草稿已打开":"草稿未打开")+'</span><span style="color:'+(un2?"#9be0a2":"#8a877e")+'">穿帮 '+Object.keys(rwState().fl||{}).length+'/3</span></div>'+
+'<div class="sub">'+(un2?"群文件 › "+ch2.sub+"（第 "+(st2.ch+1)+"/"+RW_L2.length+" 章）":"先把第 0 层三处穿帮记齐，回收站里那份「未发布」的稿子才会浮出来。")+'</div>'+
+(un2?('<div style="margin:6px 0 2px;font-size:12px;color:#e0b34a">'+ch2.n+'</div>'+lines2+
+(got2?('<div style="margin:6px 0 0;padding:8px 10px;border-left:2px solid #c48bff;background:#1a1710;color:#c48bff;font-size:11.5px;line-height:1.65">穿帮【'+ch2.flaw.n+'】：'+ch2.flaw.d+'</div><div class="sub">'+ch2.note+'</div>'):"")):
+"");
+const acts2=D("acts");
+if(un2){
+const ob=D("mini "+(got2?"off":"y"));ob.textContent=got2?"已记下这处穿帮":"观察（+1 认知）";ob.onclick=()=>l2Observe(st2.ch);acts2.appendChild(ob);
+const nb=D("mini "+(st2.ch<RW_L2.length-1?"b":"off"));nb.textContent=st2.ch<RW_L2.length-1?"下一章":"已是最后一章";nb.onclick=l2Next;acts2.appendChild(nb);
+}
+c2.appendChild(acts2);box.appendChild(c2);
 }
 sec("第 0 层 · 权限与自检","认知值兑换 · 周目循环 · 维护者");
 (function(){
@@ -4762,7 +4809,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.52";
+const VER="5.53";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4904,6 +4951,7 @@ st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.
 st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{}; if(st.author&&typeof st.author==="object"){const a=st.author;st.author={rule:(typeof a.rule==="string"&&["exp","hp","sp"].indexOf(a.rule)>=0)?a.rule:""};}else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"&&st.rw.end==="author"&&!st.author)st.author={rule:""};   // 成为作者后还没选规则就存档：pruneS 会把空 rule 裁掉，这里补回来，别让权限凭空消失
 st.voidLv=Math.floor(Math.max(0,num(st.voidLv,0,0,VOIDQ.cap)));
 st.reborN=Math.floor(Math.max(0,num(st.reborN,0,0)));
+if(st.l2&&typeof st.l2==="object"){st.l2={ch:Math.floor(Math.max(0,num(st.l2.ch,0,0,RW_L2.length-1))),done:st.l2.done?1:0,fl:(st.l2.fl&&typeof st.l2.fl==="object")?st.l2.fl:{}};} else st.l2=null;
 if(st.rift&&typeof st.rift==="object"){st.rift={d:String(st.rift.d||""),flaw:Math.max(0,Math.floor(num(st.rift.flaw,0,0))),debate:Math.max(0,Math.floor(num(st.rift.debate,0,0))),warden:Math.max(0,Math.floor(num(st.rift.warden,0,0))),boss:Math.max(0,Math.floor(num(st.rift.boss,0,0))),got:st.rift.got?1:0,t0:Math.max(0,Math.floor(num(st.rift.t0,0,0)))};} else st.rift=null;
 st.wardenLv=Math.floor(Math.max(0,num(st.wardenLv,0,0)));st.wardenMax=Math.floor(Math.max(st.wardenLv,num(st.wardenMax,0,0)));
 if(st.cogU&&typeof st.cogU==="object"){const cu={};COG_UP.forEach(u=>{cu[u.k]=Math.floor(Math.max(0,num(st.cogU[u.k],0,0,u.cap)));});st.cogU=cu;} else st.cogU={};
