@@ -1,7 +1,7 @@
-version 5.30
+version 5.31
 built 2026-12-13
-bytes 337248
-md5 ee049eeaf0d8db42739f45a657e6fa89
-source 348016
-source_md5 4e6eee1c3e9290eb70d6f3aca762a569
-changes 第 0 层 P2：三结局（承认/否认/成为作者）、回声模式、跨档周目记忆、作者权限三条规则
+bytes 339538
+md5 f94dd6abe3bb6df7dd89abc3a1253dfe
+source 350346
+source_md5 56829f77320daff47af281e1915259ee
+changes 第0层 P3：回声变玩法（周目数滚动、阿七记得你、作者权限作证据、修正者记得战绩）
