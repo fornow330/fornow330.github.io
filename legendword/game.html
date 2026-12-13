@@ -1305,7 +1305,7 @@ const a=S.author;if(!a)return [];
 if(Array.isArray(a.rules))return a.rules.filter(k=>RW_RULES.some(x=>x.k===k));
 return a.rule?[a.rule]:[];
 }
-function authorSlots(){const w=Math.floor(S.wardenLv||0);return 1+(w>=5?1:0)+(w>=15?1:0)+(w>=30?1:0);}   // 巡检 5/15/30 层各多开一槽
+function authorSlots(){const w=Math.floor(S.wardenLv||0);return 1+(w>=5?1:0)+(w>=15?1:0)+(w>=30?1:0);}   // 第 5/15/30 次巡检各多开一槽
 function insAdd(n){const r=rwState();const add=Math.max(1,Math.round(n*(authorMul("cog")?1.1:1)));r.ins=(r.ins||0)+add;return add;}
 function rwMeta(){   // 跨档记忆：存在 localStorage，清存档/换档也还在，这才是"第 N 个你"
 try{const o=JSON.parse(localStorage.getItem("fj_rw_meta_v1")||"{}");return (o&&typeof o==="object")?o:{};}catch(e){return {};}
@@ -1344,7 +1344,7 @@ if(!S.author||typeof S.author!=="object")S.author={rule:"",rules:[]};
 let rs=authorRules();
 if(rs.indexOf(k)>=0)rs=rs.filter(x=>x!==k);
 else{
-if(rs.length>=authorSlots()){notice("规则槽满了（已开 "+authorSlots()+" 槽，巡检 5/15/30 层各多开一槽）。先卸一条。","warn");return;}
+if(rs.length>=authorSlots()){notice("规则槽满了（已开 "+authorSlots()+" 槽，第 5/15/30 次巡检各多开一槽）。先卸一条。","warn");return;}
 rs=rs.concat([k]);
 }
 S.author.rules=rs;S.author.rule=rs[0]||"";
@@ -1505,9 +1505,9 @@ save();render();
 function canRebor(){return !!(S.skyWin&&wardenLv()>=30);}
 function reborMul(){return 1+0.15*(S.reborN||0);}
 function reincarnate(){
-if(!canRebor()){notice("轮回需要：天道已碎 + 巡检通过第 30 层。","warn");return;}
+if(!canRebor()){notice("轮回需要：天道已碎 + 通过第 30 次巡检。","warn");return;}
 const n=(S.reborN||0)+1;
-askBox("第 "+(n)+" 次轮回：大世界回到 Lv200，旧装备/灵器/道行/灵宠全部封印；灵晶、认知、淬体、规则槽、巡检层数与虚空档案保留，灵晶与经验永久 +"+((n)*15)+"%。确定？",()=>{
+askBox("第 "+(n)+" 次轮回：大世界回到 Lv200，旧装备/灵器/道行/灵宠全部封印；灵晶、认知、淬体、规则槽、巡检次数与虚空档案保留，灵晶与经验永久 +"+((n)*15)+"%。确定？",()=>{
 const w=wardenLv(),wmax=Math.max(S.wardenMax||0,w);
 S.reborN=n;
 S.realm=1;enterWorld();   // 复用界门的封印流程：等级回 200、旧世界装备与养成封在身后
@@ -1520,7 +1520,7 @@ save();render();
 }
 function canWarden(){return !!(S.skyWin&&(rwState().ins||0)>=0);}
 function wardenLv(){return Math.max(0,Math.floor(S.wardenLv||0));}
-function wardenPct(){return Math.min(40,Math.floor(wardenLv()/10)*2);}   // 每过 10 层巡检：灵晶与经验永久 +2%，封顶 +40%
+function wardenPct(){return Math.min(40,Math.floor(wardenLv()/10)*2);}   // 每通过 10 次巡检：灵晶与经验永久 +2%，封顶 +40%
 function voidDexN(){return Math.min(30,Math.floor(wardenLv()/10));}       // 虚空档案：每 10 层收 1 条，每条全属性 +1%
 function voidDexMul(){return 1+0.01*voidDexN();}
 function wardenScale(){const lv=wardenLv();return {hp:Math.pow(1.16,lv),atk:Math.pow(1.05,lv)};}   // 每通过一层血量 +16%、攻击 +5%，一层比一层硬
@@ -2427,7 +2427,7 @@ S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
 insAdd(rw.ins);riftAdd("warden");
 S.ticket=(S.ticket||0)+rw.ticket;gainMat("enh",rw.enh);
 let bonus="";
-if((lv+1)%5===0){   // 每 5 层巡检一个边境宝箱
+if((lv+1)%5===0){   // 每 5 次巡检一个边境宝箱
 const bx=Math.round(4000*(1+lv/5)*CONFIG.spiritRate);
 S.spirit+=bx;runStat.sp+=bx;gainMat("enh",3);S.ticket=(S.ticket||0)+1;
 bonus=" 边境宝箱：灵晶 +"+nf(bx)+"、强化石 ×3、保底券 ×1。";
@@ -4392,9 +4392,9 @@ cog.innerHTML='<div class="row"><span style="color:#e0b34a">认知值</span><spa
 COG_UP.map(u=>{const lv=cogLv(u.k),cost=lv>=u.cap?0:u.c(lv);
 return '<div class="row" style="margin-top:6px"><span>'+u.n+' <b style="color:#9be0a2">Lv'+lv+'/'+u.cap+'</b></span>'+
 '<span class="muted">'+(lv>=u.cap?"已满":"需 "+cost+" 认知")+'</span></div><div class="sub">'+u.d+'</div>';}).join("");
-cog.innerHTML+='<div class="row" style="margin-top:6px"><span>巡检里程碑</span><span style="color:#9be0a2">已 +'+wardenPct()+'% 灵晶/经验</span></div><div class="sub">每通过 10 层巡检，灵晶与经验永久 +2%，封顶 +40%（现第 '+wardenLv()+' 层）。</div>'+
-'<div class="row" style="margin-top:6px"><span>虚空档案</span><span style="color:#9be0a2">'+voidDexN()+'/30 条 · 全属性 +'+voidDexN()+'%</span></div><div class="sub">每通过 10 层巡检收录 1 条层主档案，每条攻击与生命 +1%。</div>'+
-'<div class="row" style="margin-top:6px"><span>灵晶淬体 <b style="color:#9be0a2">Lv'+voidLv()+'/'+VOIDQ.cap+'</b></span><span class="muted">'+(voidLv()>=VOIDQ.cap?"已满":"需 "+nf(VOIDQ.cost(voidLv()))+" 灵晶")+'</span></div><div class="sub">灵晶在 1000 级后仍有去处：每级 +3% 攻击与生命，和认知兑换叠乘。巡检层数越深越需要它。</div>';
+cog.innerHTML+='<div class="row" style="margin-top:6px"><span>巡检里程碑</span><span style="color:#9be0a2">已 +'+wardenPct()+'% 灵晶/经验</span></div><div class="sub">每通过 10 次巡检，灵晶与经验永久 +2%，封顶 +40%（现第 '+wardenLv()+' 次）。</div>'+
+'<div class="row" style="margin-top:6px"><span>虚空档案</span><span style="color:#9be0a2">'+voidDexN()+'/30 条 · 全属性 +'+voidDexN()+'%</span></div><div class="sub">每通过 10 次巡检收录 1 条层主档案，每条攻击与生命 +1%。</div>'+
+'<div class="row" style="margin-top:6px"><span>灵晶淬体 <b style="color:#9be0a2">Lv'+voidLv()+'/'+VOIDQ.cap+'</b></span><span class="muted">'+(voidLv()>=VOIDQ.cap?"已满":"需 "+nf(VOIDQ.cost(voidLv()))+" 灵晶")+'</span></div><div class="sub">灵晶在 1000 级后仍有去处：每级 +3% 攻击与生命，和认知兑换叠乘。巡检次数越深越需要它。</div>';
 const acts=D("acts");
 COG_UP.forEach(u=>{const lv=cogLv(u.k),cost=lv>=u.cap?0:u.c(lv),can=lv<u.cap&&(r.ins||0)>=cost;
 const b=D("mini "+(can?"y":"off"));b.textContent=(lv>=u.cap?"满":"升")+u.n+"("+(lv>=u.cap?"—":cost)+")";
@@ -4417,11 +4417,11 @@ const acts=D("acts");
 const wb=D("mini r");wb.textContent="召唤维护者（第 "+(wl+1)+" 次）";wb.onclick=spawnWarden;acts.appendChild(wb);
 const nb=D("mini "+(r.end||r.win?"y":"off"));nb.textContent="开启新周目（+3 认知）";nb.onclick=rwNewRun;acts.appendChild(nb);
 cW.appendChild(acts);box.appendChild(cW);
-sec("作者权限 · 规则槽","巡检 5 / 15 / 30 层各多开一槽");
+sec("作者权限 · 规则槽","第 5 / 15 / 30 次巡检各多开一槽");
 const cA=D("card"),rs=authorRules(),slots=authorSlots();
 cA.innerHTML='<div class="row"><span>已开规则槽</span><span style="color:#c48bff">'+(S.author?rs.length+" / "+slots:"尚未获得权限")+'</span></div>'+
 '<div class="sub">'+(S.author?('已生效：'+(rs.length?rs.map(k=>{const q=RW_RULES.find(x=>x.k===k)||{};return q.n||k;}).join(" / "):"无")+'。每条规则会让修正者起始可信度 +20（破绽长在你身上）。点已生效的规则可以卸下，点空槽按钮装上。'):
-'走「成为作者」结局后才会拿到规则槽；巡检通过第 5 / 15 / 30 层各多开一槽。')+'</div>';
+'走「成为作者」结局后才会拿到规则槽；通过第 5 / 15 / 30 次巡检各多开一槽。')+'</div>';
 const actsA=D("acts");
 if(S.author)RW_RULES.forEach(q=>{const on=rs.indexOf(q.k)>=0;const b=D("mini "+(on?"y":"b"));b.textContent=(on?"卸·":"装·")+q.n;b.onclick=()=>rwPickRule(q.k);actsA.appendChild(b);});
 cA.appendChild(actsA);box.appendChild(cA);
@@ -4432,11 +4432,11 @@ cR.innerHTML=rows+'<div class="sub">'+(rr.got?"今日已领："+((rr.t0&&Date.no
 const actsR=D("acts");
 const rb=D("mini "+(riftDone()&&!rr.got?"r":"off"));rb.textContent=rr.got?"今日已领":"领取裂缝奖励";rb.onclick=riftClaim;actsR.appendChild(rb);
 cR.appendChild(actsR);box.appendChild(cR);
-sec("轮回 · 重启世界","天道已碎 + 巡检 30 层");
+sec("轮回 · 重启世界","天道已碎 + 巡检 30 次");
 const cReb=D("card");
 cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bff">'+(S.reborN||0)+' 次 · 灵晶/经验 +'+((S.reborN||0)*15)+'%</span></div>'+
-'<div class="sub">轮回把大世界打回 Lv200 重练，旧装备与养成封在身后；灵晶、认知、淬体、规则槽、巡检层数、虚空档案全部保留，灵晶与经验永久 +15%/次。这是「巡检打不过了，回头再来一轮」的长线出口。</div>'+
-'<div class="sub">条件：'+(S.skyWin?"天道已碎 ✓":"天道未碎 ✗")+'　巡检第 '+wardenLv()+'/30 层'+(canRebor()?" ✓":" ✗")+'</div>';
+'<div class="sub">轮回把大世界打回 Lv200 重练，旧装备与养成封在身后；灵晶、认知、淬体、规则槽、巡检次数、虚空档案全部保留，灵晶与经验永久 +15%/次。这是「巡检打不过了，回头再来一轮」的长线出口。</div>'+
+'<div class="sub">条件：'+(S.skyWin?"天道已碎 ✓":"天道未碎 ✗")+'　巡检第 '+wardenLv()+'/30 次'+(canRebor()?" ✓":" ✗")+'</div>';
 const actsB=D("acts");
 const bb=D("mini "+(canRebor()?"r":"off"));bb.textContent=canRebor()?"重启世界（第 "+((S.reborN||0)+1)+" 次）":"条件未满足";bb.onclick=reincarnate;actsB.appendChild(bb);
 cReb.appendChild(actsB);box.appendChild(cReb);
@@ -4762,7 +4762,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.51";
+const VER="5.52";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

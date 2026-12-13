@@ -1,7 +1,7 @@
-version 5.51
+version 5.52
 built 2026-12-13
-bytes 372901
-md5 07ad49469440b24d8539f0f3edadd489
-source 384588
-source_md5 b7c1ed52bb2ed022ba75b7ca75e41e2d
-changes 第0层长期线：巡检里程碑(每10层+2%收益)、虚空档案(+1%属性/10层)、规则槽(5/15/30层解锁,5条规则)、每日现实裂缝、轮回重启世界
+bytes 372913
+md5 6380cf8ec867bde4a44c5ce765f02137
+source 384600
+source_md5 b9c2240eeccd5b9fdf7c5f2535fe2e0e
+changes 巡检层数改称巡检次数，与剧情层区分；数值不变
