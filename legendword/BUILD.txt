@@ -1,7 +1,7 @@
-version 5.63
+version 5.64
 built 2026-12-14
-bytes 379485
-md5 7bb127b650bd0f04050f683983bb1878
-source bytes 391293
-source md5 2d66789d4b08363fe31638047ea8e6d4
-changes 虚空裂隙提难
+bytes 380283
+md5 23f34213338911236d3aaea0cb1240ad
+source bytes 392103
+source md5 d1e1795d28fd32f2110281a6f204acd9
+changes 秘境刷新死锁修复 + 塔重复层衰减 + 灵潮满级补偿
