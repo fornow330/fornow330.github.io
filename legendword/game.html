@@ -4494,7 +4494,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.35";
+const VER="5.36";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5036,11 +5036,11 @@ try{if(!box)return;box.focus&&box.focus();box.select&&box.select();if(box.setSel
 }
 function u8ToB64(u8){let s="",i=0;for(;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s);}
 function b64ToU8(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
-function pruneS(v){
-if(Array.isArray(v)){const a=v.map(pruneS).filter(x=>x!==undefined);return a.length?a:undefined;}
+function pruneS(v,key){
+if(Array.isArray(v)){const a=v.map(x=>pruneS(x)).filter(x=>x!==undefined);return a.length?a:undefined;}
 if(v&&typeof v==="object"){const o={};for(const k in v){if(k==="artGrow")continue;   // 专属灵器副本只是内存指针，存进去等于每档多存一整件灵器
-const x=pruneS(v[k]);if(x!==undefined)o[k]=x;}return Object.keys(o).length?o:undefined;}
-if(v===null||v===undefined||v===""||v===0)return undefined;
+const x=pruneS(v[k],k);if(x!==undefined)o[k]=x;}return Object.keys(o).length?o:undefined;}
+if(v===null||v===undefined||v===""||(v===0&&key!=="set"))return undefined;   // 套装号 0=战意，不能当空值裁掉，否则读档后战意套装全丢
 return v;
 }
 function slimS(o){   // 导出瘦身：b/name/slotName/slots 都能由 slot+lv+tier+q 还原，别让每件装备都背一遍
