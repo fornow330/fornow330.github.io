@@ -1208,16 +1208,28 @@ renderChat();save();render();
 }
 function renderChat(){
 const r=rwState(),ch=RW_CH[Math.min(r.ch,RW_CH.length-1)];
+if(r.done)rwBurst();   // 读完三章后每次进群都可能撞见一条撤回消息
 const g=$("#chatGroup"),o=$("#chatOnline"),i=$("#chatInsight"),b=$("#chatBody"),a=$("#chatActs");
-if(g)g.textContent=ch.group;
-if(o)o.textContent="在线 "+ch.on+" / "+ch.tot+(r.done?" · 已读完全部":"");
-if(i)i.textContent="认知值 "+r.ins+" · 穿帮 "+(Object.keys(r.fl||{}).length)+"/"+RW_CH.length;
+const d=rwDebateState();
+if(g)g.textContent=r.win?"一剑传世 · 官方⑨群":ch.group;   // 修正者退场后群号自己跳了一号
+if(o)o.textContent="在线 "+(r.win?2:ch.on)+" / "+ch.tot+(r.done?" · 已读完全部":"");
+if(i)i.textContent="认知值 "+r.ins+" · 穿帮 "+(Object.keys(r.fl||{}).length)+"/"+RW_CH.length+(r.win?" · 修正者已退场":"");
 if(b){
-b.innerHTML=ch.lines.map(l=>'<div style="margin:0 0 10px;display:flex;gap:8px;align-items:flex-start">'+
+let html=ch.lines.map(l=>'<div style="margin:0 0 10px;display:flex;gap:8px;align-items:flex-start">'+
 '<div style="flex:0 0 30px;height:30px;border-radius:8px;background:#232030;color:#8a877e;font-size:11px;display:flex;align-items:center;justify-content:center">'+l.f.slice(0,2)+'</div>'+
 '<div style="flex:1 1 auto"><div style="color:#6b6870;font-size:10.5px;margin-bottom:2px">'+l.f+' · '+ch.time+'</div>'+
-'<div style="background:#1a1824;border:1px solid #2c2838;border-radius:8px;padding:7px 9px;color:#d9d6cf;font-size:12.5px;line-height:1.6">'+l.t+'</div></div></div>').join("")+
-(r.fl[r.ch]?('<div style="margin:4px 0 10px;padding:8px 10px;border-left:2px solid #e0b34a;background:#1a1710;color:#e0b34a;font-size:11.5px;line-height:1.65">穿帮【'+ch.flaw.n+'】：'+ch.flaw.d+'</div><div style="color:#8a877e;font-size:11px;line-height:1.6">'+ch.note+'</div>'):'');
+'<div style="background:#1a1824;border:1px solid #2c2838;border-radius:8px;padding:7px 9px;color:#d9d6cf;font-size:12.5px;line-height:1.6">'+l.t+'</div></div></div>').join("");
+if(r.fl[r.ch])html+='<div style="margin:4px 0 10px;padding:8px 10px;border-left:2px solid #e0b34a;background:#1a1710;color:#e0b34a;font-size:11.5px;line-height:1.65">穿帮【'+ch.flaw.n+'】：'+ch.flaw.d+'</div><div style="color:#8a877e;font-size:11px;line-height:1.6">'+ch.note+'</div>';
+if(r.done){
+const pct=Math.max(0,Math.round(d.cred/RW_DEBATE.cred*100));
+html+='<div style="margin:12px 0 6px;padding:10px;border:1px solid '+(r.win?"#3b4a3b":"#4a3d22")+';border-radius:8px;background:#141220">'+
+'<div style="display:flex;justify-content:space-between;color:'+(r.win?"#9be0a2":"#d9d6cf")+';font-size:12px"><span>'+(r.win?"修正者已哑":RW_DEBATE.name)+'</span><span>可信度 '+d.cred+' / '+RW_DEBATE.cred+'</span></div>'+
+'<div style="height:6px;background:#232030;border-radius:4px;margin:6px 0 8px"><div style="height:6px;width:'+pct+'%;background:'+(r.win?"#6fce8a":"#e0b34a")+';border-radius:4px"></div></div>'+
+(r.win?'<div style="color:#9be0a2;font-size:11.5px;line-height:1.7">它下线了，群名自己从⑧群变成⑨群。阿七留下一句：「第 12 行，你已经看见了。」（第 0 层 P1 到此为止，结局在 P2。）</div>'
+:'<div style="color:#8a877e;font-size:11.5px;line-height:1.7">它每回合都会补一句「这只是巧合」，自己回涨 '+RW_DEBATE.regen+' 点可信度——证据不够厚就磨不动它。</div>')+
+'</div>';
+}
+b.innerHTML=html;
 }
 if(a){
 a.innerHTML="";
@@ -1227,9 +1239,15 @@ w.onclick=()=>{if(r.fl[r.ch])return;r.fl[r.ch]=1;r.ins++;log("【第 0 层】记
 const n=D("mini y");
 n.textContent=(r.ch>=RW_CH.length-1&&!r.done)?"读到第三章末":(r.done?"重读第一章":"下一章");
 n.onclick=()=>{if(r.done){r.ch=0;r.done=0;}else if(r.ch<RW_CH.length-1)r.ch++;else{r.done=1;notice("三章读完：这个「现实」开始露出它自己的第 12 行。","gold");}save();renderChat();};
-const q=D("mini b");q.textContent="先退出群聊";
-q.onclick=rwClose;
-a.appendChild(w);a.appendChild(n);a.appendChild(q);
+a.appendChild(w);a.appendChild(n);
+if(r.done&&!r.win){   // 举证按钮：三种证据，磨「可信度」
+[["flaw","穿帮"],["art","灵器"],["dp","道行"]].forEach(([k,nm])=>{
+const eb=D("mini "+(r.deb&&r.deb.win?"off":""));eb.textContent="举证·"+nm;
+eb.onclick=()=>rwEvidence(k);a.appendChild(eb);
+});
+}
+const q=D("mini b");q.textContent="先退出群聊";q.onclick=rwClose;
+a.appendChild(q);
 }
 }
 function rwClose(){
@@ -1237,6 +1255,48 @@ const r=rwState();r.on=0;
 S.auto=S._rwAuto!==false;S._rwAuto=undefined;
 const m=$("#chatModal");if(m)m.style.display="none";
 save();render();
+}
+const RW_DEBATE={name:"修正者 · 管理员",cred:300,regen:10};   // 每回合它自己会补 10 点可信度，证据不够厚就磨不动
+function rwDebateState(){
+const r=rwState();
+if(!r.deb||typeof r.deb!=="object")r.deb={cred:RW_DEBATE.cred,win:0,turn:0};
+return r.deb;
+}
+function rwEvidence(kind){
+const r=rwState(),d=rwDebateState();
+if(d.win)return;
+let dmg=0,who="";
+if(kind==="flaw"){   // 穿帮：每记一处 35 点，证据就是它自己的破绽
+const n=Object.keys(r.fl||{}).length;if(!n){notice("还没记下任何穿帮，拿什么举证？先去看三章。","warn");return;}
+dmg=35*n;who="三处穿帮（"+n+" 条）";
+}else if(kind==="art"){   // 灵器：旧世界的力量在现实里变成「记忆碎片」，每件 20 点
+const n=Object.keys(S.art||{}).filter(k=>S.art[k]).length;dmg=20*Math.max(1,n);who="灵器碎片 ×"+Math.max(1,n);
+}else{   // 道行：你亲手点出来的成长，最像"你自己的选择"
+const dp=S.dp||{};dmg=40+((dp.atk||0)+(dp.def||0)+(dp.hpm||0)+(dp.crit||0))*2;who="道行 "+((dp.atk||0)+(dp.def||0)+(dp.hpm||0)+(dp.crit||0))+" 层";
+}
+dmg=Math.max(1,Math.round(dmg));
+d.cred=Math.max(0,d.cred-dmg);d.turn++;
+const line="你甩出"+who+"："+RW_DEBATE.name+"的可信度 -"+dmg+"。";
+if(d.cred<=0){
+d.win=1;r.win=1;r.ins+=5;
+S.spirit=(S.spirit||0)+3000;runStat.sp=(runStat.sp||0)+3000;
+log("【第 0 层】"+line+" 它哑了——群名从⑧群变成⑨群。认知 +5、灵晶 +3000。","gold");
+notice("修正者已退场：认知 +5、灵晶 +3000","gold");
+}else{
+d.cred=Math.min(RW_DEBATE.cred,d.cred+RW_DEBATE.regen);
+log("【第 0 层】"+line+" 它反手补了一句「这只是巧合」，可信度回涨 "+RW_DEBATE.regen+"。","sys");
+}
+save();renderChat();
+}
+function rwBurst(){   // 群内突发：每 10 分钟最多一条，一条 +1 认知，白送但慢
+const r=rwState();
+if(!r.done)return false;
+const now=Date.now();
+if(now-((r.burstT||0))<10*60000)return false;
+r.burstT=now;r.burst=(r.burst||0)+1;r.ins++;
+log("【第 0 层】群内突发：阿七 撤回了一条消息（"+r.burst+"）。认知 +1。","sys");
+save();
+return true;
 }
 const ART_Q=["凡","灵","仙","神"], ART_SUB=["下品","中品","上品"];
 const ART_KINDS=["weapon","armor","head","neck","belt","boots"];
@@ -3925,6 +3985,18 @@ b0.onclick=()=>{spawnHeaven();};
 acts0.appendChild(b0);
 if(S.skyWin){const rb=D("mini r");rb.textContent="加入作者群 · 第 0 层";rb.onclick=rwEnter;acts0.appendChild(rb);}
 cSky.appendChild(acts0);box.appendChild(cSky);
+if(S.skyWin){   // 穿帮档案：把三章的可复现破绽摊开，顺便当"是否已击退修正者"的进度条
+const r=rwState(),d=(r.deb&&typeof r.deb==="object")?r.deb:{cred:RW_DEBATE.cred,win:0};
+sec("穿帮档案 · 第 0 层","只在通关天道后可见");
+const cFl=D("card");
+const rows=RW_CH.map((ch,i)=>{const got=r.fl&&r.fl[i];return '<div class="sub" style="color:'+(got?"#e0b34a":"#6b6870")+'">'+(got?"◆ ":"◇ ")+ch.flaw.n+(got?"":"（未观察）")+'</div>';}).join("");
+cFl.innerHTML='<div class="row"><span>已记穿帮 '+(Object.keys(r.fl||{}).length)+' / '+RW_CH.length+'</span><span class="muted">认知值 '+r.ins+'</span></div>'+rows+
+'<div class="row" style="margin-top:6px"><span>修正者</span><span style="color:'+(d.win?"#9be0a2":"#e9a39a")+'">'+(d.win?"已哑":"可信度 "+d.cred+" / "+RW_DEBATE.cred)+'</span></div>'+
+'<div class="sub">'+(d.win?"群名已变成⑨群；结局留到 P2。":"进群聊，点「举证」把穿帮砸出去。")+'</div>';
+const fa=D("acts");
+const fb=D("mini r");fb.textContent="进入群聊";fb.onclick=rwEnter;
+fa.appendChild(fb);cFl.appendChild(fa);box.appendChild(cFl);
+}
 sec("封印","旧世界养成已封存");
 const c2=D("card");
 const sl=S.sealed||{};
@@ -4207,7 +4279,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.28";
+const VER="5.29";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4346,7 +4418,7 @@ st.dailyClaim=(st.dailyClaim&&typeof st.dailyClaim==="object")?st.dailyClaim:{};
 st.dailyChest=st.dailyChest?1:0;
 st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign:{});
 st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
-st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{};st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
+st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{};st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"){const r=st.rw;if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,RW_DEBATE.cred,0,RW_DEBATE.cred));r.deb.turn=Math.floor(num(r.deb.turn,0,0));}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
 st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领
 st.rate=Object.assign({g:0,e:0,sp:0,t:0},st.rate||{});

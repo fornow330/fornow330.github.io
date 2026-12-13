@@ -1,7 +1,7 @@
-version 5.28
+version 5.29
 built 2026-12-13
-bytes 327039
-md5 0c7e20575aed370b381d69a97b6f0d72
-source 337410
-source_md5 753e7eb8a77db9527df7ee0c923e0f06
-changes 第 0 层 · 现实 P0 原型：加作者群（群聊界面）、前三章、可复现穿帮观察、认知值；撤回 1456 计划（未落代码）
+bytes 332125
+md5 9c258e71ee5658cd3aa6e7978b3d8287
+source 342707
+source_md5 e9c0ac90a5b73fa5ff1c84e1ef2e03c5
+changes 第 0 层 P1：论辩战（穿帮/灵器/道行三种证据磨可信度）、穿帮档案、群内突发撤回消息
