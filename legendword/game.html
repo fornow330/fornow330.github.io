@@ -4371,7 +4371,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.31";
+const VER="5.32";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4510,7 +4510,8 @@ st.dailyClaim=(st.dailyClaim&&typeof st.dailyClaim==="object")?st.dailyClaim:{};
 st.dailyChest=st.dailyChest?1:0;
 st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign:{});
 st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
-st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{}; if(st.author&&typeof st.author==="object"){const a=st.author;st.author={rule:(typeof a.rule==="string"&&["exp","hp","sp"].indexOf(a.rule)>=0)?a.rule:""};}else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.end=(typeof r.end==="string"&&["keep","deny","author"].indexOf(r.end)>=0)?r.end:"";r.echo=typeof r.echo==="string"?r.echo.slice(0,60):"";if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cap=r.deb.cap>0?Math.floor(r.deb.cap):(RW_DEBATE.cred+60);r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,r.deb.cap,0,r.deb.cap));r.deb.turn=Math.floor(num(r.deb.turn,0,0));r.authUsed=r.authUsed?1:0;}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
+st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{}; if(st.author&&typeof st.author==="object"){const a=st.author;st.author={rule:(typeof a.rule==="string"&&["exp","hp","sp"].indexOf(a.rule)>=0)?a.rule:""};}else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"&&st.rw.end==="author"&&!st.author)st.author={rule:""};   // 成为作者后还没选规则就存档：pruneS 会把空 rule 裁掉，这里补回来，别让权限凭空消失
+if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.end=(typeof r.end==="string"&&["keep","deny","author"].indexOf(r.end)>=0)?r.end:"";r.echo=typeof r.echo==="string"?r.echo.slice(0,60):"";if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cap=r.deb.cap>0?Math.floor(r.deb.cap):(RW_DEBATE.cred+60);r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,r.deb.cap,0,r.deb.cap));r.deb.turn=Math.floor(num(r.deb.turn,0,0));r.authUsed=r.authUsed?1:0;}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
 st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领
 st.rate=Object.assign({g:0,e:0,sp:0,t:0},st.rate||{});
@@ -4587,8 +4588,10 @@ if(!SLOTS.some(s=>s.k===it.slot))it.slot=SLOTS[0].k;
 if(typeof it.slotName!=="string"||!it.slotName){const sl=SLOTS.find(s=>s.k===it.slot);it.slotName=sl?sl.n:"装备";}
 if(typeof it.id!=="number")it.id=uid++;
 };
-if(Array.isArray(st.bag))st.bag.forEach(fixItem);
-if(st.eq&&typeof st.eq==="object")Object.keys(st.eq).forEach(k=>{const it=st.eq[k];if(it&&it.slot!==k)it.slot=k;fixItem(it);});
+if(!Array.isArray(st.bag))st.bag=[];   // 手改档/旧格式把 bag 写成对象时，下面的 forEach 会直接抛异常，整份档读不进来
+if(!st.eq||typeof st.eq!=="object")st.eq={};   // eq 为 null 时 eqAgg 读 S.eq.weapon 会崩，战斗页白屏
+Object.keys(st.eq).forEach(k=>{const it=st.eq[k];if(!it||typeof it!=="object"){delete st.eq[k];return;}if(it.slot!==k)it.slot=k;fixItem(it);});
+st.bag.forEach(fixItem);
 {const ids=new Set();const uniq=it=>{if(!it)return;if(ids.has(it.id))it.id=uid++;ids.add(it.id);};st.bag.forEach(uniq);Object.keys(st.eq||{}).forEach(k=>uniq(st.eq[k]));}
 st.lv=Math.floor(num(st.lv,1,1));st.exp=num(st.exp,0,0);
 st.gold=num(st.gold,0,0);st.crystal=num(st.crystal,0,0);st.spirit=num(st.spirit,0,0);
@@ -4630,6 +4633,7 @@ st.nemArch.kills=Math.floor(num(st.nemArch.kills,0,0,1e9));st.nemArch.best=Math.
 if(!st.nemArch.byName||typeof st.nemArch.byName!=="object")st.nemArch.byName={};Object.keys(st.nemArch.byName).forEach(k=>st.nemArch.byName[k]=Math.floor(num(st.nemArch.byName[k],0,0,1e9)));
 st.sealed=(st.sealed&&typeof st.sealed==="object")?st.sealed:null;
 st.evAct=(st.evAct&&typeof st.evAct==="object"&&typeof st.evAct.k==="string")?st.evAct:null;
+if(st.evAct){st.evAct.n=Math.floor(num(st.evAct.n,0,0,1e6));st.evAct.goal=Math.max(1,Math.floor(num(st.evAct.goal,60,1,1e6)));st.evAct.got=st.evAct.got?1:0;}   // 脏档缺 n/goal 时 n++ 会写成 NaN，事件永远达不成
 st.offReport=(st.offReport&&typeof st.offReport==="object")?st.offReport:null;
 try{const ak=affDexKeys();Object.keys(st.affDex||{}).forEach(k=>{if(ak.indexOf(k)<0)delete st.affDex[k];});}catch(e){}
 st.worldEv=(st.worldEv&&typeof st.worldEv==="object")?st.worldEv:null;
@@ -4864,7 +4868,7 @@ const host=document.body||document.documentElement;if(!host||!host.appendChild)t
 host.appendChild(a);if(a.click)a.click();
 setTimeout(()=>{try{URL.revokeObjectURL(url);if(a.remove)a.remove();}catch(e){}},2000);
 notice("已导出存档文件「"+name+"」，约 "+(Math.round(txt.length/1024*10)/10)+" KB；发到聊天里存着，换机再选文件导入。","gold");
-}catch(e){notice("这个浏览器不支持直接存文件，改用「导出并复制」或分段复制。","warn");}
+}catch(e){notice("这个浏览器不支持直接存文件，改用「导出并复制」。","warn");}
 })();
 }
 function pickSaveFile(){
@@ -4914,12 +4918,12 @@ return it;
 function encItem(it){   // 装备再压一层：对象键名重复 38 遍不如一行数组；词条 "atk#91" 比 {"k":"atk","v":91} 省一半
 if(!it||typeof it!=="object")return it;
 return [it.slot||"",it.q||0,it.lv||1,it.tier||0,it.plus||0,it.star||0,it.qi||0,it.ele||0,it.lock?1:0,
-(it.affs||[]).map(a=>a&&a.k?a.k+"#"+a.v:"")];
+(it.affs||[]).map(a=>a&&a.k?(a.k+"#"+a.v+(a.e?"#e"+a.e:"")):"")];   // ele/res 词条的随机元素 e 也要带走：只存 k#v 会读回成默认元素
 }
 function decItem(a){   // 解码端：id 是运行时编号，导入时重排即可，不进档
 if(!Array.isArray(a))return a;
 const it={slot:a[0],q:a[1],lv:a[2],tier:a[3],plus:a[4],star:a[5],qi:a[6],ele:a[7],lock:a[8]?1:0,id:uid++};
-it.affs=(a[9]||[]).map(t=>{const p=String(t||"").split("#");return {k:p[0]||"",v:Number(p[1])||0};}).filter(x=>x.k);
+it.affs=(a[9]||[]).map(t=>{const p=String(t||"").split("#");const af={k:p[0]||"",v:Number(p[1])||0};if(p[2]&&p[2].slice(0,1)==="e")af.e=Math.max(0,Math.floor(Number(p[2].slice(1))||0));return af;}).filter(x=>x.k);
 return it;
 }
 function packForSave(obj){

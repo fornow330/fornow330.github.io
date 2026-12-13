@@ -1,7 +1,7 @@
-version 5.31
+version 5.32
 built 2026-12-13
-bytes 339538
-md5 f94dd6abe3bb6df7dd89abc3a1253dfe
-source 350346
-source_md5 56829f77320daff47af281e1915259ee
-changes 第0层 P3：回声变玩法（周目数滚动、阿七记得你、作者权限作证据、修正者记得战绩）
+bytes 340416
+md5 1d0638d77687375f2d9d4809b0b743b0
+source 351228
+source_md5 130ed8cadf88735b12c1dfe0464dafd3
+changes 全量代码审计：脏档/异常存档不再白屏（bag/eq 类型兜底）、成为作者未选规则不再丢权限、元素词条 e 落档、事件计数脏值清洗
