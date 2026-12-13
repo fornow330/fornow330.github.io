@@ -1555,11 +1555,12 @@ it.lk=artLockIdx(it);
 }
 return it;
 }
+function artMulOf(q,sub,grow){return (grow?1.5*(1+0.08*(sub||0)):1)*ART_MUL[q||0];}   // 专属品级不再是摆设：上品多 16% 数值
 function artRollAffs(q,sub,lv,grow,kind){
 // 专属灵器条数走 growAffCount：3 条起、满级 12 条，与 UI/重铸 cap/觉醒判定同一口径。
 const baseCnt=grow?growAffCount(lv):artCount(q,sub);
 const n=baseCnt+(grow?0:affBonusCap(baseCnt));
-const mul=(grow?1.5:1)*ART_MUL[q];
+const mul=artMulOf(q,sub,grow);
 const focus=ART_FOCUS[kind]||ART_AFF.map(a=>a.k),affs=[];
 const ALL=ART_AFF.map((a,j)=>j),FIDX=ALL.filter(j=>focus.indexOf(ART_AFF[j].k)>=0);
 for(let i=0;i<n;i++){
@@ -1890,7 +1891,7 @@ if(i<out.length)out[i]=keep;else out.push(keep);
 });
 }
 // 普通灵器只有 9 种词条却有 12 条，同类重复是设计允许的；专属灵器满 12 条后同理允许堆同类
-if(it.grow)out=fillAffsTo(fixDupKeys(out,it.lv,(it.grow?1.5:1)*ART_MUL[it.q],it.kind),it.q,it.sub,it.lv,true,it.kind,cap);
+if(it.grow)out=fillAffsTo(fixDupKeys(out,it.lv,artMulOf(it.q,it.sub,true),it.kind),it.q,it.sub,it.lv,true,it.kind,cap);
 out.forEach(a2=>{if(!a2.n){const d=ART_AFF.find(x=>x.k===a2.k);a2.n=d?d.n:a2.k;}});
 while(out.length>cap){
 let wi=-1;for(let i=0;i<out.length;i++){if(out[i].lock)continue;if(wi<0||affWeight(out[wi])<affWeight(out[i]))wi=i;}
@@ -1950,11 +1951,10 @@ function syncGrowArt(){
 const gs=growArtSlots();
 gs.forEach(it=>{
 const t=growTier(S.lv);
-const cnt=growAffCount(S.lv);
-const nsub=Math.max(it.sub||0,t.sub);   // 品级只升不降：掉落时掷到上品就一路保住
-if(t.q!==it.q||nsub!==it.sub||it.affs.length!==cnt){
+const cnt=growAffCount(S.lv),nsub=it.sub||0;   // 专属品级由获得时 50/40/10 掷定，之后不随等级改动；只有品质按等级 400/600/800 上台阶
+if(t.q!==it.q||it.affs.length!==cnt){
 const cand2=artRollAffs(t.q,nsub,S.lv,true,it.kind);
-it.q=t.q;it.sub=nsub;it.lv=S.lv;
+it.q=t.q;it.lv=S.lv;
 // mergeNoDowngrade 不传 count 时按「旧条数」兜底，等级越高条数只涨不封顶
 it.affs=trimAffsTo(mergeNoDowngrade(it.affs,cand2,cnt),cnt);capArtAffs(it);
 log("◆ 专属灵器成长："+artTitle(it)+"（"+it.affs.length+" 条词条）","boss");
@@ -1981,12 +1981,12 @@ const osp=artMeltSp(old);
 S.spirit=(S.spirit||0)+osp;
 log("◆ 专属灵器顶替了 "+artTitle(old)+"，旧灵器熔炼返还灵晶 +"+nf(osp)+"。","drop");
 }
-const it=makeArt(kind,Math.max(200,S.lv),t.q,Math.max(t.sub,rsub),true);
+const it=makeArt(kind,Math.max(200,S.lv),t.q,rsub,true);
 S.art[kind]=it;
 const gs=growArtSlots();S.artGrow=gs[0]||null;   // 只作内存指针，存档里会剔除
 log("★★ 历练秘境深处，一尊专属灵器认你为主："+artTitle(it)+"（"+it.affs.length+" 条词条，已集 "+gs.length+"/6）","boss");
 try{if(CONFIG.dropAlert&&navigator&&navigator.vibrate)navigator.vibrate([30,40,30]);}catch(e){}
-notice("★ 获得专属灵器（"+gs.length+"/6）：随等级提升品质与词条，999 级为神上品 "+GROW_AFF_CAP+" 词条。","gold");
+notice("★ 获得专属灵器（"+gs.length+"/6）：品级由获得时掷定，以后随等级只涨品质与词条，999 级满 "+GROW_AFF_CAP+" 条。","gold");
 render();save();
 }
 function worldUpCost(kind){
@@ -4525,7 +4525,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.41";
+const VER="5.43";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
