@@ -473,6 +473,7 @@ notice("里程碑 Lv"+k+"：灵晶 +"+nf(bw)+"、保底券 ×1","gold");
 }
 function gainExp(x){
 if(!(x>0))return 0;
+if(S.realm===2&&authorMul("exp"))x=Math.round(x*1.1);   // 作者权限：经验 +10%
 S.exp+=x;const up=levUp();
 if(S.lv>=levelCap()&&S.exp>need(S.lv))S.exp=need(S.lv);   // 满级后经验别再无限堆，存档会越写越大
 return up;
@@ -1066,8 +1067,9 @@ const w=Math.max(0,mlv-200);
 const dpSum=(S.dp.atk||0)+(S.dp.def||0)+(S.dp.hpm||0)+(S.dp.crit||0);
 const grow=Math.min(2,1+dpSum*0.02);
 const pf=artPressure(mlv);
+const ahp=authorMul("hp")?0.92:1;   // 作者权限：怪物生命 -8%
 return {
-hp:Math.round((8600+w*2500)*mult*grow*pf.hp*CONFIG.monsterHpRate),
+hp:Math.round((8600+w*2500)*mult*grow*pf.hp*CONFIG.monsterHpRate*ahp),
 atkMin:Math.round((265+w*106)*mult*grow*pf.atk*CONFIG.monsterAtkRate),
 atkMax:Math.round((370+w*145)*mult*grow*pf.atk*CONFIG.monsterAtkRate),
 def:Math.round((52+w*10.5)*mult*grow*pf.def),
@@ -1219,14 +1221,19 @@ let html=ch.lines.map(l=>'<div style="margin:0 0 10px;display:flex;gap:8px;align
 '<div style="flex:0 0 30px;height:30px;border-radius:8px;background:#232030;color:#8a877e;font-size:11px;display:flex;align-items:center;justify-content:center">'+l.f.slice(0,2)+'</div>'+
 '<div style="flex:1 1 auto"><div style="color:#6b6870;font-size:10.5px;margin-bottom:2px">'+l.f+' · '+ch.time+'</div>'+
 '<div style="background:#1a1824;border:1px solid #2c2838;border-radius:8px;padding:7px 9px;color:#d9d6cf;font-size:12.5px;line-height:1.6">'+l.t+'</div></div></div>').join("");
+if(r.ch===0&&r.echo)html+='<div style="margin:0 0 10px;display:flex;gap:8px"><div style="flex:0 0 30px;height:30px;border-radius:8px;background:#2a2438;color:#e0b34a;font-size:11px;display:flex;align-items:center;justify-content:center">回声</div><div style="flex:1 1 auto"><div style="color:#6b6870;font-size:10.5px;margin-bottom:2px">阿七 · 上一周目的你</div><div style="background:#1d1a26;border:1px solid #3b3346;border-radius:8px;padding:7px 9px;color:#e0b34a;font-size:12.5px;line-height:1.6">「'+r.echo+'」——上次你是这么说的。这次呢？</div></div></div>';
 if(r.fl[r.ch])html+='<div style="margin:4px 0 10px;padding:8px 10px;border-left:2px solid #e0b34a;background:#1a1710;color:#e0b34a;font-size:11.5px;line-height:1.65">穿帮【'+ch.flaw.n+'】：'+ch.flaw.d+'</div><div style="color:#8a877e;font-size:11px;line-height:1.6">'+ch.note+'</div>';
 if(r.done){
 const pct=Math.max(0,Math.round(d.cred/RW_DEBATE.cred*100));
 html+='<div style="margin:12px 0 6px;padding:10px;border:1px solid '+(r.win?"#3b4a3b":"#4a3d22")+';border-radius:8px;background:#141220">'+
 '<div style="display:flex;justify-content:space-between;color:'+(r.win?"#9be0a2":"#d9d6cf")+';font-size:12px"><span>'+(r.win?"修正者已哑":RW_DEBATE.name)+'</span><span>可信度 '+d.cred+' / '+RW_DEBATE.cred+'</span></div>'+
 '<div style="height:6px;background:#232030;border-radius:4px;margin:6px 0 8px"><div style="height:6px;width:'+pct+'%;background:'+(r.win?"#6fce8a":"#e0b34a")+';border-radius:4px"></div></div>'+
-(r.win?'<div style="color:#9be0a2;font-size:11.5px;line-height:1.7">它下线了，群名自己从⑧群变成⑨群。阿七留下一句：「第 12 行，你已经看见了。」（第 0 层 P1 到此为止，结局在 P2。）</div>'
-:'<div style="color:#8a877e;font-size:11.5px;line-height:1.7">它每回合都会补一句「这只是巧合」，自己回涨 '+RW_DEBATE.regen+' 点可信度——证据不够厚就磨不动它。</div>')+
+(!r.win?'<div style="color:#8a877e;font-size:11.5px;line-height:1.7">它每回合都会补一句「这只是巧合」，自己回涨 '+RW_DEBATE.regen+' 点可信度——证据不够厚就磨不动它。</div>'
+:(r.end?(''
++'<div style="color:#9be0a2;font-size:11.5px;line-height:1.7">它下线了，群名自己从⑧群变成⑨群。'+
+(r.end==="keep"?"你选择留下——下一周目，先说话的人换成了你。":r.end==="deny"?"你撕掉了群，退回虚空。世界照旧，只有档里那行灰字还在。":"你接下了作者权限：规则已改，破绽从此长在你身上。")+'</div>'
++(r.end==="author"&&!(S.author&&S.author.rule)?'<div style="color:#e0b34a;font-size:11.5px;line-height:1.7;margin-top:4px">现在选一条要改的规则（下面按钮）。</div>':"")
+):('<div style="color:#9be0a2;font-size:11.5px;line-height:1.7">它下线了，群名自己从⑧群变成⑨群。阿七留下一句：「第 12 行，你已经看见了。」现在——你要怎么处置这个世界？</div>')))+
 '</div>';
 }
 b.innerHTML=html;
@@ -1240,6 +1247,15 @@ const n=D("mini y");
 n.textContent=(r.ch>=RW_CH.length-1&&!r.done)?"读到第三章末":(r.done?"重读第一章":"下一章");
 n.onclick=()=>{if(r.done){r.ch=0;r.done=0;}else if(r.ch<RW_CH.length-1)r.ch++;else{r.done=1;notice("三章读完：这个「现实」开始露出它自己的第 12 行。","gold");}save();renderChat();};
 a.appendChild(w);a.appendChild(n);
+if(r.win&&!r.end){   // 三结局：承认 / 否认 / 成为作者
+[["keep","承认"],["deny","否认"],["author","成为作者"]].forEach(([k,nm])=>{
+const eb=D("mini "+(k==="author"?"r":"y"));eb.textContent="结局·"+nm;
+eb.onclick=()=>rwEnd(k);a.appendChild(eb);
+});
+}
+if(r.end==="author"&&!(S.author&&S.author.rule)){
+RW_RULES.forEach(rr=>{const rb=D("mini b");rb.textContent="改:"+rr.n;rb.onclick=()=>rwPickRule(rr.k);a.appendChild(rb);});
+}
 if(r.done&&!r.win){   // 举证按钮：三种证据，磨「可信度」
 [["flaw","穿帮"],["art","灵器"],["dp","道行"]].forEach(([k,nm])=>{
 const eb=D("mini "+(r.deb&&r.deb.win?"off":""));eb.textContent="举证·"+nm;
@@ -1249,6 +1265,58 @@ eb.onclick=()=>rwEvidence(k);a.appendChild(eb);
 const q=D("mini b");q.textContent="先退出群聊";q.onclick=rwClose;
 a.appendChild(q);
 }
+}
+const RW_END={
+keep:{n:"承认这个世界",d:"留下来，替阿七站岗：下一周目由你先说话"},
+deny:{n:"否认它",d:"撕掉这个群，退回虚空——世界照旧，但你的档里会留一行灰字"},
+author:{n:"成为作者",d:"接过权限，改一条规则，代价是破绽从此长在你身上"}
+};
+const RW_RULES=[
+{k:"exp",n:"经验 +10%",d:"所有经验收益 ×1.1"},
+{k:"hp",n:"怪物生命 -8%",d:"大世界怪物血量 ×0.92"},
+{k:"sp",n:"灵晶 +10%",d:"大世界灵晶收益 ×1.1"}
+];
+function rwMeta(){   // 跨档记忆：存在 localStorage，清存档/换档也还在，这才是"第 N 个你"
+try{const o=JSON.parse(localStorage.getItem("fj_rw_meta_v1")||"{}");return (o&&typeof o==="object")?o:{};}catch(e){return {};}
+}
+function rwMetaSet(o){try{localStorage.setItem("fj_rw_meta_v1",JSON.stringify(o||{}));}catch(e){}}
+function rwEnd(kind){
+const r=rwState();
+if(!r.win||r.end)return;
+if(!RW_END[kind])return;
+r.end=kind;
+const m=rwMeta();m.runs=(m.runs||0)+1;m.end=kind;
+m.line=(kind==="keep"?"我留下了。":kind==="deny"?"这不是现实。":"第 12 行由我来写。");
+rwMetaSet(m);
+r.echo=m.line;
+if(kind==="keep"){
+r.ins+=3;S.spirit=(S.spirit||0)+2000;runStat.sp=(runStat.sp||0)+2000;
+log("【第 0 层】你承认了这个世界，留下来替阿七站岗（第 "+(m.runs)+" 周目）：认知 +3、灵晶 +2000。","gold");
+notice("结局·承认：你成了新的老玩家","gold");
+}else if(kind==="deny"){
+S.rwTrace=1;
+log("【第 0 层】你撕掉了群。世界退回虚空，只有档里那行灰字还在：你曾经出去过。","warn");
+notice("结局·否认：你回到了虚空","warn");
+const mm=$("#chatModal");if(mm)mm.style.display="none";
+r.on=0;S.auto=S._rwAuto!==false;S._rwAuto=undefined;
+}else{
+S.author=S.author||{rule:""};
+log("【第 0 层】你接过了作者权限——现在轮到你改一条规则。","gold");
+notice("结局·成为作者：请选择要改的规则","gold");
+}
+save();renderChat();render();
+}
+function rwPickRule(k){
+const r=rwState();if(r.end!=="author")return;
+const rr=RW_RULES.find(x=>x.k===k);if(!rr)return;
+S.author={rule:k};
+const m=rwMeta();m.rule=k;rwMetaSet(m);
+log("【第 0 层】规则已改：'"+rr.n+"'。代价是——破绽从此长在你身上。","gold");
+notice("作者权限已生效："+rr.n,"gold");
+save();renderChat();render();
+}
+function authorMul(k){   // 作者权限的数值入口：只有主动选过规则的档才吃加成
+return (S.author&&S.author.rule===k)?true:false;
 }
 function rwClose(){
 const r=rwState();r.on=0;
@@ -2187,7 +2255,7 @@ if(boss)questAdd("boss",1);
 if(S.realm===2){
 const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const rl=domainRule(curMap());
-const sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)));
+const sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?1.1:1)));
 S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
 const rich=!!(cur.affs&&cur.affs.length);
@@ -3992,7 +4060,10 @@ const cFl=D("card");
 const rows=RW_CH.map((ch,i)=>{const got=r.fl&&r.fl[i];return '<div class="sub" style="color:'+(got?"#e0b34a":"#6b6870")+'">'+(got?"◆ ":"◇ ")+ch.flaw.n+(got?"":"（未观察）")+'</div>';}).join("");
 cFl.innerHTML='<div class="row"><span>已记穿帮 '+(Object.keys(r.fl||{}).length)+' / '+RW_CH.length+'</span><span class="muted">认知值 '+r.ins+'</span></div>'+rows+
 '<div class="row" style="margin-top:6px"><span>修正者</span><span style="color:'+(d.win?"#9be0a2":"#e9a39a")+'">'+(d.win?"已哑":"可信度 "+d.cred+" / "+RW_DEBATE.cred)+'</span></div>'+
-'<div class="sub">'+(d.win?"群名已变成⑨群；结局留到 P2。":"进群聊，点「举证」把穿帮砸出去。")+'</div>';
+'<div class="row"><span>结局</span><span style="color:'+(r.end?"#e0b34a":"#8a877e")+'">'+(r.end?RW_END[r.end].n:"未选择")+'</span></div>'+
+(S.author&&S.author.rule?('<div class="row"><span>作者权限</span><span style="color:#c48bff">'+((RW_RULES.find(x=>x.k===S.author.rule)||{}).n||"—")+'</span></div>'):"")+
+(S.rwTrace?'<div class="sub" style="color:#6b6870">你曾经出去过。</div>':"")+
+'<div class="sub">'+(d.win?(r.end?"结局已定；回声会留给下一个周目的你。":"群名已变成⑨群——接下来怎么处置这个世界？"):"进群聊，点「举证」把穿帮砸出去。")+'</div>';
 const fa=D("acts");
 const fb=D("mini r");fb.textContent="进入群聊";fb.onclick=rwEnter;
 fa.appendChild(fb);cFl.appendChild(fa);box.appendChild(cFl);
@@ -4279,7 +4350,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.29";
+const VER="5.30";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4418,7 +4489,7 @@ st.dailyClaim=(st.dailyClaim&&typeof st.dailyClaim==="object")?st.dailyClaim:{};
 st.dailyChest=st.dailyChest?1:0;
 st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign:{});
 st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
-st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{};st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"){const r=st.rw;if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,RW_DEBATE.cred,0,RW_DEBATE.cred));r.deb.turn=Math.floor(num(r.deb.turn,0,0));}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
+st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{}; if(st.author&&typeof st.author==="object"){const a=st.author;st.author={rule:(typeof a.rule==="string"&&["exp","hp","sp"].indexOf(a.rule)>=0)?a.rule:""};}else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.end=(typeof r.end==="string"&&["keep","deny","author"].indexOf(r.end)>=0)?r.end:"";r.echo=typeof r.echo==="string"?r.echo.slice(0,60):"";if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,RW_DEBATE.cred,0,RW_DEBATE.cred));r.deb.turn=Math.floor(num(r.deb.turn,0,0));}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
 st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领
 st.rate=Object.assign({g:0,e:0,sp:0,t:0},st.rate||{});

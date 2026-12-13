@@ -1,7 +1,7 @@
-version 5.29
+version 5.30
 built 2026-12-13
-bytes 332125
-md5 9c258e71ee5658cd3aa6e7978b3d8287
-source 342707
-source_md5 e9c0ac90a5b73fa5ff1c84e1ef2e03c5
-changes 第 0 层 P1：论辩战（穿帮/灵器/道行三种证据磨可信度）、穿帮档案、群内突发撤回消息
+bytes 337248
+md5 ee049eeaf0d8db42739f45a657e6fa89
+source 348016
+source_md5 4e6eee1c3e9290eb70d6f3aca762a569
+changes 第 0 层 P2：三结局（承认/否认/成为作者）、回声模式、跨档周目记忆、作者权限三条规则
