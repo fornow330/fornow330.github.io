@@ -1,7 +1,7 @@
-version 5.44
+version 5.45
 built 2026-12-13
-bytes 352920
-md5 512fb4dce5c3f2a499716b36a8240303
-source 364028
-source_md5 28447ef3c60d03531d7d39fb052eeaa1
-changes 1000 级后战斗页新增破界证道/第 0 层入口；攻略页同步
+bytes 353108
+md5 8d262f5baf22f32d552067ce5b63e17a
+source 364216
+source_md5 bd3c61221bf755f3ba46772ed4c1059b
+changes 灵宠价格 5000*lv^1.5 -> 150*lv^1.25（满级约 45 万灵晶）；第 0 层退出按设置恢复挂机；攻略页同步
