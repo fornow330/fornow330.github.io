@@ -1,7 +1,7 @@
-version 5.61
+version 5.62
 built 2026-12-14
-bytes 379498
-md5 31191b6397180e64671dee1eedd99db0
-source 391306
-source_md5 12a99a7c0d5f593a178fbad575fab034
-changes 灵宠50级封顶+价格去掉误乘SP_RATE(满级18亿→302万)
+bytes 379304
+md5 5c41a1a41362d12e1c882f5b473496d4
+source bytes 391112
+source md5 fa1aad3aefe871b3ead682c5cca42bea
+changes 全养成上限体检；灵宠价格回正

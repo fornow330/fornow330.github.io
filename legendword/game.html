@@ -1604,11 +1604,11 @@ const key=(it.grow?"a":"g")+(it.slot||"")+(it.q||0);
 if(!S.dex2[key])S.dex2[key]=1;
 }
 function dex2Count(){return Object.keys(S.dex2||{}).length;}
-const PET_CAP=50, PET_C0=1000;   // 灵宠 50 级封顶；每级价格 = PET_C0×(级数)^1.25
+const PET_CAP=50, PET_C0=150;   // 灵宠 50 级封顶；每级价格 = PET_C0×(级数)^1.25×灵晶爆率
 function petLv(){return Math.min(PET_CAP,(S.pet&&S.pet.lv)||0);}
 function petAtkP(){return Math.min(40,petLv()*2);}                 // 灵宠被动：攻击 +2%/级，封顶 +40%
 function petHit(){const dmg=Math.round(worldStats().atkMin*0.10*(1+petLv()*0.06));return Math.max(1,dmg);}   // 每帧额外一口
-function petUpCost(){const lv=petLv();return Math.round(PET_C0*Math.pow(lv+1,1.25));}   // 原来又乘了一次 SP_RATE(4000)，1 级就要 60 万、满级 18 亿，和攻略写的「满级 45 万」差 4000 倍   // 原 5000×(lv+1)^1.5：满 50 级要 7400 万灵晶，等于 500 小时挂机，纯废功能
+function petUpCost(){const lv=petLv();return Math.round(PET_C0*Math.pow(lv+1,1.25)*CONFIG.spiritRate);}
 function petUp(){
 if(!featOn("pet")){notice("灵宠助战在 Lv"+FEAT_LV.pet+" 解锁。","warn");return;}
 if(petLv()>=PET_CAP){notice("灵宠已满 "+PET_CAP+" 级。","warn");return;}   // 原代码没有封顶判断，读档 normalize 才夹回 50，多花的灵晶直接蒸发
@@ -4819,7 +4819,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.61";
+const VER="5.62";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
