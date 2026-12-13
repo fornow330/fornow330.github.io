@@ -1,7 +1,7 @@
-version 5.38
+version 5.39
 built 2026-12-13
-bytes 350697
-md5 c8c48ea27ca56af38fc4ce181ed412ba
-source 361743
-source_md5 51d62d8f637a0a398b684bd23fbe30df
-changes 仙品/神品灵器前期也给小概率掉落（Lv200 约 4.0% / 1.4%），随等级抬权重
+bytes 350997
+md5 f9683cb8bb2aa78864c3a2728b53fc39
+source 362047
+source_md5 74f949a83005c7da6f4c0ef3bff445bd
+changes 200 档神品权重减半；仙/神低于推荐等级(600/850)不掉上品，中品约 10%
