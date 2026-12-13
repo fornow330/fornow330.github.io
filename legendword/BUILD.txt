@@ -1,7 +1,7 @@
-version 5.59
-built 2026-12-13
-bytes 378022
-md5 9813e9204525efa41aa5c77221f15495
-source 389804
-source_md5 59f21aa551921dc3a96faa3450ea9841
-changes 作者规则逆天化(经验/灵晶×5 怪血×0.4 认知×3 BOSS+35pp 攻命×1.8) + 槽位5/30 + 读档规则不丢
+version 5.60
+built 2026-12-14
+bytes 378949
+md5 4b4dfb6ca696d9e9fa60d1bc52dbfa52
+source 390756
+source_md5 ae9bc3bd5456a2fd8b2caa35b0bbb38c
+changes 战力计入暴击率/暴击伤害 + 战力明细补全各乘区
