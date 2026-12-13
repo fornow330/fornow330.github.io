@@ -1,7 +1,7 @@
-version 5.45
+version 5.46
 built 2026-12-13
-bytes 353108
-md5 8d262f5baf22f32d552067ce5b63e17a
-source 364216
-source_md5 bd3c61221bf755f3ba46772ed4c1059b
-changes 灵宠价格 5000*lv^1.5 -> 150*lv^1.25（满级约 45 万灵晶）；第 0 层退出按设置恢复挂机；攻略页同步
+bytes 353440
+md5 4ce0de47461140ce7f79e53558ab14a1
+source 364548
+source_md5 0d8895a4d34bd13146fa17931a4afda1
+changes 修复专属灵器读档词条被削值(artCapMul 漏算 sub 加成)；修复装备洗炼锁随存档导出丢失；攻略页同步
