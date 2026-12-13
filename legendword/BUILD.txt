@@ -1,7 +1,7 @@
-version 5.60
+version 5.61
 built 2026-12-14
-bytes 378949
-md5 4b4dfb6ca696d9e9fa60d1bc52dbfa52
-source 390756
-source_md5 ae9bc3bd5456a2fd8b2caa35b0bbb38c
-changes 战力计入暴击率/暴击伤害 + 战力明细补全各乘区
+bytes 379498
+md5 31191b6397180e64671dee1eedd99db0
+source 391306
+source_md5 12a99a7c0d5f593a178fbad575fab034
+changes 灵宠50级封顶+价格去掉误乘SP_RATE(满级18亿→302万)

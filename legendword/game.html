@@ -1604,14 +1604,16 @@ const key=(it.grow?"a":"g")+(it.slot||"")+(it.q||0);
 if(!S.dex2[key])S.dex2[key]=1;
 }
 function dex2Count(){return Object.keys(S.dex2||{}).length;}
-function petLv(){return (S.pet&&S.pet.lv)||0;}
+const PET_CAP=50, PET_C0=1000;   // 灵宠 50 级封顶；每级价格 = PET_C0×(级数)^1.25
+function petLv(){return Math.min(PET_CAP,(S.pet&&S.pet.lv)||0);}
 function petAtkP(){return Math.min(40,petLv()*2);}                 // 灵宠被动：攻击 +2%/级，封顶 +40%
 function petHit(){const dmg=Math.round(worldStats().atkMin*0.10*(1+petLv()*0.06));return Math.max(1,dmg);}   // 每帧额外一口
-function petUpCost(){const lv=petLv();return Math.round(150*Math.pow(lv+1,1.25)*CONFIG.spiritRate);}   // 原 5000×(lv+1)^1.5：满 50 级要 7400 万灵晶，等于 500 小时挂机，纯废功能
+function petUpCost(){const lv=petLv();return Math.round(PET_C0*Math.pow(lv+1,1.25));}   // 原来又乘了一次 SP_RATE(4000)，1 级就要 60 万、满级 18 亿，和攻略写的「满级 45 万」差 4000 倍   // 原 5000×(lv+1)^1.5：满 50 级要 7400 万灵晶，等于 500 小时挂机，纯废功能
 function petUp(){
 if(!featOn("pet")){notice("灵宠助战在 Lv"+FEAT_LV.pet+" 解锁。","warn");return;}
+if(petLv()>=PET_CAP){notice("灵宠已满 "+PET_CAP+" 级。","warn");return;}   // 原代码没有封顶判断，读档 normalize 才夹回 50，多花的灵晶直接蒸发
 const co=petUpCost();if((S.spirit||0)<co){notice("灵晶不够，升级灵宠需 "+nf(co)+"。","warn");return;}
-S.spirit-=co;S.pet=S.pet||{lv:0};S.pet.lv=petLv()+1;
+S.spirit-=co;S.pet=S.pet||{lv:0};S.pet.lv=Math.min(PET_CAP,petLv()+1);
 log("灵宠升到 "+S.pet.lv+" 级：被动攻击 +"+petAtkP()+"%，每帧撕咬伤害提升。","gold");
 notice("灵宠 Lv"+S.pet.lv+"：攻击 +"+petAtkP()+"%","gold");save();render();
 }
@@ -4503,11 +4505,11 @@ cF.innerHTML=fline("① 离线战斗结算",FEAT_LV.off,featOn("off"),"离线按
 fline("② 挂机倍速 1x/2x/3x",FEAT_LV.spd,featOn("spd"),"同一帧间隔内多跑几帧，掉率与灵晶口径不变，只省时间。")+
 fline("③ 装备图鉴 + 套装",FEAT_LV.set,featOn("set"),"已收录 "+dex2Count()+" 类装备与灵器；灵器自带战意/玄冰/焚天套装，2/4/6 件给共鸣加成（只算件数最多的一套）。")+
 fline("④ 每日轮换黑市",FEAT_LV.shop,featOn("shop"),"每天 3 件随机货，灵晶结算，买过即售罄，隔日重开。")+
-fline("⑤ 灵宠助战",FEAT_LV.pet,featOn("pet"),"灵宠每帧补一口伤害，被动攻击 +2%/级（上限 +40%），50 级封顶。")+
+fline("⑤ 灵宠助战",FEAT_LV.pet,featOn("pet"),"灵宠每帧补一口伤害：面板被动 +2%/级（20 级即到 +40% 上限，之后每级只加撕咬伤害），50 级封顶。")+
 fline("⑥ 收益报表",FEAT_LV.rpt,featOn("rpt"),"本档挂机与今日产出，按分钟折算时均；关页面只清本次统计，不影响已入账。");
 const fa=D("acts");
 if(featOn("spd"))[1,2,3].forEach(n=>{const b=D("mini "+(S.speed===n?"y":"b"));b.textContent=n+"x";b.onclick=()=>setSpeed(n);fa.appendChild(b);});
-if(featOn("pet")){const b=D("mini y");b.textContent="灵宠升级 · "+nf(petUpCost());b.onclick=petUp;fa.appendChild(b);}
+if(featOn("pet")){const full=petLv()>=PET_CAP;const b=D("mini "+(full?"off":"y"));b.textContent=full?("灵宠 Lv"+petLv()+" 已满级"):("灵宠升级 · "+nf(petUpCost()));b.onclick=petUp;fa.appendChild(b);}
 cF.appendChild(fa);box.appendChild(cF);
 if(featOn("set")){
 const ss=artSetStat();const cSe=D("card");
@@ -4817,7 +4819,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.60";
+const VER="5.61";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
