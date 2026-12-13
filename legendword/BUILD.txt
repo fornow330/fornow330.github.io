@@ -1,7 +1,7 @@
-version 5.32
+version 5.33
 built 2026-12-13
-bytes 340416
-md5 1d0638d77687375f2d9d4809b0b743b0
-source 351228
-source_md5 130ed8cadf88735b12c1dfe0464dafd3
-changes 全量代码审计：脏档/异常存档不再白屏（bag/eq 类型兜底）、成为作者未选规则不再丢权限、元素词条 e 落档、事件计数脏值清洗
+bytes 349822
+md5 f8bdfa4a405cd005277320efdc497112
+source 360864
+source_md5 eca8adf99c6169c6714080b2af7910bf
+changes 500-1000 六项功能：离线战斗结算/挂机倍速/图鉴套装/每日黑市/灵宠助战/收益报表

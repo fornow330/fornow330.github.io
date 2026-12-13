@@ -149,7 +149,8 @@ realm:0,dp:{atk:0,def:0,hpm:0,crit:0,pts:6},spirit:0,sealed:null,ascendLose:0,
 art:{weapon:null,armor:null,head:null,neck:null,belt:null,boots:null},artGrow:null,
 ticket:0,rerollCnt:0,tower:{lv:1,best:0,end:0},worldEv:null,worldEvNext:0,
 quest:null,affDex:{},chain:null,nemesis:false,nchain:0,offReport:null,
-skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0,nemStory:{},deathStreak:0,killSafe:0
+skyWin:false,skyTries:0,deadEnd:0,sitReady:0,xmWin:0,mapTier:{},tg:null,grudge:0,nemStory:{},deathStreak:0,killSafe:0,
+speed:1,dex2:{},pet:{lv:0},shop:null
 };
 }
 let S=blank();
@@ -882,23 +883,24 @@ res:r1(E.res)
 }
 function worldStats(){
 const w=Math.max(0,S.lv-200),d=S.dp||{},ab=artBonus(),rs=artReso();
+const ss=artSetStat(),petP=petAtkP();   // 灵器套装共鸣 + 灵宠被动
 const dpPct=affDexPct();
 const dkp0=1+(dpPct+(S.nemBonus||0)+nemKillPct()+grudgePct())/100;
 let atk=200+w*120+(d.atk||0)*140+(ab.atk||0);
 let def=100+w*25+(d.def||0)*90+(ab.def||0);
 let hpm=6000+w*760+(d.hpm||0)*2400+(ab.hp||0);
-const crit=Math.min(60,8+(d.crit||0)*2+(ab.crit||0));
+const crit=Math.min(60,8+(d.crit||0)*2+(ab.crit||0)+(ss.crit||0));
 let awAtk=0,awHp=0;   // 一次遍历数完，别 filter 三遍
 {const A=S.art||{};for(let i=0;i<ART_KINDS.length;i++){const it=A[ART_KINDS[i]];if(!it||!it.grow||!it.awake)continue;if(it.awake==="atk")awAtk++;else if(it.awake==="hp")awHp++;}}
 awAtk*=12;awHp*=15;
 const dkp=dkp0*(1+xmPct()/100);
 const dpA=dpMile("atk")*3,dpD=dpMile("def")*3,dpH=dpMile("hpm")*3,dpC=dpMile("crit")*10;
-atk=Math.round(atk*(1+(ab.atkp||0)/100+awAtk/100+rs.atkP/100+dpA/100)*dkp);
+atk=Math.round(atk*(1+(ab.atkp||0)/100+awAtk/100+rs.atkP/100+dpA/100+(ss.atkP||0)/100+petP/100)*dkp);
 def=Math.round(def*(1+(ab.defp||0)/100+rs.defP/100+dpD/100)*dkp);
-hpm=Math.round(hpm*(1+(ab.hpp||0)/100+awHp/100+rs.hpP/100+dpH/100)*dkp);
+hpm=Math.round(hpm*(1+(ab.hpp||0)/100+awHp/100+rs.hpP/100+dpH/100+(ss.hpp||0)/100)*dkp);
 const __ws={atkMin:Math.round(atk*0.9),atkMax:Math.round(atk*1.1),defMin:Math.round(def),defMax:Math.round(def*1.15),
 hp:Math.round(hpm),spd:6,luck:Math.min(12,Math.round((5+(ab.luck||0))*10)/10),luckRes:4,
-fix:Math.round(ab.fix||0),amp:r1((ab.amp||0)+rs.amp),red:Math.min(70,r1((ab.red||0)+rs.red+dpMile("def")*2)),ele:0,
+fix:Math.round(ab.fix||0),amp:r1((ab.amp||0)+rs.amp),red:Math.min(70,r1((ab.red||0)+rs.red+dpMile("def")*2+(ss.red||0))),ele:0,
 res:Math.min(40,Math.round((ab.res||0)*10)/10),crit,cdmg:rs.cdmg+dpC,
 _split:{baseAtk:200+w*120,dpAtk:(d.atk||0)*140,artAtk:ab.atk||0,artPct:r1(ab.atkp||0),resoAtk:rs.atkP,
 dpMileAtk:dpA,awAtk:Math.round(awAtk),aff:dpPct,nem:nemKillPct(),grudge:grudgePct(),xm:xmPct(),title:S.nemBonus||0,
@@ -1386,6 +1388,82 @@ log("【第 0 层】群内突发：阿七 撤回了一条消息（"+r.burst+"）
 save();
 return true;
 }
+const FEAT_LV={off:500,spd:600,rpt:700,set:800,shop:900,pet:1000};
+function featOn(k){return S.realm===2&&S.lv>=(FEAT_LV[k]||9999);}
+const ART_SETS=[
+{k:"war",n:"战意",c:{2:{atkP:6},4:{hpP:8},6:{crit:6}}},
+{k:"ice",n:"玄冰",c:{2:{hpP:6},4:{atkP:6},6:{red:4}}},
+{k:"fire",n:"焚天",c:{2:{crit:4},4:{atkP:8},6:{amp:6}}}
+];
+function rollArtSet(){const r=Math.random();return r<0.14?0:(r<0.30?1:2);}   // 灵器自带套装：战意/玄冰/焚天
+function artSetStat(){   // 只算件数最多的一套，避免三套叠成一张暴力面板
+const c={};ART_KINDS.forEach(k=>{const it=S.art[k];if(it&&typeof it.set==="number")c[it.set]=(c[it.set]||0)+1;});
+const o={atkP:0,hpP:0,crit:0,red:0,amp:0,n:0,name:""};
+ART_SETS.forEach((st,i)=>{const n=c[i]||0;if(n<2||n<o.n)return;
+o.n=n;o.name=st.n;o.atkP=0;o.hpP=0;o.crit=0;o.red=0;o.amp=0;
+[2,4,6].forEach(th=>{if(n>=th){const b=st.c[th];for(const k in b)o[k]+=b[k];}});
+});
+return o;
+}
+function dex2Add(it){
+if(!it)return;
+S.dex2=S.dex2||{};
+const key=(it.grow?"a":"g")+(it.slot||"")+(it.q||0);
+if(!S.dex2[key])S.dex2[key]=1;
+}
+function dex2Count(){return Object.keys(S.dex2||{}).length;}
+function petLv(){return (S.pet&&S.pet.lv)||0;}
+function petAtkP(){return Math.min(40,petLv()*2);}                 // 灵宠被动：攻击 +2%/级，封顶 +40%
+function petHit(){const dmg=Math.round(worldStats().atkMin*0.10*(1+petLv()*0.06));return Math.max(1,dmg);}   // 每帧额外一口
+function petUpCost(){const lv=petLv();return Math.round(5000*Math.pow(lv+1,1.5)*CONFIG.spiritRate);}
+function petUp(){
+if(!featOn("pet")){notice("灵宠助战在 Lv"+FEAT_LV.pet+" 解锁。","warn");return;}
+const co=petUpCost();if((S.spirit||0)<co){notice("灵晶不够，升级灵宠需 "+nf(co)+"。","warn");return;}
+S.spirit-=co;S.pet=S.pet||{lv:0};S.pet.lv=petLv()+1;
+log("灵宠升到 "+S.pet.lv+" 级：被动攻击 +"+petAtkP()+"%，每帧撕咬伤害提升。","gold");
+notice("灵宠 Lv"+S.pet.lv+"：攻击 +"+petAtkP()+"%","gold");save();render();
+}
+function setSpeed(n){
+n=Math.max(1,Math.min(3,Math.floor(Number(n)||1)));
+if(n>1&&!featOn("spd")){notice("挂机倍速在 Lv"+FEAT_LV.spd+" 解锁。","warn");return;}
+S.speed=n;restartTimers();save();renderWorldGrow();toast("挂机倍速 "+n+"x","good");
+}
+const SHOP_POOL=[
+{k:"ticket",n:"保底券 ×1",p:12000},
+{k:"star",n:"升星石 ×3",p:15000},
+{k:"enh",n:"强化石 ×20",p:9000},
+{k:"crystal",n:"水晶 ×200",p:6000},
+{k:"relic",n:"古物碎片 ×2",p:8000}
+];
+function shopEnsure(){
+const dk=dayKey();
+if(S.shop&&S.shop.d===dk&&Array.isArray(S.shop.it)&&S.shop.it.length)return S.shop;
+const pool=SHOP_POOL.slice(),it=[];
+for(let i=0;i<3&&pool.length;i++){const j=Math.floor(Math.random()*pool.length);it.push(pool.splice(j,1)[0]);}
+S.shop={d:dk,it:it,got:{}};
+return S.shop;
+}
+function shopBuy(i){
+if(!featOn("shop")){notice("每日黑市在 Lv"+FEAT_LV.shop+" 解锁。","warn");return;}
+const sp=shopEnsure(),o=sp.it[i];if(!o||sp.got[i])return;
+if((S.spirit||0)<o.p){notice("灵晶不够，这件黑市货要 "+nf(o.p)+"。","warn");return;}
+S.spirit-=o.p;sp.got[i]=1;
+if(o.k==="ticket")S.ticket=(S.ticket||0)+1;
+else if(o.k==="star")S.mat.star=(S.mat.star||0)+3;
+else if(o.k==="enh")S.mat.enh=(S.mat.enh||0)+20;
+else if(o.k==="crystal")S.crystal=(S.crystal||0)+200;
+else if(o.k==="relic")S.mat.relic=(S.mat.relic||0)+2;
+log("黑市买入「"+o.n+"」，灵晶 -"+nf(o.p)+"。","gold");
+notice("黑市："+o.n+" 已入账","good");save();renderWorldGrow();renderFast();
+}
+function runReport(){   // 收益报表：本档挂机 + 今日产出，按分钟折算时均
+const rs=runStat||{};
+const mins=Math.max(1,(Date.now()-(rs.t0||Date.now()))/60000);
+const k=rs.kill||0,e=rs.exp||0,sp=rs.sp||0,dp=rs.drop||0;
+const d=S.daily||{};
+const per=(v)=>nf(Math.round(v/mins*60));
+return {mins:Math.round(mins),k,e,sp,dp,dk:d.kills||0,dg:d.gold||0,dd:d.drops||0,hk:per(k),he:per(e),hsp:per(sp)};
+}
 const ART_Q=["凡","灵","仙","神"], ART_SUB=["下品","中品","上品"];
 const ART_KINDS=["weapon","armor","head","neck","belt","boots"];
 const ART_SLOT={weapon:"武器",armor:"甲",head:"头巾",neck:"项链",belt:"腰带",boots:"鞋子"};
@@ -1841,11 +1919,15 @@ function dropArtQ(mlv,boost){
 boost=boost||0;
 const q=Math.min(3,rollArtQ(mlv)+boost);
 const sub=Math.min(2,Math.floor(Math.random()*3)+boost);
-return makeArt(ART_KINDS[Math.floor(Math.random()*ART_KINDS.length)],mlv,q,sub,false);
+const it=makeArt(ART_KINDS[Math.floor(Math.random()*ART_KINDS.length)],mlv,q,sub,false);
+if(featOn("set"))it.set=rollArtSet();
+dex2Add(it);return it;
 }
 function dropArt(mlv){
 const q=rollArtQ(mlv),sub=Math.floor(Math.random()*3);
-return makeArt(ART_KINDS[Math.floor(Math.random()*ART_KINDS.length)],mlv,q,sub,false);
+const it=makeArt(ART_KINDS[Math.floor(Math.random()*ART_KINDS.length)],mlv,q,sub,false);
+if(featOn("set"))it.set=rollArtSet();
+dex2Add(it);return it;
 }
 function growTier(lv){
 const bands=[[200,400,0],[400,600,1],[600,800,2],[800,1000,3]];
@@ -2449,6 +2531,7 @@ if(!cur||cur.hp<=0){renderFast(st);return;}
 if(cur.poison>0){cur.poison--;const d=Math.max(1,Math.round(cur.poisonDps));cur.hp-=d;log("【"+cur.name+"】毒性发作，流失 "+d+"。","good");}
 if(cur.hp>0)playerAttack(false,st);
 if(st.spd>0&&Math.random()*100<Math.min(60,st.spd)&&cur.hp>0)playerAttack(false,st);
+if(featOn("pet")&&petLv()>0&&cur&&cur.hp>0){cur.hp=Math.max(0,cur.hp-Math.round(st.atkMin*0.10*(1+petLv()*0.06)));}   // 灵宠助战：每帧补一口，复用本帧面板，不重复算 worldStats
 if(cur.hp<=0){if(S.hp<=0){die();renderFast(st);return;}winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);return;}
 monsterAttack(undefined,st);
 if(S.hp<=0){die();renderFast(st);return;}   // 倒下就收工，别再走一遍本帧剩余流程
@@ -2499,7 +2582,7 @@ if(n){dailyAdd("rec",n);bagDirty=1;log("背包塞满，自动清出 "+n+" 件，
 if(S.bag.length>S.bagCap&&Date.now()-(__bagWarnT||0)>30000){__bagWarnT=Date.now();log("背包超出上限（锁定/成长件太多），先手动清理。","warn");}
 }
 function addItem(it){
-runStat.drop++;
+runStat.drop++;dex2Add(it);
 if(CONFIG.dropAlert&&(it.q>=4||it.grow)){
 try{if(navigator&&navigator.vibrate)navigator.vibrate(40);}catch(e){}
 toast("★ 稀有出货："+fullName(it),"gold");
@@ -4089,6 +4172,45 @@ const fa=D("acts");
 const fb=D("mini r");fb.textContent="进入群聊";fb.onclick=rwEnter;
 fa.appendChild(fb);cFl.appendChild(fa);box.appendChild(cFl);
 }
+sec("天工 · 500-1000","六项功能随等级逐步解锁");
+const cF=D("card");
+const fline=(n,lv,on,d)=>'<div class="row"><span>'+n+'</span><span style="color:'+(on?"#9be0a2":"#6b6870")+'">'+(on?"已开启":"需 Lv"+lv)+'</span></div><div class="sub">'+d+'</div>';
+cF.innerHTML=fline("① 离线战斗结算",FEAT_LV.off,featOn("off"),"离线按在线 60% 效率折算真实击杀：经验按同图怪物经验 ×0.5 入账，报告里单列击杀与战斗经验。")+
+fline("② 挂机倍速 1x/2x/3x",FEAT_LV.spd,featOn("spd"),"同一帧间隔内多跑几帧，掉率与灵晶口径不变，只省时间。")+
+fline("③ 装备图鉴 + 套装",FEAT_LV.set,featOn("set"),"已收录 "+dex2Count()+" 类装备与灵器；灵器自带战意/玄冰/焚天套装，2/4/6 件给共鸣加成（只算件数最多的一套）。")+
+fline("④ 每日轮换黑市",FEAT_LV.shop,featOn("shop"),"每天 3 件随机货，灵晶结算，买过即售罄，隔日重开。")+
+fline("⑤ 灵宠助战",FEAT_LV.pet,featOn("pet"),"灵宠每帧补一口伤害，被动攻击 +2%/级（上限 +40%），50 级封顶。")+
+fline("⑥ 收益报表",FEAT_LV.rpt,featOn("rpt"),"本档挂机与今日产出，按分钟折算时均；关页面只清本次统计，不影响已入账。");
+const fa=D("acts");
+if(featOn("spd"))[1,2,3].forEach(n=>{const b=D("mini "+(S.speed===n?"y":"b"));b.textContent=n+"x";b.onclick=()=>setSpeed(n);fa.appendChild(b);});
+if(featOn("pet")){const b=D("mini y");b.textContent="灵宠升级 · "+nf(petUpCost());b.onclick=petUp;fa.appendChild(b);}
+cF.appendChild(fa);box.appendChild(cF);
+if(featOn("set")){
+const ss=artSetStat();const cSe=D("card");
+cSe.innerHTML='<div class="row"><span>灵器套装</span><span style="color:'+(ss.n>=2?"#e0b34a":"#8a877e")+'">'+(ss.n>=2?(ss.name+" "+ss.n+" 件"):"未凑齐")+'</span></div>'+
+'<div class="sub">'+(ss.n>=2?("共鸣：攻击 +"+ss.atkP+"% · 生命 +"+ss.hpp+"% · 暴击 +"+ss.crit+"% · 减伤 +"+ss.red+"%"):"灵器掉落时自带 战意 / 玄冰 / 焚天 之一的套装标记，同套 2 件起共鸣。")+'</div>'+
+'<div class="sub">图鉴收录 '+dex2Count()+' 类：装备按部位+品质、灵器按部位+品质+品级记录，只增不减。</div>';
+box.appendChild(cSe);
+}
+if(featOn("shop")){
+const sp=shopEnsure();const cSh=D("card");
+cSh.innerHTML='<div class="row"><span>今日黑市</span><span class="muted">'+sp.d+' · 买过即售罄</span></div>';
+sp.it.forEach((o,i)=>{
+const r=D("row");r.innerHTML='<span>'+o.n+'</span><span class="muted">'+(sp.got[i]?"已售罄":nf(o.p)+" 灵晶")+'</span>';cSh.appendChild(r);
+});
+const ash=D("acts");sp.it.forEach((o,i)=>{const b=D("mini "+((sp.got[i]||(S.spirit||0)<o.p)?"off":"y"));b.textContent="买入 "+o.n.split(" ")[0];b.onclick=()=>shopBuy(i);ash.appendChild(b);});
+cSh.appendChild(ash);box.appendChild(cSh);
+}
+if(featOn("rpt")){
+const rr=runReport();const cR=D("card");
+cR.innerHTML='<div class="row"><span>本档挂机 · '+rr.mins+' 分钟</span><span class="muted">时均折算</span></div>'+
+'<div class="row"><span>击杀</span><span class="muted">'+nf(rr.k)+' 只（'+nf(rr.hk)+'/时）</span></div>'+
+'<div class="row"><span>经验</span><span class="muted">'+nf(rr.e)+'（'+nf(rr.he)+'/时）</span></div>'+
+'<div class="row"><span>灵晶</span><span class="muted">'+nf(rr.sp)+'（'+nf(rr.hsp)+'/时）</span></div>'+
+'<div class="row"><span>掉落</span><span class="muted">'+nf(rr.dp)+' 件</span></div>'+
+'<div class="sub">今日：击杀 '+nf(rr.dk)+' · 废金币 '+nf(rr.dg)+' · 掉落 '+nf(rr.dd)+' 件。</div>';
+box.appendChild(cR);
+}
 sec("封印","旧世界养成已封存");
 const c2=D("card");
 const sl=S.sealed||{};
@@ -4371,7 +4493,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.32";
+const VER="5.33";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4418,7 +4540,7 @@ return add;
 function restartTimers(){
 try{clearInterval(tickTimer);clearInterval(saveTimer);}catch(e){}
 if(_ptTs)pointAccrue(Date.now());   // 重建前先结算这段泡点：改设置不该把距上次存档的收益吞掉
-tickTimer=setInterval(tick,Math.max(150,CONFIG.tickMs));
+tickTimer=setInterval(()=>{const n=Math.max(1,Math.min(3,Math.floor(Number(S.speed)||1)));for(let i=0;i<n;i++)tick();},Math.max(150,CONFIG.tickMs));   // 倍速=同一间隔里多跑几帧，逻辑与掉率口径不变
 _ptTs=Date.now();
 saveTimer=setInterval(()=>{
 pointAccrue(Date.now());
@@ -4652,6 +4774,11 @@ st.specialRing=st.specialRing?1:0;
 st.uiMode=(st.uiMode==="dense"||st.uiMode==="big")?st.uiMode:"normal";
 st.mode="normal";   // 存档里的战斗模式没有对应 cur，读档后就该回常规
 st.rate={g:num(st.rate.g,0,0,1e7),e:num(st.rate.e,0,0,1e7),sp:num(st.rate.sp,0,0,1e7)};
+st.speed=Math.floor(num(st.speed,1,1,3));   // 挂机倍速跟着存档走，脏值别让 tick 连跑几千帧
+st.dex2=(st.dex2&&typeof st.dex2==="object")?st.dex2:{};Object.keys(st.dex2).forEach(k=>{st.dex2[k]=Math.floor(num(st.dex2[k],1,1));});
+st.pet=(st.pet&&typeof st.pet==="object")?{lv:Math.floor(num(st.pet.lv,0,0,50))}:{lv:0};   // 灵宠 50 级封顶
+if(st.shop&&typeof st.shop==="object"&&Array.isArray(st.shop.it)){st.shop.d=typeof st.shop.d==="string"?st.shop.d:"";st.shop.it=st.shop.it.filter(o=>o&&SHOP_POOL.some(p0=>p0.k===o.k)).slice(0,3);st.shop.got=(st.shop.got&&typeof st.shop.got==="object")?st.shop.got:{};}else st.shop=null;
+if(st.art)Object.keys(st.art).forEach(k=>{const it=st.art[k];if(it&&it.set!==undefined&&!(it.set>=0&&it.set<=2))delete it.set;});   // 套装号只认 0-2
 if(!Array.isArray(st.bag))st.bag=[];
 if(!isFinite(st.bagCap)||st.bagCap<10)st.bagCap=50;
 st.bagCap=Math.min(BAG_MAX,Math.floor(st.bagCap));
@@ -4713,7 +4840,15 @@ og=Math.max(0,spRate,spF);   // 实测均速与基础公式取大者：原来两
 S.spirit=(S.spirit||0)+og;
 } else S.gold+=g;
 gainExp(e);syncGrowArt();   // 离线跳级也要同步专属灵器品质/词条，不然回来还是旧的
-const r={min:Math.round(gap/60),p,g:(S.realm===2?og:g),e,up:S.lv-lv0,lv:S.lv};   // 大世界报告里直接写实际入账的灵晶（原来写实测份，公式取大时显示 0）   // 大世界必须存折算后的灵晶：原来写 og||g，og=0 时把废金币原样当灵晶，双倍领取直接凭空发钱
+let fk=0,fe=0;
+if(S.realm===2&&featOn("off")&&gap>=300){
+const kps=S.avgKill?1000/Math.max(500,S.avgKill):0.2;   // 只/秒：没有节奏样本就按 5 秒一只
+fk=Math.min(4000,Math.round(kps*gap*0.6*offR));        // 离线按在线 60% 效率
+const mp=monPack(S.lv,1,curMap());
+fe=Math.round(fk*mp.exp*0.5);S.kills=(S.kills||0)+fk;
+gainExp(fe);
+}
+const r={min:Math.round(gap/60),p,g:(S.realm===2?og:g),e:e+fe,up:S.lv-lv0,lv:S.lv,fk,fe};   // 大世界报告里直接写实际入账的灵晶（原来写实测份，公式取大时显示 0）   // 大世界必须存折算后的灵晶：原来写 og||g，og=0 时把废金币原样当灵晶，双倍领取直接凭空发钱
 if(S.realm===2){r.total=og;if(gap>=7200){S.ticket=(S.ticket||0)+1;r.ticket=1;}}   // r.sp 没人读，别再往存档里塞一个用不上的字段
 if(!rateFresh)r.stale=true;   // 报告里标出来，免得玩家以为少发了
 const kpm=S.avgKill?Math.round(60000/S.avgKill):0;
@@ -4729,6 +4864,7 @@ if(!m||!b)return;
 const line=(k,v)=>'<div><span class="muted">'+k+'</span><b>'+v+'</b></div>';
 const gLabel=S.realm===2?"灵晶":"金币";
 b.innerHTML=line("离线时长",r.min+" 分钟")+line("泡点",nf(r.p))+line(gLabel,nf(r.g))+
+(r.fk?line("离线战斗击杀",nf(r.fk)+" 只")+line("战斗经验",nf(r.fe)):"")+
 line("经验",nf(r.e))+(r.estKill?line("同期预计击杀（按最近 "+r.kpm+" 只/分、在线 60% 效率估算）",nf(r.estKill)+" 只"):line("预计击杀","在线时间太短，暂无节奏样本"))+(r.ticket?line("保底券","×1（离线 2 小时以上）"):"")+(r.up?"<div>等级 <b>+"+r.up+"（现 Lv"+r.lv+"）</b></div>":"")+
 (r.stale?'<div style="color:#e9a39a">离线前已停手超过 3 分钟，没有近期战斗数据，这次按保底公式估算。</div>':'')+
 '<div style="margin-top:8px;color:#8a877e">离线按在线收益的 '+Math.round((typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5)*100)+'% 折算，最长结算 '+OFFLINE_CAP_H+' 小时。</div>';
