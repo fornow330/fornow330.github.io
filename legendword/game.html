@@ -479,7 +479,7 @@ notice("里程碑 Lv"+k+"：灵晶 +"+nf(bw)+"、保底券 ×1","gold");
 function gainExp(x){
 if(!(x>0))return 0;
 if(S.realm===2&&authorMul("exp"))x=Math.round(x*1.1);   // 作者权限：经验 +10%
-if(S.realm===2&&S.skyWin)x=Math.round(x*cogMul("exp"));   // 第 0 层·记忆固化：经验 +5%/级
+if(S.realm===2&&S.skyWin)x=Math.round(x*cogMul("exp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0)));   // 第 0 层：记忆固化 + 巡检里程碑 + 轮回加成
 S.exp+=x;const up=levUp();
 if(S.lv>=levelCap()&&S.exp>need(S.lv))S.exp=need(S.lv);   // 满级后经验别再无限堆，存档会越写越大
 return up;
@@ -901,10 +901,10 @@ awAtk*=12;awHp*=15;
 const dkp=dkp0*(1+xmPct()/100);
 const dpA=dpMile("atk")*3,dpD=dpMile("def")*3,dpH=dpMile("hpm")*3,dpC=dpMile("crit")*10;
 atk=Math.round(atk*(1+(ab.atkp||0)/100+awAtk/100+rs.atkP/100+dpA/100+(ss.atkP||0)/100+petP/100)*dkp);
-atk=Math.round(atk*cogMul("atk")*voidMul());
+atk=Math.round(atk*cogMul("atk")*voidMul()*voidDexMul());
 def=Math.round(def*(1+(ab.defp||0)/100+rs.defP/100+dpD/100)*dkp);
 hpm=Math.round(hpm*(1+(ab.hpp||0)/100+awHp/100+rs.hpP/100+dpH/100+(ss.hpP||0)/100)*dkp);
-hpm=Math.round(hpm*cogMul("hp")*voidMul());
+hpm=Math.round(hpm*cogMul("hp")*voidMul()*voidDexMul());
 const __ws={atkMin:Math.round(atk*0.9),atkMax:Math.round(atk*1.1),defMin:Math.round(def),defMax:Math.round(def*1.15),
 hp:Math.round(hpm),spd:6,luck:Math.min(12,Math.round((5+(ab.luck||0))*10)/10),luckRes:4,
 fix:Math.round(ab.fix||0),amp:r1((ab.amp||0)+rs.amp+(ss.amp||0)),red:Math.min(70,r1((ab.red||0)+rs.red+dpMile("def")*2+(ss.red||0))),ele:0,
@@ -1261,7 +1261,7 @@ if(a){
 a.innerHTML="";
 const w=D("mini "+(r.fl[r.ch]?"off":"b"));
 w.textContent=r.fl[r.ch]?"已记下这处穿帮":"观察（+1 认知）";
-w.onclick=()=>{if(r.fl[r.ch])return;r.fl[r.ch]=1;r.ins++;log("【第 0 层】记下穿帮："+ch.flaw.n+"。","gold");save();renderChat();};
+w.onclick=()=>{if(r.fl[r.ch])return;r.fl[r.ch]=1;insAdd(1);riftAdd("flaw");log("【第 0 层】记下穿帮："+ch.flaw.n+"。","gold");save();renderChat();};
 const n=D("mini y");
 n.textContent=(r.ch>=RW_CH.length-1&&!r.done)?"读到第三章末":(r.done?"重读第一章":"下一章");
 n.onclick=()=>{if(r.done){r.ch=0;r.done=0;}else if(r.ch<RW_CH.length-1)r.ch++;else{r.done=1;notice("三章读完：这个「现实」开始露出它自己的第 12 行。","gold");}save();renderChat();};
@@ -1296,8 +1296,17 @@ author:{n:"成为作者",d:"接过权限，改一条规则，代价是破绽从�
 const RW_RULES=[
 {k:"exp",n:"经验 +10%",d:"所有经验收益 ×1.1"},
 {k:"hp",n:"怪物生命 -8%",d:"大世界怪物血量 ×0.92"},
-{k:"sp",n:"灵晶 +10%",d:"大世界灵晶收益 ×1.1"}
+{k:"sp",n:"灵晶 +10%",d:"大世界灵晶收益 ×1.1"},
+{k:"cog",n:"认知 +10%",d:"第 0 层一切认知收益 ×1.1"},
+{k:"boss",n:"野生 BOSS +5%",d:"大世界出怪时 BOSS 概率 +5 个百分点"}
 ];
+function authorRules(){   // 旧档只有 author.rule，读成单元素数组
+const a=S.author;if(!a)return [];
+if(Array.isArray(a.rules))return a.rules.filter(k=>RW_RULES.some(x=>x.k===k));
+return a.rule?[a.rule]:[];
+}
+function authorSlots(){const w=Math.floor(S.wardenLv||0);return 1+(w>=5?1:0)+(w>=15?1:0)+(w>=30?1:0);}   // 巡检 5/15/30 层各多开一槽
+function insAdd(n){const r=rwState();const add=Math.max(1,Math.round(n*(authorMul("cog")?1.1:1)));r.ins=(r.ins||0)+add;return add;}
 function rwMeta(){   // 跨档记忆：存在 localStorage，清存档/换档也还在，这才是"第 N 个你"
 try{const o=JSON.parse(localStorage.getItem("fj_rw_meta_v1")||"{}");return (o&&typeof o==="object")?o:{};}catch(e){return {};}
 }
@@ -1312,7 +1321,7 @@ m.line=(kind==="keep"?"我留下了。":kind==="deny"?"这不是现实。":"第 
 rwMetaSet(m);
 r.echo=m.line;
 if(kind==="keep"){
-r.ins+=3;S.spirit=(S.spirit||0)+2000;runStat.sp=(runStat.sp||0)+2000;
+insAdd(3);S.spirit=(S.spirit||0)+2000;runStat.sp=(runStat.sp||0)+2000;
 log("【第 0 层】你承认了这个世界，留下来替阿七站岗（第 "+(m.runs)+" 周目）：认知 +3、灵晶 +2000。","gold");
 notice("结局·承认：你成了新的老玩家","gold");
 }else if(kind==="deny"){
@@ -1322,23 +1331,30 @@ notice("结局·否认：你回到了虚空","warn");
 const mm=$("#chatModal");if(mm)mm.style.display="none";
 r.on=0;S.auto=(S._rwAuto===undefined)?(CONFIG.autoFight!==false):!!S._rwAuto;S._rwAuto=undefined;
 }else{
-S.author=S.author||{rule:""};
+S.author=S.author||{rule:"",rules:[]};
 log("【第 0 层】你接过了作者权限——现在轮到你改一条规则。","gold");
 notice("结局·成为作者：请选择要改的规则","gold");
 }
 save();renderChat();render();
 }
-function rwPickRule(k){
-const r=rwState();if(r.end!=="author")return;
+function rwPickRule(k){   // 规则槽：点已生效的规则＝卸下；有空槽才装得上
+const r=rwState();if(r.end!=="author"&&!(S.author&&S.author.rule))return;
 const rr=RW_RULES.find(x=>x.k===k);if(!rr)return;
-S.author={rule:k};
-const m=rwMeta();m.rule=k;rwMetaSet(m);
-log("【第 0 层】规则已改：'"+rr.n+"'。代价是——破绽从此长在你身上。","gold");
-notice("作者权限已生效："+rr.n,"gold");
+if(!S.author||typeof S.author!=="object")S.author={rule:"",rules:[]};
+let rs=authorRules();
+if(rs.indexOf(k)>=0)rs=rs.filter(x=>x!==k);
+else{
+if(rs.length>=authorSlots()){notice("规则槽满了（已开 "+authorSlots()+" 槽，巡检 5/15/30 层各多开一槽）。先卸一条。","warn");return;}
+rs=rs.concat([k]);
+}
+S.author.rules=rs;S.author.rule=rs[0]||"";
+const m=rwMeta();m.rule=S.author.rule;rwMetaSet(m);
+log("【第 0 层】规则槽"+(rs.length?"已生效："+rs.map(x=>(RW_RULES.find(y=>y.k===x)||{}).n).join(" / "):"全部卸下")+"。破绽 +20/条会加进修正者的底气。","gold");
+notice(rs.length?"作者权限："+rs.map(x=>(RW_RULES.find(y=>y.k===x)||{}).n).join(" / "):"规则已全部卸下","gold");
 save();renderChat();render();
 }
 function authorMul(k){   // 作者权限的数值入口：只有主动选过规则的档才吃加成
-return (S.author&&S.author.rule===k)?true:false;
+return authorRules().indexOf(k)>=0;
 }
 function rwClose(){
 const r=rwState();r.on=0;
@@ -1350,10 +1366,10 @@ const RW_DEBATE={name:"修正者 · 管理员",cred:300,regen:10};   // 每回�
 function rwDebateState(){
 const r=rwState();
 if(!r.deb||typeof r.deb!=="object"){
-const cap=RW_DEBATE.cred+Math.min(60,20*((rwMeta().wins)||0));   // 它研究过你：每赢一次多 20 点底气，封顶 +60
+const cap=RW_DEBATE.cred+Math.min(60,20*((rwMeta().wins)||0))+20*authorRules().length;   // 它研究过你：每赢一次多 20 点底气，封顶 +60；你改的每条规则也让它多 20 点
 r.deb={cred:cap,cap:cap,win:0,turn:0};
 }
-if(!(r.deb.cap>0))r.deb.cap=RW_DEBATE.cred+Math.min(60,20*((rwMeta().wins)||0));
+if(!(r.deb.cap>0))r.deb.cap=RW_DEBATE.cred+Math.min(60,20*((rwMeta().wins)||0))+20*authorRules().length;
 return r.deb;
 }
 function rwEvidence(kind){
@@ -1378,7 +1394,7 @@ dmg=Math.max(1,Math.round(dmg));
 d.cred=Math.max(0,d.cred-dmg);d.turn++;
 const line="你甩出"+who+"："+RW_DEBATE.name+"的可信度 -"+dmg+"。";
 if(d.cred<=0){
-d.win=1;r.win=1;r.ins+=5;
+d.win=1;r.win=1;insAdd(5);riftAdd("debate");
 S.spirit=(S.spirit||0)+3000;runStat.sp=(runStat.sp||0)+3000;
 {const m=rwMeta();m.wins=(m.wins||0)+1;m.lastTurn=d.turn;rwMetaSet(m);}
 log("【第 0 层】"+line+" 它哑了——群名从⑧群变成⑨群。认知 +5、灵晶 +3000。","gold");
@@ -1394,7 +1410,7 @@ const r=rwState();
 if(!r.done)return false;
 const now=Date.now();
 if(now-((r.burstT||0))<10*60000)return false;
-r.burstT=now;r.burst=(r.burst||0)+1;r.ins++;
+r.burstT=now;r.burst=(r.burst||0)+1;insAdd(1);
 log("【第 0 层】群内突发：阿七 撤回了一条消息（"+r.burst+"）。认知 +1。","sys");
 save();
 return true;
@@ -1436,14 +1452,77 @@ function rwNewRun(){   // 周目循环：结局后可重开一轮，认知与跨
 const r=rwState();
 if(!r.end&&!r.win){notice("先把这一周目走完（赢下辩论或选定结局）再重开。","warn");return;}
 r.ch=0;r.done=0;r.win=0;r.fl={};r.deb=null;r.end="";r.echo="";r.authUsed=0;r.on=0;
-r.ins=(r.ins||0)+3;
+insAdd(3);
 const mt=rwMeta();
 log("【第 0 层】新一周目开启（第 "+(((mt.runs)||0)+1)+" 周目）：认知 +3。三章重新读起，它的可信度又厚了一层。","gold");
 notice("新周目：认知 +3，三章已重置","gold");
 save();render();
 }
+const RIFT_KINDS=[
+{k:"flaw",n:"记住 1 处穿帮",g:1},
+{k:"debate",n:"赢下 1 次辩论",g:1},
+{k:"warden",n:"通过 1 次巡检",g:1},
+{k:"boss",n:"击杀 30 只 BOSS 级怪",g:30}
+];
+function riftKey(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function riftState(){
+if(!S.rift||typeof S.rift!=="object")S.rift={d:"",flaw:0,debate:0,warden:0,boss:0,got:0,t0:0};
+const r=S.rift;const k=riftKey();
+if(r.d!==k){r.d=k;r.flaw=0;r.debate=0;r.warden=0;r.boss=0;r.got=0;r.t0=0;}
+return r;
+}
+function riftToday(){
+const r=riftState();
+const seed=(function(){let h=0;const k=riftKey();for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))%997;return h;})();
+const off=seed%4,out=[];
+for(let i=0;i<3;i++)out.push(RIFT_KINDS[(off+i)%4]);
+return out;
+}
+function riftAdd(k,v){
+if(!S.skyWin)return;
+const r=riftState(),task=riftToday().find(t=>t.k===k);
+if(!task||r.got)return;
+if(r.t0&&Date.now()-r.t0>30*60000)return;   // 30 分钟窗口过了就冻结进度
+const cur=Math.min(task.g,Math.floor(r[k]||0)+(v||1));
+r[k]=cur;
+if(!r.t0)r.t0=Date.now();
+if(riftDone())notice("现实裂缝：3 件任务已全清，去第 0 层领奖。","gold");
+save();
+}
+function riftDone(){const r=riftState();return riftToday().every(t=>Math.min(t.g,Math.floor(r[t.k]||0))>=t.g);}
+function riftClaim(){
+const r=riftState();
+if(!riftDone()){notice("3 件任务还没全清。","warn");return;}
+if(r.got){notice("今天的裂缝奖励领过了。","warn");return;}
+r.got=1;
+const add=insAdd(15);
+const sp=Math.round(15000*CONFIG.spiritRate);
+S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;S.ticket=(S.ticket||0)+1;
+log("【现实裂缝】今日 3 件全清：认知 +"+add+"、灵晶 +"+nf(sp)+"、保底券 ×1。","gold");
+notice("现实裂缝奖励已领：认知 +"+add+"、灵晶 +"+nf(sp),"gold");
+save();render();
+}
+function canRebor(){return !!(S.skyWin&&wardenLv()>=30);}
+function reborMul(){return 1+0.15*(S.reborN||0);}
+function reincarnate(){
+if(!canRebor()){notice("轮回需要：天道已碎 + 巡检通过第 30 层。","warn");return;}
+const n=(S.reborN||0)+1;
+askBox("第 "+(n)+" 次轮回：大世界回到 Lv200，旧装备/灵器/道行/灵宠全部封印；灵晶、认知、淬体、规则槽、巡检层数与虚空档案保留，灵晶与经验永久 +"+((n)*15)+"%。确定？",()=>{
+const w=wardenLv(),wmax=Math.max(S.wardenMax||0,w);
+S.reborN=n;
+S.realm=1;enterWorld();   // 复用界门的封印流程：等级回 200、旧世界装备与养成封在身后
+S.realm=2;S.wardenLv=w;S.wardenMax=wmax;   // enterWorld 不会动这些，仍显式恢复一次防以后改动
+riftState();
+log("【轮回】第 "+n+" 次重启世界：大世界从 Lv200 重开，第 0 层的积累全部随你带过来。灵晶与经验永久 +"+(n*15)+"%。","boss");
+notice("★ 第 "+n+" 次轮回开始：永久收益 +"+(n*15)+"%","gold");
+save();render();
+},"确认轮回");
+}
 function canWarden(){return !!(S.skyWin&&(rwState().ins||0)>=0);}
 function wardenLv(){return Math.max(0,Math.floor(S.wardenLv||0));}
+function wardenPct(){return Math.min(40,Math.floor(wardenLv()/10)*2);}   // 每过 10 层巡检：灵晶与经验永久 +2%，封顶 +40%
+function voidDexN(){return Math.min(30,Math.floor(wardenLv()/10));}       // 虚空档案：每 10 层收 1 条，每条全属性 +1%
+function voidDexMul(){return 1+0.01*voidDexN();}
 function wardenScale(){const lv=wardenLv();return {hp:Math.pow(1.16,lv),atk:Math.pow(1.05,lv)};}   // 每通过一层血量 +16%、攻击 +5%，一层比一层硬
 function wardenReward(){const lv=wardenLv();return {ins:12+2*lv,sp:Math.round(9000*(1+0.35*lv)),ticket:1+Math.floor(lv/5),enh:4+lv};}
 function spawnWarden(){
@@ -2159,7 +2238,7 @@ return true;
 function spawn(){
 if(cur&&cur.boss&&cur.hp>0)return;   // 场上有 BOSS 时别再刷小怪
 const m=curMap();
-const isB=Math.random()<CONFIG.bossInWild;
+const isB=Math.random()<(CONFIG.bossInWild+(authorMul("boss")?0.05:0));
 const cap=mapLvCap(m);   // 本图怪物等级不越过下张图起点
 let mlv;
 {   // 出怪等级只看地图：本图区间内随机，上界不超过下张图的起点；不再掺玩家等级
@@ -2345,9 +2424,16 @@ S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
 S.wardenLv=lv+1;S.wardenMax=Math.max(S.wardenMax||0,lv+1);
 const sp=Math.round(rw.sp*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
-const r=rwState();r.ins=(r.ins||0)+rw.ins;
+insAdd(rw.ins);riftAdd("warden");
 S.ticket=(S.ticket||0)+rw.ticket;gainMat("enh",rw.enh);
-log("维护者被拆成日志碎片：第 "+(lv+1)+" 次巡检通过。认知 +"+rw.ins+"、灵晶 +"+nf(sp)+"、保底券 ×"+rw.ticket+"、强化石 ×"+rw.enh+"。下一次巡检更硬。","gold");
+let bonus="";
+if((lv+1)%5===0){   // 每 5 层巡检一个边境宝箱
+const bx=Math.round(4000*(1+lv/5)*CONFIG.spiritRate);
+S.spirit+=bx;runStat.sp+=bx;gainMat("enh",3);S.ticket=(S.ticket||0)+1;
+bonus=" 边境宝箱：灵晶 +"+nf(bx)+"、强化石 ×3、保底券 ×1。";
+}
+if((lv+1)%10===0)bonus+=" 里程碑：灵晶与经验永久 +2%（现 +"+wardenPct()+"%）。";
+log("维护者被拆成日志碎片：第 "+(lv+1)+" 次巡检通过。认知 +"+rw.ins+"、灵晶 +"+nf(sp)+"、保底券 ×"+rw.ticket+"、强化石 ×"+rw.enh+"。"+bonus+"下一次巡检更硬。","gold");
 notice("巡检通过：第 "+(lv+1)+" 次 · 认知 +"+rw.ins+"、灵晶 +"+nf(sp),"gold");
 checkAch();save();render();spawn();return;
 }
@@ -2452,11 +2538,11 @@ notice("事件宝箱：灵晶 +"+nf(bw),"gold");
 }
 if(!boss&&(cur.elite||(cur.affs&&cur.affs.length)))questAdd("aff",1);
 if(boss)questAdd("boss",1);
-if(boss&&S.skyWin&&cur&&!cur.heaven&&!cur.warden&&!cur.tower&&!cur.tian&&!cur.mijing){const rr0=rwState();rr0.ins=(rr0.ins||0)+1;}   // 破界后打 BOSS 也攒认知，别只剩读剧情一条路
+if(boss&&S.skyWin&&cur&&!cur.heaven&&!cur.warden&&!cur.tower&&!cur.tian&&!cur.mijing){insAdd(1);riftAdd("boss");}   // 破界后打 BOSS 也攒认知，别只剩读剧情一条路
 if(S.realm===2){
 const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const rl=domainRule(curMap());
-const sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?1.1:1)*cogMul("sp")));
+const sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?1.1:1)*cogMul("sp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))));
 S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
 const rich=!!(cur.affs&&cur.affs.length);
@@ -4306,7 +4392,9 @@ cog.innerHTML='<div class="row"><span style="color:#e0b34a">认知值</span><spa
 COG_UP.map(u=>{const lv=cogLv(u.k),cost=lv>=u.cap?0:u.c(lv);
 return '<div class="row" style="margin-top:6px"><span>'+u.n+' <b style="color:#9be0a2">Lv'+lv+'/'+u.cap+'</b></span>'+
 '<span class="muted">'+(lv>=u.cap?"已满":"需 "+cost+" 认知")+'</span></div><div class="sub">'+u.d+'</div>';}).join("");
-cog.innerHTML+='<div class="row" style="margin-top:6px"><span>灵晶淬体 <b style="color:#9be0a2">Lv'+voidLv()+'/'+VOIDQ.cap+'</b></span><span class="muted">'+(voidLv()>=VOIDQ.cap?"已满":"需 "+nf(VOIDQ.cost(voidLv()))+" 灵晶")+'</span></div><div class="sub">灵晶在 1000 级后仍有去处：每级 +3% 攻击与生命，和认知兑换叠乘。巡检层数越深越需要它。</div>';
+cog.innerHTML+='<div class="row" style="margin-top:6px"><span>巡检里程碑</span><span style="color:#9be0a2">已 +'+wardenPct()+'% 灵晶/经验</span></div><div class="sub">每通过 10 层巡检，灵晶与经验永久 +2%，封顶 +40%（现第 '+wardenLv()+' 层）。</div>'+
+'<div class="row" style="margin-top:6px"><span>虚空档案</span><span style="color:#9be0a2">'+voidDexN()+'/30 条 · 全属性 +'+voidDexN()+'%</span></div><div class="sub">每通过 10 层巡检收录 1 条层主档案，每条攻击与生命 +1%。</div>'+
+'<div class="row" style="margin-top:6px"><span>灵晶淬体 <b style="color:#9be0a2">Lv'+voidLv()+'/'+VOIDQ.cap+'</b></span><span class="muted">'+(voidLv()>=VOIDQ.cap?"已满":"需 "+nf(VOIDQ.cost(voidLv()))+" 灵晶")+'</span></div><div class="sub">灵晶在 1000 级后仍有去处：每级 +3% 攻击与生命，和认知兑换叠乘。巡检层数越深越需要它。</div>';
 const acts=D("acts");
 COG_UP.forEach(u=>{const lv=cogLv(u.k),cost=lv>=u.cap?0:u.c(lv),can=lv<u.cap&&(r.ins||0)>=cost;
 const b=D("mini "+(can?"y":"off"));b.textContent=(lv>=u.cap?"满":"升")+u.n+"("+(lv>=u.cap?"—":cost)+")";
@@ -4329,6 +4417,29 @@ const acts=D("acts");
 const wb=D("mini r");wb.textContent="召唤维护者（第 "+(wl+1)+" 次）";wb.onclick=spawnWarden;acts.appendChild(wb);
 const nb=D("mini "+(r.end||r.win?"y":"off"));nb.textContent="开启新周目（+3 认知）";nb.onclick=rwNewRun;acts.appendChild(nb);
 cW.appendChild(acts);box.appendChild(cW);
+sec("作者权限 · 规则槽","巡检 5 / 15 / 30 层各多开一槽");
+const cA=D("card"),rs=authorRules(),slots=authorSlots();
+cA.innerHTML='<div class="row"><span>已开规则槽</span><span style="color:#c48bff">'+(S.author?rs.length+" / "+slots:"尚未获得权限")+'</span></div>'+
+'<div class="sub">'+(S.author?('已生效：'+(rs.length?rs.map(k=>{const q=RW_RULES.find(x=>x.k===k)||{};return q.n||k;}).join(" / "):"无")+'。每条规则会让修正者起始可信度 +20（破绽长在你身上）。点已生效的规则可以卸下，点空槽按钮装上。'):
+'走「成为作者」结局后才会拿到规则槽；巡检通过第 5 / 15 / 30 层各多开一槽。')+'</div>';
+const actsA=D("acts");
+if(S.author)RW_RULES.forEach(q=>{const on=rs.indexOf(q.k)>=0;const b=D("mini "+(on?"y":"b"));b.textContent=(on?"卸·":"装·")+q.n;b.onclick=()=>rwPickRule(q.k);actsA.appendChild(b);});
+cA.appendChild(actsA);box.appendChild(cA);
+sec("现实裂缝 · 每日","每天 3 件，30 分钟窗口");
+const cR=D("card"),rr=riftState(),tsk=riftToday();
+const rows=tsk.map(t=>{const cur=Math.min(t.g,Math.floor(rr[t.k]||0));return '<div class="row"><span>'+t.n+'</span><span style="color:'+(cur>=t.g?"#9be0a2":"#8a877e")+'">'+cur+'/'+t.g+'</span></div>';}).join("");
+cR.innerHTML=rows+'<div class="sub">'+(rr.got?"今日已领："+((rr.t0&&Date.now()-rr.t0<30*60000)?"窗口内还能继续攒，但奖励只发一次":"已完成"):(riftDone()?"三件全清，可领取：认知 +15、灵晶 ×15000、保底券 ×1":"第一次有进度后开启 30 分钟窗口，窗口过了进度冻结，第二天重置。"))+'</div>';
+const actsR=D("acts");
+const rb=D("mini "+(riftDone()&&!rr.got?"r":"off"));rb.textContent=rr.got?"今日已领":"领取裂缝奖励";rb.onclick=riftClaim;actsR.appendChild(rb);
+cR.appendChild(actsR);box.appendChild(cR);
+sec("轮回 · 重启世界","天道已碎 + 巡检 30 层");
+const cReb=D("card");
+cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bff">'+(S.reborN||0)+' 次 · 灵晶/经验 +'+((S.reborN||0)*15)+'%</span></div>'+
+'<div class="sub">轮回把大世界打回 Lv200 重练，旧装备与养成封在身后；灵晶、认知、淬体、规则槽、巡检层数、虚空档案全部保留，灵晶与经验永久 +15%/次。这是「巡检打不过了，回头再来一轮」的长线出口。</div>'+
+'<div class="sub">条件：'+(S.skyWin?"天道已碎 ✓":"天道未碎 ✗")+'　巡检第 '+wardenLv()+'/30 层'+(canRebor()?" ✓":" ✗")+'</div>';
+const actsB=D("acts");
+const bb=D("mini "+(canRebor()?"r":"off"));bb.textContent=canRebor()?"重启世界（第 "+((S.reborN||0)+1)+" 次）":"条件未满足";bb.onclick=reincarnate;actsB.appendChild(bb);
+cReb.appendChild(actsB);box.appendChild(cReb);
 }
 sec("天工 · 500-1000","六项功能随等级逐步解锁");
 const cF=D("card");
@@ -4651,7 +4762,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.50";
+const VER="5.51";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4792,6 +4903,8 @@ st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign
 st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
 st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{}; if(st.author&&typeof st.author==="object"){const a=st.author;st.author={rule:(typeof a.rule==="string"&&["exp","hp","sp"].indexOf(a.rule)>=0)?a.rule:""};}else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"&&st.rw.end==="author"&&!st.author)st.author={rule:""};   // 成为作者后还没选规则就存档：pruneS 会把空 rule 裁掉，这里补回来，别让权限凭空消失
 st.voidLv=Math.floor(Math.max(0,num(st.voidLv,0,0,VOIDQ.cap)));
+st.reborN=Math.floor(Math.max(0,num(st.reborN,0,0)));
+if(st.rift&&typeof st.rift==="object"){st.rift={d:String(st.rift.d||""),flaw:Math.max(0,Math.floor(num(st.rift.flaw,0,0))),debate:Math.max(0,Math.floor(num(st.rift.debate,0,0))),warden:Math.max(0,Math.floor(num(st.rift.warden,0,0))),boss:Math.max(0,Math.floor(num(st.rift.boss,0,0))),got:st.rift.got?1:0,t0:Math.max(0,Math.floor(num(st.rift.t0,0,0)))};} else st.rift=null;
 st.wardenLv=Math.floor(Math.max(0,num(st.wardenLv,0,0)));st.wardenMax=Math.floor(Math.max(st.wardenLv,num(st.wardenMax,0,0)));
 if(st.cogU&&typeof st.cogU==="object"){const cu={};COG_UP.forEach(u=>{cu[u.k]=Math.floor(Math.max(0,num(st.cogU[u.k],0,0,u.cap)));});st.cogU=cu;} else st.cogU={};
 if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.end=(typeof r.end==="string"&&["keep","deny","author"].indexOf(r.end)>=0)?r.end:"";r.echo=typeof r.echo==="string"?r.echo.slice(0,60):"";if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cap=r.deb.cap>0?Math.floor(r.deb.cap):(RW_DEBATE.cred+60);r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,r.deb.cap,0,r.deb.cap));r.deb.turn=Math.floor(num(r.deb.turn,0,0));r.authUsed=r.authUsed?1:0;}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;

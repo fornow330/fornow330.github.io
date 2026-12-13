@@ -1,7 +1,7 @@
-version 5.50
+version 5.51
 built 2026-12-13
-bytes 364052
-md5 a32326ed0f59ed3702697248851fe617
-source 375414
-source_md5 f780c9259f4cfe2a01895c43c62ca54f
-changes 维护者改层数制(每层血+16%/攻+5%，奖励递增无上限)；新增灵晶淬体(灵晶换攻/血各3%每级，20级封顶)
+bytes 372901
+md5 07ad49469440b24d8539f0f3edadd489
+source 384588
+source_md5 b7c1ed52bb2ed022ba75b7ca75e41e2d
+changes 第0层长期线：巡检里程碑(每10层+2%收益)、虚空档案(+1%属性/10层)、规则槽(5/15/30层解锁,5条规则)、每日现实裂缝、轮回重启世界
