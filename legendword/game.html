@@ -827,11 +827,11 @@ if(now<(S.voidReady||0)){notice("裂隙未开，还要 "+Math.ceil(((S.voidReady
 if(!fightGuard())return;
 S.voidReady=now+VOID_CD;
 const m=curMap();const p=monPack(S.lv,1.0,m);
-const hp=Math.round(p.hp*6),atm=Math.round(p.atkMax*2.1);
+const hp=Math.round(p.hp*10),atm=Math.round(p.atkMax*2.6);   // 裂隙提难：血量 6→10 倍、一击 2.1→2.6 倍、防御 2.4→3.2 倍、词缀 3→4 条
 cur={name:"虚空守卫",lv:S.lv,boss:true,voudn:true,ele:m.ele,
-hp:hp,maxhp:hp,atkMin:Math.round(atm*0.9),atkMax:atm,def:Math.round(p.def*2.4),
+hp:hp,maxhp:hp,atkMin:Math.round(atm*0.9),atkMax:atm,def:Math.round(p.def*3.2),
 exp:Math.round(p.exp*8),gold:Math.round(p.gold*8),poison:0,poisonDps:0};
-setMonAffs(cur,rollMonAffs(3).filter(k=>k!=="split"));
+setMonAffs(cur,rollMonAffs(5).filter(k=>k!=="split").slice(0,4));   // 裂隙提难：先掷 5 条再剔分裂，稳定拿到 4 条
 S.mode="boss";S.voidEnd=now+VOID_SEC*1000;S.hp=stats().hp;S.mp=maxMp();
 log("【虚空裂隙】守卫自裂缝中踏出，"+VOID_SEC+" 秒内打穿它必得专属灵器。","boss");
 notice("虚空裂隙开启："+VOID_SEC+" 秒限时，必掉专属灵器。","warn");
@@ -2521,7 +2521,7 @@ render();save();spawn();return;
 }
 if(cur.voudn){
 S.mode="normal";cur=null;S.voidEnd=0;S.hp=stats().hp;S.mp=maxMp();
-const sp=Math.round((2600+S.lv*14)*CONFIG.spiritRate);
+const sp=Math.round((3200+S.lv*18)*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
 gainCrystal(10);gainMat("enh",6);S.ticket=(S.ticket||0)+1;S.voidClears=(S.voidClears||0)+1;
 log("★ 虚空裂隙打穿：灵晶 +"+nf(sp)+"、"+crystalTxt(10)+"、"+matTxt("enh",6)+"、保底券 ×1，专属灵器机缘必得。","gold");
@@ -4819,7 +4819,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.62";
+const VER="5.63";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
