@@ -901,10 +901,10 @@ awAtk*=12;awHp*=15;
 const dkp=dkp0*(1+xmPct()/100);
 const dpA=dpMile("atk")*3,dpD=dpMile("def")*3,dpH=dpMile("hpm")*3,dpC=dpMile("crit")*10;
 atk=Math.round(atk*(1+(ab.atkp||0)/100+awAtk/100+rs.atkP/100+dpA/100+(ss.atkP||0)/100+petP/100)*dkp);
-atk=Math.round(atk*cogMul("atk"));
+atk=Math.round(atk*cogMul("atk")*voidMul());
 def=Math.round(def*(1+(ab.defp||0)/100+rs.defP/100+dpD/100)*dkp);
 hpm=Math.round(hpm*(1+(ab.hpp||0)/100+awHp/100+rs.hpP/100+dpH/100+(ss.hpP||0)/100)*dkp);
-hpm=Math.round(hpm*cogMul("hp"));
+hpm=Math.round(hpm*cogMul("hp")*voidMul());
 const __ws={atkMin:Math.round(atk*0.9),atkMax:Math.round(atk*1.1),defMin:Math.round(def),defMax:Math.round(def*1.15),
 hp:Math.round(hpm),spd:6,luck:Math.min(12,Math.round((5+(ab.luck||0))*10)/10),luckRes:4,
 fix:Math.round(ab.fix||0),amp:r1((ab.amp||0)+rs.amp+(ss.amp||0)),red:Math.min(70,r1((ab.red||0)+rs.red+dpMile("def")*2+(ss.red||0))),ele:0,
@@ -1405,6 +1405,20 @@ const COG_UP=[
 {k:"atk",n:"重塑攻击",d:"每级 +4% 攻击",cap:10,c:lv=>3+3*lv},
 {k:"hp",n:"加固肉身",d:"每级 +4% 生命",cap:10,c:lv=>3+3*lv}
 ];
+const VOIDQ={cap:20,cost:lv=>Math.round(20000*Math.pow(1.6,Math.max(0,Math.min(19,lv))))}
+function voidLv(){return Math.max(0,Math.min(VOIDQ.cap,Math.floor(S.voidLv||0)));}
+function voidMul(){return 1+0.03*voidLv();}   // 灵晶淬体：每级 +3% 攻击与生命，灵晶到 1000 级后仍有去处
+function voidBuy(){
+if(!S.skyWin){notice("灵晶淬体只对破界后的修士开放。","warn");return;}
+const lv=voidLv();
+if(lv>=VOIDQ.cap){notice("灵晶淬体已满 20 级。","warn");return;}
+const cost=VOIDQ.cost(lv);
+if((S.spirit||0)<cost){notice("灵晶不足：淬体第 "+(lv+1)+" 级需 "+nf(cost)+"，现有 "+nf(S.spirit||0)+"。","warn");return;}
+S.spirit=(S.spirit||0)-cost;S.voidLv=lv+1;
+log("【第 0 层】灵晶淬体 Lv"+(lv+1)+"：消耗灵晶 "+nf(cost)+"，攻击与生命各 +3%。","gold");
+notice("灵晶淬体 Lv"+(lv+1)+" 生效","gold");
+save();render();
+}
 function cogLv(k){const u=COG_UP.find(x=>x.k===k);if(!u)return 0;return Math.max(0,Math.min(u.cap,Math.floor((S.cogU&&S.cogU[k])||0)));}
 function cogMul(k){const u=COG_UP.find(x=>x.k===k);if(!u)return 1;return 1+((k==="atk"||k==="hp")?0.04:0.05)*cogLv(k);}
 function cogBuy(k){
@@ -1429,21 +1443,24 @@ notice("新周目：认知 +3，三章已重置","gold");
 save();render();
 }
 function canWarden(){return !!(S.skyWin&&(rwState().ins||0)>=0);}
+function wardenLv(){return Math.max(0,Math.floor(S.wardenLv||0));}
+function wardenScale(){const lv=wardenLv();return {hp:Math.pow(1.16,lv),atk:Math.pow(1.05,lv)};}   // 每通过一层血量 +16%、攻击 +5%，一层比一层硬
+function wardenReward(){const lv=wardenLv();return {ins:12+2*lv,sp:Math.round(9000*(1+0.35*lv)),ticket:1+Math.floor(lv/5),enh:4+lv};}
 function spawnWarden(){
 if(!S.skyWin){notice("维护者只响应第 0 层。","warn");return;}
 if(cur&&cur.hp>0&&cur.warden){notice("维护者还在场，先打完。","warn");return;}
 if(!fightGuard())return;
-const st=stats();
+const st=stats(),lv=wardenLv(),sc=wardenScale(),rw=wardenReward();
 const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
-const hp=Math.round(Math.max(1e6,per*70));          // 约 70 次满配输出，比天道(220)轻一档
-const atk=Math.round(st.hp*0.35);                     // 约三分之一条命，不秒杀
-cur={name:"维护者",lv:1200,boss:true,warden:true,ele:0,hp:hp,maxhp:hp,atkMin:atk,atkMax:atk,
-def:Math.round(st.atkMax*0.6),exp:0,gold:0,poison:0,poisonDps:0};
+const hp=Math.round(Math.max(1e6,per*70*sc.hp));                       // 第 0 层仍是 70 次满配输出，往后按层翻倍，堆属性才走得深
+const atk=Math.round(Math.min(st.hp*0.88,st.hp*0.35*sc.atk));           // 攻击随层涨，但永远留一口气，不会一秒带走
+cur={name:"维护者 · 第"+(lv+1)+"次巡检",lv:1200,boss:true,warden:true,wardenLv:lv,ele:0,hp:hp,maxhp:hp,atkMin:atk,atkMax:atk,
+def:Math.round(st.atkMax*0.6*(1+0.06*lv)),exp:0,gold:0,poison:0,poisonDps:0};
 S.mode="boss";S.hp=st.hp;S.mp=maxMp();S.deadEnd=0;
 try{const lg=$("#log");if(lg)lg.innerHTML="";logBuf=[];logPending=[];}catch(e){}
 goPanel("0");
-log("【第 0 层】系统自检启动——维护者从日志里爬出来：生命 "+nf(hp)+"，一击 "+nf(atk)+"。","boss");
-notice("维护者现身：赢它换认知与灵晶","warn");
+log("【第 0 层】第 "+(lv+1)+" 次系统自检——维护者从日志里爬出来：生命 "+nf(hp)+"，一击 "+nf(atk)+"。","boss");
+notice("第 "+(lv+1)+" 次巡检开始：奖励 认知 +"+rw.ins+"、灵晶 ×"+nf(rw.sp),"warn");
 renderMon();render();save();
 }
 const FEAT_LV={off:500,spd:600,rpt:700,set:800,shop:900,pet:1000};
@@ -2323,13 +2340,15 @@ const cd=$("#skyCD");if(cd)cd.textContent=String(left);
 }
 function winMonster(){
 if(cur&&cur.warden){
+const lv=(typeof cur.wardenLv==="number")?cur.wardenLv:wardenLv(),rw=wardenReward();
 S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
-const rw=Math.round(9000*CONFIG.spiritRate);
-S.spirit=(S.spirit||0)+rw;runStat.sp+=rw;
-const r=rwState();r.ins=(r.ins||0)+12;
-S.ticket=(S.ticket||0)+1;gainMat("enh",4);
-log("维护者被拆成日志碎片：认知 +12、灵晶 +"+nf(rw)+"、保底券 ×1、强化石 ×4。","gold");
-notice("自检通过：认知 +12、灵晶 +"+nf(rw),"gold");
+S.wardenLv=lv+1;S.wardenMax=Math.max(S.wardenMax||0,lv+1);
+const sp=Math.round(rw.sp*CONFIG.spiritRate);
+S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
+const r=rwState();r.ins=(r.ins||0)+rw.ins;
+S.ticket=(S.ticket||0)+rw.ticket;gainMat("enh",rw.enh);
+log("维护者被拆成日志碎片：第 "+(lv+1)+" 次巡检通过。认知 +"+rw.ins+"、灵晶 +"+nf(sp)+"、保底券 ×"+rw.ticket+"、强化石 ×"+rw.enh+"。下一次巡检更硬。","gold");
+notice("巡检通过：第 "+(lv+1)+" 次 · 认知 +"+rw.ins+"、灵晶 +"+nf(sp),"gold");
 checkAch();save();render();spawn();return;
 }
 if(cur&&cur.heaven){
@@ -4287,21 +4306,27 @@ cog.innerHTML='<div class="row"><span style="color:#e0b34a">认知值</span><spa
 COG_UP.map(u=>{const lv=cogLv(u.k),cost=lv>=u.cap?0:u.c(lv);
 return '<div class="row" style="margin-top:6px"><span>'+u.n+' <b style="color:#9be0a2">Lv'+lv+'/'+u.cap+'</b></span>'+
 '<span class="muted">'+(lv>=u.cap?"已满":"需 "+cost+" 认知")+'</span></div><div class="sub">'+u.d+'</div>';}).join("");
+cog.innerHTML+='<div class="row" style="margin-top:6px"><span>灵晶淬体 <b style="color:#9be0a2">Lv'+voidLv()+'/'+VOIDQ.cap+'</b></span><span class="muted">'+(voidLv()>=VOIDQ.cap?"已满":"需 "+nf(VOIDQ.cost(voidLv()))+" 灵晶")+'</span></div><div class="sub">灵晶在 1000 级后仍有去处：每级 +3% 攻击与生命，和认知兑换叠乘。巡检层数越深越需要它。</div>';
 const acts=D("acts");
 COG_UP.forEach(u=>{const lv=cogLv(u.k),cost=lv>=u.cap?0:u.c(lv),can=lv<u.cap&&(r.ins||0)>=cost;
 const b=D("mini "+(can?"y":"off"));b.textContent=(lv>=u.cap?"满":"升")+u.n+"("+(lv>=u.cap?"—":cost)+")";
 b.onclick=()=>cogBuy(u.k);acts.appendChild(b);});
+{const lv=voidLv(),cost=lv>=VOIDQ.cap?0:VOIDQ.cost(lv),can=lv<VOIDQ.cap&&(S.spirit||0)>=cost;
+const vb=D("mini "+(can?"r":"off"));vb.textContent=(lv>=VOIDQ.cap?"淬体已满":"淬体 Lv"+(lv+1)+"（"+nf(cost)+"）");
+vb.onclick=voidBuy;acts.appendChild(vb);}
 cog.appendChild(acts);box.appendChild(cog);
 })();
 if(S.skyWin){
 sec("第 0 层 · 玩法","自检与周目");
 const cW=D("card"),r=rwState();
-cW.innerHTML='<div class="row"><span>维护者 · 系统自检</span><span style="color:#e9a39a">Lv1200 · 可反复</span></div>'+
-'<div class="sub">一段「本世界无异常」的自动巡检日志化成人形。血量约你 70 次满配输出，一击约三分之一条命——比天道轻一档，是日常练手。赢它给认知 +12、灵晶 ×9000、保底券 ×1、强化石 ×4。</div>'+
+const wl=wardenLv(),wrw=wardenReward();
+cW.innerHTML='<div class="row"><span>维护者 · 第 '+(wl+1)+' 次巡检</span><span style="color:#e9a39a">Lv1200 · 最高第 '+(S.wardenMax||0)+' 次</span></div>'+
+'<div class="sub">一段「本世界无异常」的自动巡检日志化成人形。首次血量约你 70 次满配输出、一击约三分之一条命；每通过一次，下一次血量 +16%、攻击 +5%，会一直往上堆——想走得更深，就得继续堆灵晶换来的强化、攻击与生命。'+'</div>'+
+'<div class="sub">本次奖励：认知 +'+wrw.ins+'、灵晶 ×'+nf(wrw.sp)+'、保底券 ×'+wrw.ticket+'、强化石 ×'+wrw.enh+'。</div>'+
 '<div class="row" style="margin-top:6px"><span>周目进度</span><span style="color:#c48bff">第 '+(((rwMeta().runs)||0)+1)+' 周目 · 结局 '+(r.end?RW_END[r.end].n:"未定")+'</span></div>'+
 '<div class="sub">走完一轮（赢辩论或选定结局）后可重开：三章与辩论重置、认知与跨档记忆保留，修正者每赢一次多 20 点可信度（封顶 +60）。</div>';
 const acts=D("acts");
-const wb=D("mini r");wb.textContent="召唤维护者";wb.onclick=spawnWarden;acts.appendChild(wb);
+const wb=D("mini r");wb.textContent="召唤维护者（第 "+(wl+1)+" 次）";wb.onclick=spawnWarden;acts.appendChild(wb);
 const nb=D("mini "+(r.end||r.win?"y":"off"));nb.textContent="开启新周目（+3 认知）";nb.onclick=rwNewRun;acts.appendChild(nb);
 cW.appendChild(acts);box.appendChild(cW);
 }
@@ -4626,7 +4651,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.49";
+const VER="5.50";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -4766,6 +4791,8 @@ st.dailyChest=st.dailyChest?1:0;
 st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign:{});
 st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
 st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{}; if(st.author&&typeof st.author==="object"){const a=st.author;st.author={rule:(typeof a.rule==="string"&&["exp","hp","sp"].indexOf(a.rule)>=0)?a.rule:""};}else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"&&st.rw.end==="author"&&!st.author)st.author={rule:""};   // 成为作者后还没选规则就存档：pruneS 会把空 rule 裁掉，这里补回来，别让权限凭空消失
+st.voidLv=Math.floor(Math.max(0,num(st.voidLv,0,0,VOIDQ.cap)));
+st.wardenLv=Math.floor(Math.max(0,num(st.wardenLv,0,0)));st.wardenMax=Math.floor(Math.max(st.wardenLv,num(st.wardenMax,0,0)));
 if(st.cogU&&typeof st.cogU==="object"){const cu={};COG_UP.forEach(u=>{cu[u.k]=Math.floor(Math.max(0,num(st.cogU[u.k],0,0,u.cap)));});st.cogU=cu;} else st.cogU={};
 if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.end=(typeof r.end==="string"&&["keep","deny","author"].indexOf(r.end)>=0)?r.end:"";r.echo=typeof r.echo==="string"?r.echo.slice(0,60):"";if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cap=r.deb.cap>0?Math.floor(r.deb.cap):(RW_DEBATE.cred+60);r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,r.deb.cap,0,r.deb.cap));r.deb.turn=Math.floor(num(r.deb.turn,0,0));r.authUsed=r.authUsed?1:0;}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);

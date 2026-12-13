@@ -1,7 +1,7 @@
-version 5.49
+version 5.50
 built 2026-12-13
-bytes 361117
-md5 199875a992adac7249e2f960c83619f7
-source 372449
-source_md5 2900058bed1e39cb4b7ba161f3e7912b
-changes 第0层玩法：认知值兑换(灵晶/经验/攻击/生命各10级)、维护者自检战、周目循环；破界后杀BOSS给认知
+bytes 364052
+md5 a32326ed0f59ed3702697248851fe617
+source 375414
+source_md5 f780c9259f4cfe2a01895c43c62ca54f
+changes 维护者改层数制(每层血+16%/攻+5%，奖励递增无上限)；新增灵晶淬体(灵晶换攻/血各3%每级，20级封顶)
