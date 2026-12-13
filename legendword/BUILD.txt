@@ -1,7 +1,7 @@
-version 5.46
+version 5.47
 built 2026-12-13
-bytes 353440
-md5 4ce0de47461140ce7f79e53558ab14a1
-source 364548
-source_md5 0d8895a4d34bd13146fa17931a4afda1
-changes 修复专属灵器读档词条被削值(artCapMul 漏算 sub 加成)；修复装备洗炼锁随存档导出丢失；攻略页同步
+bytes 354243
+md5 ceddfc391d936a3ccf2a19c19edf7fa9
+source 365357
+source_md5 4b20a953c09a445a361a49fd042f08a9
+changes 怪物等级不越下张图/不超玩家6级；BOSS等级与掉落纯按地图怪物等级；道行压力门槛改为200点

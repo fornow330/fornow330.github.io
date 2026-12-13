@@ -439,6 +439,10 @@ function realmName(){return ["凡界","仙界","大世界"][S.realm||0]||"凡界
 function levelCap(){return S.realm===2?1000:(S.realm===1?200:170);}
 function curMaps(realm){const r=realm===undefined?S.realm:realm;return r===2?WORLD_MAPS:(r===1?SKY_MAPS:MAPS);}
 function curMap(){const a=curMaps();return a[Math.min(Math.max(0,S.map),a.length-1)]||MAPS[0];}
+function mapLvCap(m){   // 本图出怪等级上限：不得超过下一张地图的起始等级，避免在本图碰到比下张图更狠的怪
+const a=curMaps(),i=a.indexOf(m),nx=(i>=0&&i<a.length-1)?a[i+1]:null;
+return nx?nx.lv[0]:(m?m.lv[1]+4:1);
+}
 function domainRule(m){   // 大世界地界的环境机制；凡界/仙界没有，返回 null 便于统一判空
 if(S.realm!==2)return null;
 const mm=m||curMap();
@@ -1067,7 +1071,7 @@ function monPack(mlv,mult,m){
 if(S.realm===2){
 const w=Math.max(0,mlv-200);
 const dpSum=(S.dp.atk||0)+(S.dp.def||0)+(S.dp.hpm||0)+(S.dp.crit||0);
-const grow=Math.min(2,1+dpSum*0.02);
+const grow=Math.min(2,1+dpSum*0.005);   // 200 点道行总和才到 ×2：原来 50 点就顶满，等于给所有人一个固定双倍难度
 const pf=artPressure(mlv);
 const ahp=authorMul("hp")?0.92:1;   // 作者权限：怪物生命 -8%
 return {
@@ -2011,7 +2015,7 @@ return c.elite?2.0:1.6;
 }
 function spawnBoss(){
 const m=curMap();
-const mlv=S.realm===2?m.lv[1]:Math.min(230,m.lv[1]+3+Math.floor(S.lv*0.1));
+const mlv=Math.min(mapLvCap(m),S.realm===2?m.lv[1]:Math.min(230,m.lv[1]+3));   // BOSS 等级也只由地图定：原来凡/仙界 BOSS 还加 0.1×玩家等级，等于满级的人碰到的 BOSS 更肥，掉落跟着人走
 const nem=!!S.nemesis;
 const nt=nem?nemTier():0;
 const p=monPack(mlv,3.4,m);
@@ -2085,13 +2089,16 @@ function spawn(){
 if(cur&&cur.boss&&cur.hp>0)return;   // 场上有 BOSS 时别再刷小怪
 const m=curMap();
 const isB=Math.random()<CONFIG.bossInWild;
+const cap=mapLvCap(m);   // 本图怪物等级不越过下张图起点
 let mlv;
 if(S.realm===2){
-const lo=Math.max(m.lv[0],S.lv-8),hi=Math.min(m.lv[1],S.lv+12);
+const lo=Math.min(cap,Math.max(m.lv[0],S.lv-8)),hi=Math.min(cap,m.lv[1],S.lv+12);
 mlv=Math.round(rnd(Math.min(lo,hi),Math.max(lo,hi))+(isB?4:0));
 }else{
-mlv=Math.round(rnd(m.lv[0],m.lv[1])+(isB?4:0));
+const hi0=Math.max(m.lv[0],Math.min(cap,m.lv[1],S.lv+6));   // 凡/仙界也别在本图刷出高自己 6 级以上的怪：原来进图就能撞到本图顶，升级快过装备时必死
+mlv=Math.round(rnd(m.lv[0],hi0)+(isB?4:0));
 }
+mlv=Math.min(cap,mlv);
 let name=isB?m.boss:pick(m.mobs);
 const tf=TIANFA[mapTier()];
 const rl=domainRule(m);   // 域规：每张大世界地界一条环境机制，进场就生效
@@ -4528,7 +4535,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.46";
+const VER="5.47";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
