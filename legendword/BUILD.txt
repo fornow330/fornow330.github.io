@@ -1,7 +1,7 @@
-version 5.48
+version 5.49
 built 2026-12-13
-bytes 354889
-md5 534f22a1cebeab242fb4d06fafedbf4a
-source 366007
-source_md5 0d2da43e26666a9235364d5c462a2b0c
-changes 经验压制/越级加成表；出怪等级只看地图区间(取消高6级限制、下张图起点封顶)；无极域扩到1200；大世界可越级进图
+bytes 361117
+md5 199875a992adac7249e2f960c83619f7
+source 372449
+source_md5 2900058bed1e39cb4b7ba161f3e7912b
+changes 第0层玩法：认知值兑换(灵晶/经验/攻击/生命各10级)、维护者自检战、周目循环；破界后杀BOSS给认知
