@@ -1,7 +1,7 @@
-version 5.37
+version 5.38
 built 2026-12-13
-bytes 350555
-md5 9b42ad62566149e4d969049e69b81d48
-source 361600
-source_md5 c6ccdaa9587f78fd7dd8f7723b790540
-changes 普通灵器 6 件共鸣 +1 词条上限落地（满档 12→13 可实际铸出），低档上限按自身条数显示
+bytes 350697
+md5 c8c48ea27ca56af38fc4ce181ed412ba
+source 361743
+source_md5 51d62d8f637a0a398b684bd23fbe30df
+changes 仙品/神品灵器前期也给小概率掉落（Lv200 约 4.0% / 1.4%），随等级抬权重
