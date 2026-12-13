@@ -128,7 +128,7 @@ const WORLD_MAPS=[
 {n:"天罡域",lv:[695,780],tier:8,ele:1,boss:"天罡域主",mobs:["罡煞","星将","天罡卫"],r:{n:"罡风如刀",d:"天罚强度 ×1.3（强度与掉落同涨）",tf:1.30}},
 {n:"万象域",lv:[775,860],tier:9,ele:3,boss:"万象域主",mobs:["幻象","千面","万象卫"],r:{n:"万象归一",d:"精英出现率 +15%",elite:0.15}},
 {n:"归墟域",lv:[855,930],tier:10,ele:0,boss:"归墟域主",mobs:["墟影","沉舟","归墟卫"],r:{n:"沉舟侧畔",d:"灵晶 +40%",sp:1.40}},
-{n:"无极域",lv:[925,1000],tier:11,ele:2,boss:"无极域主",mobs:["无极兽","道影","无极卫"],r:{n:"大道压制",d:"怪物攻防生命各 +15%",atk:1.15,def:1.15,hp:1.15}}
+{n:"无极域",lv:[925,1200],tier:11,ele:2,boss:"无极域主",mobs:["无极兽","道影","无极卫"],r:{n:"大道压制",d:"怪物攻防生命各 +15%",atk:1.15,def:1.15,hp:1.15}}
 ];
 function blank(){
 return {
@@ -441,7 +441,7 @@ function curMaps(realm){const r=realm===undefined?S.realm:realm;return r===2?WOR
 function curMap(){const a=curMaps();return a[Math.min(Math.max(0,S.map),a.length-1)]||MAPS[0];}
 function mapLvCap(m){   // 本图出怪等级上限：不得超过下一张地图的起始等级，避免在本图碰到比下张图更狠的怪
 const a=curMaps(),i=a.indexOf(m),nx=(i>=0&&i<a.length-1)?a[i+1]:null;
-return nx?nx.lv[0]:(m?m.lv[1]+4:1);
+return nx?nx.lv[0]:(m?m.lv[1]:1);
 }
 function domainRule(m){   // 大世界地界的环境机制；凡界/仙界没有，返回 null 便于统一判空
 if(S.realm!==2)return null;
@@ -1057,9 +1057,13 @@ function earlyEase(mlv){return mlv>=10?1:0.4+mlv*0.06;}
 function mHp(mlv,mult,rate,tier,skyBoost){return Math.round(mlv*50*mult*rate*(1+tier*0.11)*(mlv<10?earlyEase(mlv):1)*(skyBoost||1));}
 // 等级压制：高出怪物 5 级以上开始衰减经验
 function expDecay(mlv){
-const diff=S.lv-mlv;
-if(diff<=5)return 1;
-return Math.max(0.03,Math.pow(0.82,diff-5));
+const diff=S.lv-mlv;              // 正=你比怪高
+if(diff>=40)return 0;            // 高 40 级以上：只给 1 点经验
+if(diff<=0)return 1+Math.min(1,-diff*0.01);   // 越级：低 1 级 +1%，封顶 +100%
+if(diff<=10)return 1-0.01*diff;               // 高 10 级 -10%
+if(diff<=20)return 0.9-0.02*(diff-10);        // 高 20 级 -30%
+if(diff<=30)return 0.7-0.06*(diff-20);        // 高 30 级 -90%
+return 0.1-0.09*((diff-30)/10);               // 30→40 平滑掉到 1%
 }
 // 灵器强度补偿：大世界 200~220 按“无灵器”标准出怪，之后逐级提高到与六部位灵器匹配的水准
 function artPressure(mlv){
@@ -2091,12 +2095,9 @@ const m=curMap();
 const isB=Math.random()<CONFIG.bossInWild;
 const cap=mapLvCap(m);   // 本图怪物等级不越过下张图起点
 let mlv;
-if(S.realm===2){
-const lo=Math.min(cap,Math.max(m.lv[0],S.lv-8)),hi=Math.min(cap,m.lv[1],S.lv+12);
-mlv=Math.round(rnd(Math.min(lo,hi),Math.max(lo,hi))+(isB?4:0));
-}else{
-const hi0=Math.max(m.lv[0],Math.min(cap,m.lv[1],S.lv+6));   // 凡/仙界也别在本图刷出高自己 6 级以上的怪：原来进图就能撞到本图顶，升级快过装备时必死
-mlv=Math.round(rnd(m.lv[0],hi0)+(isB?4:0));
+{   // 出怪等级只看地图：本图区间内随机，上界不超过下张图的起点；不再掺玩家等级
+const hi0=Math.min(cap,m.lv[1]);
+mlv=Math.round(rnd(Math.min(m.lv[0],hi0),Math.max(m.lv[0],hi0))+(isB?4:0));
 }
 mlv=Math.min(cap,mlv);
 let name=isB?m.boss:pick(m.mobs);
@@ -2349,7 +2350,7 @@ return;
 }
 const boss=cur.boss,name=cur.name;
 const decay=expDecay(cur.lv);
-const gain=Math.round(cur.exp*decay*(worldEvNow()==="tide"?1.5:1));
+const gain=decay<=0?1:Math.round(cur.exp*decay*(worldEvNow()==="tide"?1.5:1));   // 高 40 级以上固定 1 点经验
 runStat.exp+=gain;runStat.kill=(runStat.kill||0)+1;S.killSafe=(S.killSafe||0)+1;if(S.killSafe>=30)S.deathStreak=0;   // 连杀 30 只不断，说明这套强度稳了
 if(S.realm!==2)S.gold+=(cur.gold||0);S.exp+=gain;S.kills++;   // BOSS 配置缺 gold 时不再写出 NaN
 const __kn=Date.now();   // 一帧取一次：击杀节奏不需要三次系统调用
@@ -2387,7 +2388,7 @@ if(Math.random()<(rich?0.05:0.02)+(mapTier()===2?0.04:0)){grantGrowArt();}
 const artCh=(cur.elite?0.2:0)+(cur.affs&&cur.affs.length?0.14:0);
 if(artCh>0&&Math.random()<artCh)equipArt(dropArtQ(cur.lv,cur.elite&&cur.affs&&cur.affs.length?1:0));
 }
-log("你击败了【"+name+"】，经验 "+nf(gain)+(decay<1?"（等级压制 "+Math.round(decay*100)+"%）":"")+"，灵晶 +"+sp+"。","good");
+log("你击败了【"+name+"】，经验 "+nf(gain)+(decay<=0?"（等级压制：只给 1 点）":decay>1?"（越级加成 +"+Math.round((decay-1)*100)+"%）":decay<1?"（等级压制 "+Math.round(decay*100)+"%）":"")+"，灵晶 +"+sp+"。","good");
 }
 {
 // 图鉴按“怪本体”去重：宿敌名带「（复仇 N 重）」，以前每重都记一条新图鉴，种类数虚高
@@ -3468,7 +3469,10 @@ let mapOpen=false;
 function goMapIdx(i){
 const list=curMaps();const m=list[i];if(!m)return;
 if(busyFight()){notice("眼前这一战还没打完，先了结它再换图。","warn");return;}   // 切图会把 BOSS/天关/秘境的当前战斗直接清掉
-if(S.lv<m.lv[0]){notice("修为不够，"+m.n+" 需要 Lv"+m.lv[0]+"。","warn");return;}
+if(S.lv<m.lv[0]){
+if(S.realm===2&&S.lv+40>=m.lv[0])notice("越级进入 "+m.n+"：图上怪物等级最高 "+Math.min(mapLvCap(m),m.lv[1])+"，小心。","warn");   // 大世界允许挑战更高等级的怪
+else{notice("修为不够，"+m.n+" 需要 Lv"+m.lv[0]+"。","warn");return;}
+}
 S.mjChain=0;S.map=i;S.mapSel=i;S.mode="normal";S.chain=0;cur=null;spawn();renderChips();render();save();   // 换图不继承上一张图的连斩加成
 }
 function renderChips(){
@@ -3586,7 +3590,7 @@ const affTxt=monAffText(cur);
 const ed=expDecay(cur.lv);
 let gap="";
 if(!cur.boss&&!cur.elite){const d=cur.lv-S.lv;gap=d<=-5?"轻松":(d>=6?"凶险":"持平");}
-_monLvTxt=(tLeft?("限时 "+tLeft+"s · "):"")+(cur.heaven?("Lv"+cur.lv+" · 天道 · 破界证道"):("Lv"+cur.lv+" · "+(ELE[cur.ele]||"无")+"系"+(affTxt?" · 词缀 "+affTxt:"")+(cur.shield>0?" · 护盾 "+cur.shield:"")+(ed<1?" · 经验"+Math.round(ed*100)+"%":"")+(gap?" · "+gap:"") ));
+_monLvTxt=(tLeft?("限时 "+tLeft+"s · "):"")+(cur.heaven?("Lv"+cur.lv+" · 天道 · 破界证道"):("Lv"+cur.lv+" · "+(ELE[cur.ele]||"无")+"系"+(affTxt?" · 词缀 "+affTxt:"")+(cur.shield>0?" · 护盾 "+cur.shield:"")+(ed<=0?" · 经验仅 1 点":ed>1?" · 经验+"+Math.round((ed-1)*100)+"%":ed<1?" · 经验"+Math.round(ed*100)+"%":"")+(gap?" · "+gap:"") ));
 }
 tEl("monName",_monNameTxt);
 tEl("monLv",_monLvTxt);
@@ -4535,7 +4539,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.47";
+const VER="5.48";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
