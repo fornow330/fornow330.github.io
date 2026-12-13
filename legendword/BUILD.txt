@@ -1,7 +1,7 @@
-version 5.36
+version 5.37
 built 2026-12-13
-bytes 350238
-md5 9f5f8aff767811dd9335628c0f5703e2
-source 361282
-source_md5 f4f3ebb6e329fa8ad1687306df3848b9
-changes 修复存档裁剪把套装号 0（战意）当空值丢弃
+bytes 350555
+md5 9b42ad62566149e4d969049e69b81d48
+source 361600
+source_md5 c6ccdaa9587f78fd7dd8f7723b790540
+changes 普通灵器 6 件共鸣 +1 词条上限落地（满档 12→13 可实际铸出），低档上限按自身条数显示

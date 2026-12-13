@@ -1470,7 +1470,7 @@ const ART_SLOT={weapon:"武器",armor:"甲",head:"头巾",neck:"项链",belt:"�
 const ART_MUL=[0.55,0.95,1.6,2.7];
 // 专属灵器上限固定 GROW_AFF_CAP（12），普通灵器走 maxAffCount()（12/13 共鸣加成）
 const GROW_AFF_CAP=12;   // 专属灵器上限对齐普通灵器 12 条：1.5 倍数值 + 可堆同类 = 明确压过普通灵器
-function artAffCapOf(it){return (it&&it.grow)?GROW_AFF_CAP:maxAffCount();}
+function artAffCapOf(it){if(!it)return 0;if(it.grow)return GROW_AFF_CAP;const base=artCount(it.q||0,it.sub||0);return Math.min(maxAffCount(),base+affBonusCap(base));}
 function growAffCount(lv){return Math.min(GROW_AFF_CAP,3+Math.floor(Math.max(0,(lv||0)-200)/72));}
 function dropCost(affs,i){   // 删这条要亏多少：叠字组里少一条会把整组倍率打下来，必须算进去
 const a=affs[i],k=a.k,w=affWeight(a);
@@ -1557,7 +1557,8 @@ return it;
 }
 function artRollAffs(q,sub,lv,grow,kind){
 // 专属灵器条数走 growAffCount：3 条起、满级 12 条，与 UI/重铸 cap/觉醒判定同一口径。
-const n=grow?growAffCount(lv):artCount(q,sub);
+const baseCnt=grow?growAffCount(lv):artCount(q,sub);
+const n=baseCnt+(grow?0:affBonusCap(baseCnt));
 const mul=(grow?1.5:1)*ART_MUL[q];
 const focus=ART_FOCUS[kind]||ART_AFF.map(a=>a.k),affs=[];
 const ALL=ART_AFF.map((a,j)=>j),FIDX=ALL.filter(j=>focus.indexOf(ART_AFF[j].k)>=0);
@@ -1723,6 +1724,7 @@ return {n,amp:Math.round(base*mult*10)/10,minQ,tier};
 }
 // 6 件共鸣：普通灵器词条上限 +1（12 → 13）
 function maxAffCount(){return 12+(artResonance().n>=6?1:0);}
+function affBonusCap(base){return (base>=12&&maxAffCount()>12)?1:0;}   // 6 件共鸣只给满档（q3sub2，12 条）的普通灵器 +1
 function artBonus(){
 const sum={atk:0,def:0,hp:0,atkp:0,defp:0,hpp:0,amp:0,red:0};
 ART_KINDS.forEach(sl=>{const it=(S.art||{})[sl];if(!it)return;
@@ -1857,7 +1859,7 @@ const kindKey=opt.kind||null;
 const kindName=kindKey?((ART_AFF.find(x=>x.k===kindKey)||{}).n||kindKey):"";
 const old=(it.affs||[]).map(a2=>({k:a2.k,n:a2.n,v:a2.v,lock:!!a2.lock}));
 const lkIdx=artLockIdx({affs:old});
-const cap=it.grow?Math.min(GROW_AFF_CAP,Math.max(1,growAffCount(it.lv))):Math.min(maxAffCount(),artCount(it.q,it.sub));   // 专属条数跟等级走，别一次重铸就顶到 6
+const cap=it.grow?Math.min(GROW_AFF_CAP,Math.max(1,growAffCount(it.lv))):Math.min(maxAffCount(),artCount(it.q,it.sub)+affBonusCap(artCount(it.q,it.sub)));   // 专属条数跟等级走，别一次重铸就顶到 6
 const mul=(it.grow?1.5:1)*ART_MUL[it.q];
 const gen=()=>{
 let base=artRollAffs(it.q,it.sub,it.lv,it.grow,it.kind);
@@ -4494,7 +4496,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.36";
+const VER="5.37";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
