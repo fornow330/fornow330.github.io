@@ -4112,8 +4112,7 @@ c.innerHTML='<div class="row"><span style="color:'+["#c9c6bd","#6fce8a","#69a8ff
 '<div class="sub">'+it.affs.length+'/'+artAffCapOf(it)+' 条词条 · 器级 Lv'+it.lv+'（点词条可锁定，最多锁 '+(artAffCapOf(it)-1)+' 条）</div>'+
 resoLine(it)+
 srows+
-(it.grow?'<div class="sub" style="color:#8a877e">词条上限 '+GROW_AFF_CAP+' 条（当前 '+it.affs.length+'）· 同类满 3 条起叠字强化（×1.25 / ×1.5，按该词条总值追加，上方「叠字合计」就是实装数值）· 重铸：类型重摇、同类型数值只升不降、锁定原位继承</div>':'')+
-(it.grow?'<div class="sub" style="color:'+(it.awake?"#e0b34a":"#6b6870")+'">器灵：'+(it.awake?(AWAKEN[it.awake].n+'（'+AWAKEN[it.awake].d+'）'):"未觉醒")+'</div>':'')+lines;
+(it.grow?'<div class="sub" style="color:'+(it.awake?"#e0b34a":"#6b6870")+'">器灵：'+(it.awake?AWAKEN[it.awake].n:"未觉醒")+'</div>':'')+lines;
 const acts=D("acts");
 const b=D("mini b");
 b.textContent=(it.grow?"专属重铸 ":"重铸 ")+nf(rerollArtCost(it))+" 灵晶"+(worldEvNow()==="smith"?"（半价）":"");
@@ -4809,7 +4808,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.53";
+const VER="5.54";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

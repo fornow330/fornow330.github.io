@@ -1,7 +1,7 @@
-version 5.53
+version 5.54
 built 2026-12-13
-bytes 377227
-md5 2457b3717fd5b85ef4355bf58be00f49
-source 389069
-source_md5 2a4dc54e802137f443a379bb820e2b84
-changes 新增第1层剧情草稿页(集齐第0层3处穿帮解锁,3章/3处新穿帮/集齐给认知+10与灵晶)
+bytes 376868
+md5 af51745bc474c76ef16df97b52ee365c
+source 388706
+source_md5 fe4c7ff22933219527b028c046234bf0
+changes 专属灵器卡片精简为与普通灵器一致(N/M条词条+器级),长规则说明移入攻略页
