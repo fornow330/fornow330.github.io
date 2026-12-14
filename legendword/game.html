@@ -1318,9 +1318,10 @@ a.innerHTML="";
 const w=D("mini "+(r.fl[r.ch]?"off":"b"));
 w.textContent=r.fl[r.ch]?"已记下这处穿帮":"观察（+1 认知）";
 w.onclick=()=>{if(r.fl[r.ch])return;r.fl[r.ch]=1;insAdd(1);riftAdd("flaw");log("【第 0 层】记下穿帮："+ch.flaw.n+"。","gold");save();renderChat();};
-const n=D("mini y");
-n.textContent=(r.ch>=RW_CH.length-1&&!r.done)?"读到第三章末":(r.done?"重读第一章":"下一章");
-n.onclick=()=>{if(r.done){r.ch=0;r.done=0;}else if(r.ch<RW_CH.length-1)r.ch++;else{r.done=1;notice("三章读完：这个「现实」开始露出它自己的第 12 行。","gold");}save();renderChat();};
+if(r.ch>0){const pv=D("mini b");pv.textContent="上一章";pv.onclick=()=>{r.ch--;save();renderChat();};a.appendChild(pv);}
+const n=D("mini "+(r.fl[r.ch]?"y":"off"));
+n.textContent=(r.ch>=RW_CH.length-1&&!r.done)?"读到第三章末":(r.done?"重读第一章":(r.fl[r.ch]?"下一章":"先观察本章"));
+n.onclick=()=>{if(!r.fl[r.ch]){notice("先把本章这处穿帮记下来，再翻下一章。","warn");return;}if(r.done){r.ch=0;r.done=0;}else if(r.ch<RW_CH.length-1)r.ch++;else{r.done=1;notice("三章读完：这个「现实」开始露出它自己的第 12 行。","gold");}save();renderChat();};
 a.appendChild(w);a.appendChild(n);
 if(r.win&&!r.end){   // 三结局：承认 / 否认 / 成为作者
 [["keep","承认"],["deny","否认"],["author","成为作者"]].forEach(([k,nm])=>{
@@ -1630,7 +1631,8 @@ notice("第 1 层完成：草稿页已解锁完毕，第 2 层·读者评论区�
 }
 save();render();
 }
-function l2Next(){const st=l2State();if(st.ch<RW_L2.length-1){st.ch++;save();render();}}
+function l2Next(){const st=l2State();if(!st.fl[st.ch]){notice("先把本章这处穿帮记下来，再翻下一章。","warn");return;}if(st.ch<RW_L2.length-1){st.ch++;save();render();}}
+function l2Prev(){const st=l2State();if(st.ch>0){st.ch--;save();render();}}
 const RW_L3=[
 {n:"第一章 · 置顶评论",sub:"游戏页 › 评论区 › 置顶",
 lines:[{f:"攻略组·老白",t:"破界后先记三处穿帮，再把修正者磨到 0，最后选「成为作者」——我照这个顺序过的，稳。"},
@@ -1668,7 +1670,8 @@ notice("第 2 层完成：第 3 层 · 作者后台已开启","gold");
 }
 save();render();
 }
-function l3Next(){const st=l3State();if(st.ch<RW_L3.length-1){st.ch++;save();render();}}
+function l3Next(){const st=l3State();if(!st.fl[st.ch]){notice("先把本章这处穿帮记下来，再翻下一章。","warn");return;}if(st.ch<RW_L3.length-1){st.ch++;save();render();}}
+function l3Prev(){const st=l3State();if(st.ch>0){st.ch--;save();render();}}
 const RW_L4=[
 {n:"第一章 · 后台概览",sub:"作者后台 › 数据概览",
 req:()=>wardenLv()>=5,reqTxt:"需通过巡检至少 5 次",
@@ -1718,7 +1721,8 @@ notice("第 3 层完成：世界线改写已开放","gold");
 }
 save();render();
 }
-function l4Next(){const st=l4State();if(st.ch<RW_L4.length-1){st.ch++;save();render();}}
+function l4Next(){const st=l4State();if(!st.fl[st.ch]){notice("先把本章这处穿帮记下来，再翻下一章。","warn");return;}if(st.ch<RW_L4.length-1){st.ch++;save();render();}}
+function l4Prev(){const st=l4State();if(st.ch>0){st.ch--;save();render();}}
 const EDITS=[
 {k:"calm",n:"静水",d:"所有怪物生命 -12%",todo:"刷图更稳，适合冲巡检/裂隙的高层"},
 {k:"rich",n:"丰饶",d:"灵晶获取 +18%",todo:"攒灵晶换淬体与强化，长线收益最高"},
@@ -4631,7 +4635,8 @@ c2.innerHTML='<div class="row"><span>'+(un2?"草稿已打开":"草稿未打开")
 const acts2=D("acts");
 if(un2){
 const ob=D("mini "+(got2?"off":"y"));ob.textContent=got2?"已记下这处穿帮":"观察（+1 认知）";ob.onclick=()=>l2Observe(st2.ch);acts2.appendChild(ob);
-const nb=D("mini "+(st2.ch<RW_L2.length-1?"b":"off"));nb.textContent=st2.ch<RW_L2.length-1?"下一章":"已是最后一章";nb.onclick=l2Next;acts2.appendChild(nb);
+const pb=D("mini "+(st2.ch>0?"b":"off"));pb.textContent="上一章";pb.onclick=l2Prev;acts2.appendChild(pb);
+const nb=D("mini "+(st2.ch<RW_L2.length-1&&got2?"b":"off"));nb.textContent=st2.ch>=RW_L2.length-1?"已是最后一章":(got2?"下一章":"先观察本章");nb.onclick=l2Next;acts2.appendChild(nb);
 }
 c2.appendChild(acts2);box.appendChild(c2);
 }
@@ -4649,7 +4654,8 @@ c3.innerHTML='<div class="row"><span>'+(un3?"评论区已刷新":"评论区未�
 const acts3=D("acts");
 if(un3){
 const ob=D("mini "+(got3?"off":"y"));ob.textContent=got3?"已记下这处穿帮":"观察（+1 认知）";ob.onclick=()=>l3Observe(st3.ch);acts3.appendChild(ob);
-const nb=D("mini "+(st3.ch<RW_L3.length-1?"b":"off"));nb.textContent=st3.ch<RW_L3.length-1?"下一章":"已是最后一章";nb.onclick=l3Next;acts3.appendChild(nb);
+const pb=D("mini "+(st3.ch>0?"b":"off"));pb.textContent="上一章";pb.onclick=l3Prev;acts3.appendChild(pb);
+const nb=D("mini "+(st3.ch<RW_L3.length-1&&got3?"b":"off"));nb.textContent=st3.ch>=RW_L3.length-1?"已是最后一章":(got3?"下一章":"先观察本章");nb.onclick=l3Next;acts3.appendChild(nb);
 }
 c3.appendChild(acts3);box.appendChild(c3);
 }
@@ -4668,7 +4674,8 @@ c4.innerHTML='<div class="row"><span>'+(un4?"后台已打开":"后台未解锁")
 const acts4=D("acts");
 if(un4){
 const ob=D("mini "+(got4||!ok4?"off":"y"));ob.textContent=got4?"已记下这处穿帮":(ok4?"观察（+2 认知）":"条件未满足");ob.onclick=()=>l4Observe(st4.ch);acts4.appendChild(ob);
-const nb=D("mini "+(st4.ch<RW_L4.length-1?"b":"off"));nb.textContent=st4.ch<RW_L4.length-1?"下一章":"已是最后一章";nb.onclick=l4Next;acts4.appendChild(nb);
+const pb=D("mini "+(st4.ch>0?"b":"off"));pb.textContent="上一章";pb.onclick=l4Prev;acts4.appendChild(pb);
+const nb=D("mini "+(st4.ch<RW_L4.length-1&&got4?"b":"off"));nb.textContent=st4.ch>=RW_L4.length-1?"已是最后一章":(got4?"下一章":"先观察本章");nb.onclick=l4Next;acts4.appendChild(nb);
 }
 c4.appendChild(acts4);box.appendChild(c4);
 }
@@ -5065,7 +5072,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.73";
+const VER="5.74";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

@@ -1,7 +1,7 @@
-version: 5.73
+version: 5.74
 built: 2026-12-14
-bytes: 399770
-md5: 9fe9e3f5d81e4590d783935edda94eff
-source bytes: 412248
-source_md5: e98e70e63e863244dcd257accfae6f5a
-changes: 第3层作者后台 + 世界线改写三选一 + 路线图10阶段
+bytes: 400988
+md5: 07f5ee0a489274fa6777a214a55cd708
+source bytes: 413477
+source_md5: 453699a23a24bbe37fdcf5e6ef7cdf9a
+changes: 分章剧情补上一章并拦截跳过 + v574nav 测试
