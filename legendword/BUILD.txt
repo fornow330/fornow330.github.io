@@ -1,7 +1,7 @@
-version: 5.74
+version: 5.75
 built: 2026-12-14
-bytes: 400988
-md5: 07f5ee0a489274fa6777a214a55cd708
-source bytes: 413477
-source_md5: 453699a23a24bbe37fdcf5e6ef7cdf9a
-changes: 分章剧情补上一章并拦截跳过 + v574nav 测试
+bytes: 402437
+md5: 018c5dccc2059a66d0ab55e7c94cd96b
+source bytes: 414961
+source_md5: 6b4fbc315bbf271815c87e80d5a3e8a5
+changes: 巡检战后结果条，一键继续/原地重试 + v575wardenbar
