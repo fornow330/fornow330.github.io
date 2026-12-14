@@ -1,7 +1,7 @@
-version: 5.70
+version: 5.71
 built: 2026-12-14
-bytes: 389837
-md5: 23d8b0fa0231aa86dc957b7aaaccdb8f
-source bytes: 401910
-source_md5: 0e04e73f006556b357b999a6bcadc548
-changes: 专属灵器同套高品级原地升品 + v570grow 测试
+bytes: 390780
+md5: 6ecef048bc83eef3291bfc53c9a0d431
+source bytes: 402874
+source_md5: 9a853dfacda812e2303cf7c6d41dc71b
+changes: 器灵可换灵 + v571awake 测试

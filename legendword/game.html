@@ -765,21 +765,35 @@ return n;
 }
 function canAwake(it){return !!(it&&it.grow&&!it.awake&&it.affs.length>=artAffCapOf(it));}
 function awakeCost(it){return Math.round(400*(it.q+1)*(it.sub+1));}
-function awakeState(it){return it&&it.grow?(it.awake?{"n":AWAKEN[it.awake].n,"d":AWAKEN[it.awake].d}:null):null;}
+function awakeName(k){return (AWAKEN[k]&&AWAKEN[k].n)||"未知器灵";}
+function awakeState(it){return it&&it.grow?(it.awake?{"n":awakeName(it.awake),"d":(AWAKEN[it.awake]&&AWAKEN[it.awake].d)||""}:null):null;}
+function awakeOtherCount(it,k){   // 除本件之外，别的专属灵器已挂了几只同名列的器灵
+return awakePct(k)-((it&&it.awake===k)?1:0);
+}
 function awakenArt(sl){
 const it=(S.art||{})[sl];
 if(!it||!it.grow){notice("只有专属灵器能觉醒器灵。","warn");return;}
-if(it.awake){notice("这件灵器的器灵已觉醒。","warn");return;}
-if(!canAwake(it)){notice("词条未满（"+it.affs.length+"/"+artAffCapOf(it)+"），器灵还不肯醒。","warn");return;}
+if(!it.awake&&!canAwake(it)){notice("词条未满（"+it.affs.length+"/"+artAffCapOf(it)+"），器灵还不肯醒。","warn");return;}
 const c=awakeCost(it);
-if((S.spirit||0)<c){notice("灵晶不足，觉醒需 "+nf(c)+"。","warn");return;}
-S.spirit-=c;
-const pool0=Object.keys(AWAKEN),pool=pool0.filter(k=>awakePct(k)<2);
-const arr=pool.length?pool:pool0;
-const key=arr[Math.floor(Math.random()*arr.length)];
-it.awake=key;
-log("✦ 器灵觉醒："+artTitle(it)+" 附灵【"+AWAKEN[key].n+"】——"+AWAKEN[key].d+"。","gold");
-notice("器灵觉醒【"+AWAKEN[key].n+"】："+AWAKEN[key].d,"gold");
+if((S.spirit||0)<c){notice("灵晶不足，"+(it.awake?"换灵":"觉醒")+"需 "+nf(c)+"。","warn");return;}
+const keys=Object.keys(AWAKEN);
+let key=null;
+if(it.awake){   // 已觉醒＝换灵：从当前这只往后的顺序里挑一只还没挂满 2 件的，反复点可轮到想要的
+const st=Math.max(0,keys.indexOf(it.awake));
+for(let j=1;j<keys.length;j++){   // 不选自己：换灵必须换到另一只
+const k=keys[(st+j)%keys.length];
+if(awakeOtherCount(it,k)<2){key=k;break;}
+}
+if(!key){notice("四只器灵在别的灵器上各挂了 2 件，已无位可换；先卸下别的灵器或换一件来挂。","warn");return;}
+}else{
+const pool=keys.filter(k=>awakePct(k)<2),arr=pool.length?pool:keys;
+key=arr[Math.floor(Math.random()*arr.length)];
+}
+const old=it.awake||null;
+S.spirit-=c;it.awake=key;
+if(old)log("✦ 器灵换灵："+artTitle(it)+" 【"+awakeName(old)+"】→【"+AWAKEN[key].n+"】——"+AWAKEN[key].d+"。","gold");
+else log("✦ 器灵觉醒："+artTitle(it)+" 附灵【"+AWAKEN[key].n+"】——"+AWAKEN[key].d+"。","gold");
+notice((old?"器灵换灵【":"器灵觉醒【")+AWAKEN[key].n+"】："+AWAKEN[key].d,"gold");
 render();save();
 }
 function xmNextLv(){return ((S.xmWin||0)+1)*200;}
@@ -4217,7 +4231,7 @@ c.innerHTML='<div class="row"><span style="color:'+["#c9c6bd","#6fce8a","#69a8ff
 '<div class="sub">'+it.affs.length+'/'+artAffCapOf(it)+' 条词条 · 器级 Lv'+it.lv+'（点词条可锁定，最多锁 '+(artAffCapOf(it)-1)+' 条）</div>'+
 resoLine(it)+
 srows+
-(it.grow?'<div class="sub" style="color:'+(it.awake?"#e0b34a":"#6b6870")+'">器灵：'+(it.awake?AWAKEN[it.awake].n:"未觉醒")+'</div>':'')+lines;
+(it.grow?'<div class="sub" style="color:'+(it.awake?"#e0b34a":"#6b6870")+'">器灵：'+(it.awake?awakeName(it.awake):"未觉醒")+'</div>':'')+lines;
 const acts=D("acts");
 const b=D("mini b");
 b.textContent=(it.grow?"专属重铸 ":"重铸 ")+nf(rerollArtCost(it))+" 灵晶"+(worldEvNow()==="smith"?"（半价）":"");
@@ -4229,7 +4243,7 @@ acts.appendChild(lk);
 if(it.grow){
 const aw=awakeState(it);
 const ab=D("mini "+(it.awake?"y":(canAwake(it)?"g":"off")));
-ab.textContent=it.awake?("器灵·"+aw.n):(canAwake(it)?("器灵觉醒 "+nf(awakeCost(it))+" 灵晶"):"器灵未醒（词条未满）");
+ab.textContent=it.awake?("器灵·"+aw.n+"（点击换灵 "+nf(awakeCost(it))+"）"):(canAwake(it)?("器灵觉醒 "+nf(awakeCost(it))+" 灵晶"):"器灵未醒（词条未满）");
 ab.onclick=()=>awakenArt(sl);
 acts.appendChild(ab);
 }
@@ -4937,7 +4951,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.70";
+const VER="5.71";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
