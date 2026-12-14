@@ -1237,6 +1237,7 @@ function postStages(){   // 破界之后的推进顺序：成长页路线图与�
 const r=rwState(),flN=Object.keys(r.fl||{}).length,st2=l2State(),st3=l3State();
 const flAll=flN>=RW_CH.length, l2All=!!(st2.done&&RW_L2.every((_,i)=>st2.fl[i]));
 const l3All=!!(st3.done&&RW_L3.every((_,i)=>st3.fl[i]));
+const st4=l4State(),l4All=!!(st4.done&&RW_L4.every((_,i)=>st4.fl[i]));
 const wl=wardenLv();
 return [
 {n:"① 破界证道",done:!!S.skyWin,d:"挑战天道（Lv1000）打碎它，解锁第 0 层。",act:"战斗页/成长页【挑战天道】"},
@@ -1245,8 +1246,10 @@ return [
 {n:"④ 结局 · 作者权限",done:!!r.end,d:"承认 / 否认 / 成为作者。成为作者才能装规则（六条逆天规则，最多 3 条同时生效）。",act:"群聊里选结局"},
 {n:"⑤ 第 1 层 · 草稿页",done:l2All,p:Object.keys(st2.fl||{}).length+"/"+RW_L2.length,d:"三章草稿 + 3 处新穿帮，通关给认知 +10、灵晶 ×5000、保底券 ×1。",act:flAll?"成长页第 1 层卡片逐章观察":"先把第 0 层三处穿帮集齐"},
 {n:"⑥ 第 2 层 · 读者评论区",done:l3All,p:Object.keys(st3.fl||{}).length+"/"+RW_L3.length,d:"三条评论 + 3 处新穿帮；通关给认知 +15、灵晶 ×8000、保底券 ×1、强化石 ×10（1000 级后按 5600 灵晶折算）。",act:l2All?"成长页第 2 层卡片逐章观察":"先把第 1 层草稿页三章记齐"},
-{n:"⑦ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
-{n:"⑧ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶与经验永久 +15%/次；灵晶、认知、淬体、规则槽、档案全保留。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
+{n:"⑦ 第 3 层 · 作者后台",done:l4All,p:Object.keys(st4.fl||{}).length+"/"+RW_L4.length,d:"后台三页（数据/流水/日志）各一处穿帮，隔着巡检第 5 次与第 1 次轮回；通关给认知 +20、灵晶 ×12000、保底券 ×2，并开放「世界线改写」。",act:l3All?"成长页第 3 层卡片逐章观察（先过巡检 5 次）":"先把第 2 层评论三章记齐"},
+{n:"⑧ 世界线改写",done:!!editPick(),p:editPick()?EDITS.find(x=>x.k===editPick()).n:"未选择",d:"三选一常驻：静水（怪血 -12%）/ 丰饶（灵晶 +18%）/ 顺风（掉率 +25%），随时可换一条。",act:"成长页【世界线改写】"},
+{n:"⑨ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
+{n:"⑩ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶与经验永久 +15%/次；灵晶、认知、淬体、规则槽、档案全保留。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
 ];
 }
 function postRouteCard(){
@@ -1257,7 +1260,7 @@ const rows=list.map(x=>'<div style="margin:3px 0;font-size:12px;color:'+(x.done?
 const c=D("card");
 c.innerHTML='<div class="row"><span>已推进 '+doneN+' / '+list.length+' 阶段</span><span class="muted">第 0 层 → 第 1 层 → 轮回</span></div>'+rows+
 '<div class="sub" style="color:#e0b34a;margin-top:6px">现在该做：'+(next?next.n.replace(/^[○①-⑳]\s*/,"")+" —— "+next.act:"全部阶段已走完，等第 3 层开放。")+'</div>'+
-'<div class="sub muted">第 3 层 · 待开放；当前长线是巡检越深越硬 + 轮回叠灵晶/经验。</div>';
+'<div class="sub muted">当前长线：巡检越深越硬 + 轮回叠灵晶/经验 + 世界线三选一常驻。</div>';
 return c;
 }
 function rwState(){
@@ -1661,11 +1664,80 @@ const sp=Math.round(8000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp=(runStat.sp||0)+sp;
 const add=insAdd(15);S.ticket=(S.ticket||0)+1;gainMat("enh",10);
 log("【第 2 层】评论区合上：三条评论指回同一件事——「读者」也在照着评论玩这个游戏。认知 +"+add+"、灵晶 +"+nf(sp+matSpOf("enh",10))+"、保底券 ×1。","gold");
-notice("第 2 层完成：第 3 层 · 待开放","gold");
+notice("第 2 层完成：第 3 层 · 作者后台已开启","gold");
 }
 save();render();
 }
 function l3Next(){const st=l3State();if(st.ch<RW_L3.length-1){st.ch++;save();render();}}
+const RW_L4=[
+{n:"第一章 · 后台概览",sub:"作者后台 › 数据概览",
+req:()=>wardenLv()>=5,reqTxt:"需通过巡检至少 5 次",
+lines:[{f:"【数据】",t:"今日新增玩家：0　　在线人数：1　　作者最后登录：2 分钟前"},
+{f:"阿七",t:"在线那一个人，头像和你一样。"},
+{f:"作者",t:"后台数据刷新有延迟，别盯着看。"}],
+flaw:{n:"在线 1 人 · 作者 2 分钟前",d:"全服在线只有 1 人，作者的最后登录时间却跟着你的每一次点击往后跳——你和作者共用同一个会话。「新增 0」也不是没人来，是这个世界只允许一个人进来。"},
+note:"后台没有别的玩家，只有你和一只正在被记录的手。"},
+{n:"第二章 · 流水",sub:"作者后台 › 收入与订单",
+req:()=>(S.reborN||0)>=1,reqTxt:"需完成 1 次轮回（重启过世界）",
+lines:[{f:"【流水】",t:"本月流水：0 元　　充值笔数：0　　付费道具发放：6 件"},
+{f:"作者",t:"灵器是活动送的，不算收入。"},
+{f:"阿七",t:"可你的订单号，是下个月才生成的那一批。"}],
+flaw:{n:"0 笔充值 · 6 件付费灵器",d:"一件没卖出去，你身上却躺着六件神中品专属灵器；订单号的前缀指向下个月才启用的号段。这些属性不是买来的，是被直接写进存档的。"},
+note:"你不是消费者，你是这段数据的宿主。"},
+{n:"第三章 · 操作日志",sub:"作者后台 › 操作日志",
+reqTxt:"需先记下前两章的穿帮",
+lines:[{f:"【日志】",t:"23:59 作者账号(与你同 ID) 修改了规则槽"},
+{f:"阿七",t:"这一条，是你刚才点的。"},
+{f:"系统",t:"日志写入中…… 来源：前台点击事件"}],
+flaw:{n:"作者账号 = 你的账号",d:"后台把「作者」和「玩家」记成同一个 ID；那条改规则的记录带着你刚才点击的时间戳。写规则的人和被规则约束的人，从头到尾是同一个。"},
+note:"第 0 层你拿到作者权限；第 3 层才发现，权限本来就在你手里。"}
+];
+function l4State(){if(!S.l4||typeof S.l4!=="object")S.l4={ch:0,fl:{},done:0};return S.l4;}
+function l4Unlock(){const st3=l3State();return !!(S.skyWin&&st3.done&&RW_L3.every((_,i)=>st3.fl[i]));}
+function l4ChapterOk(i){
+const st=l4State();
+if(i>=RW_L4.length)return false;
+if(i===0)return true;            // 第一章解锁即看
+if(i===1)return !!st.fl[0];      // 前一章记下才放下一章
+return !!st.fl[1];
+}
+function l4Observe(i){
+const st=l4State();
+if(!l4Unlock()){notice("先把第 2 层评论区三章记齐。","warn");return;}
+if(st.fl[i])return;
+if(!l4ChapterOk(i)){notice("这一章还没解锁："+(RW_L4[i]?RW_L4[i].reqTxt:"先看前一章")+"。","warn");return;}
+if(RW_L4[i].req&&!RW_L4[i].req()){notice("这一章还没解锁："+RW_L4[i].reqTxt+"。","warn");return;}
+st.fl[i]=1;insAdd(2);log("【第 3 层】记下后台穿帮："+RW_L4[i].flaw.n+"。认知 +2","gold");
+if(Object.keys(st.fl).length>=RW_L4.length&&!st.done){
+st.done=1;
+const sp=Math.round(12000*CONFIG.spiritRate);
+S.spirit=(S.spirit||0)+sp;runStat.sp=(runStat.sp||0)+sp;
+const add=insAdd(20);S.ticket=(S.ticket||0)+2;gainMat("enh",10);
+log("【第 3 层】后台三页合上：数据、流水、日志指向同一个 ID——作者和玩家是一个人。认知 +"+add+"、灵晶 +"+nf(sp+matSpOf("enh",10))+"、保底券 ×2。世界线改写已开放。","gold");
+notice("第 3 层完成：世界线改写已开放","gold");
+}
+save();render();
+}
+function l4Next(){const st=l4State();if(st.ch<RW_L4.length-1){st.ch++;save();render();}}
+const EDITS=[
+{k:"calm",n:"静水",d:"所有怪物生命 -12%",todo:"刷图更稳，适合冲巡检/裂隙的高层"},
+{k:"rich",n:"丰饶",d:"灵晶获取 +18%",todo:"攒灵晶换淬体与强化，长线收益最高"},
+{k:"luck",n:"顺风",d:"装备掉落率 +25%",todo:"冲专属灵器与品级，堆战力最快"}
+];
+function editState(){if(!S.edit||typeof S.edit!=="object")S.edit={pick:""};return S.edit;}
+function editUnlock(){const st=l4State();return !!(st.done&&RW_L4.every((_,i)=>st.fl[i]));}
+function editPick(){const e=editState();return editUnlock()?e.pick:"";}
+function editMul(k){const p=editPick();if(p==="calm"&&k==="hp")return 0.88;if(p==="rich"&&k==="sp")return 1.18;if(p==="luck"&&k==="drop")return 1.25;return 1;}
+function editSet(k){
+if(!editUnlock()){notice("第 3 层通关后才能改世界线。","warn");return;}
+const e=editState();
+if(e.pick===k){notice("这条世界线已经在生效。","warn");return;}
+e.pick=k;
+const it=EDITS.find(x=>x.k===k);
+log("【世界线改写】改为「"+(it?it.n:"")+"」："+(it?it.d:"")+"。","gold");
+notice("世界线已改写："+(it?it.n:""),"gold");
+save();render();
+}
 const FEAT_LV={off:500,spd:600,rpt:700,set:800,shop:900,pet:1000};
 function featOn(k){return S.realm===2&&S.lv>=(FEAT_LV[k]||9999);}
 const ART_SETS=[
@@ -2397,6 +2469,7 @@ const tf=TIANFA[mapTier()];
 const rl=domainRule(m);   // 域规：每张大世界地界一条环境机制，进场就生效
 const mult=(isB?3.4:rnd(0.85,1.15))*tf.mul*(rl&&rl.tf?rl.tf:1);
 const p=monPack(mlv,mult,m);
+if(editMul("hp")!==1)p.hp=Math.round(p.hp*editMul("hp"));   // 世界线·静水
 if(rl){   // 血肉只在数值层加成，不改战斗公式，避免影响其它系统的平衡
 if(rl.hp)p.hp=Math.round(p.hp*rl.hp);
 if(rl.atk){p.atkMin=Math.round(p.atkMin*rl.atk);p.atkMax=Math.round(p.atkMax*rl.atk);}
@@ -2689,7 +2762,8 @@ if(S.realm===2){
 const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const rl=domainRule(curMap());
 const tideCap=worldEvNow()==="tide"&&S.lv>=levelCap()?1.3:1;   // 满级后灵潮的经验加成吃不到，改成灵晶 +30%，别让一场事件白开
-const sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*tideCap*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?5:1)*cogMul("sp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))));
+let sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*tideCap*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?5:1)*cogMul("sp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))));
+sp=Math.round(sp*editMul("sp"));   // 世界线·丰饶
 S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
 const rich=!!(cur.affs&&cur.affs.length);
@@ -2755,7 +2829,7 @@ const drops=(boss&&S.realm!==2)?Math.round(3*mul):(S.realm===2?0:1);
 const dblCh=isDouble()?2:1;   // 双倍时段/兑换加成：掉落概率也翻倍（原来只有经验翻倍）
 const dMap=curMap();
 for(let i=0;i<drops;i++){
-if(Math.random()<(0.4+(boss?2.4:0))*CONFIG.dropRate*mul*dblCh){
+if(Math.random()<(0.4+(boss?2.4:0))*CONFIG.dropRate*mul*dblCh*editMul("drop")){   // 世界线·顺风
 const slotKey=pick(SLOTS).k;
 const q=Math.min(5,rollQual(dMap.tier+(boss?1:0)));
 addItem(mkItem(slotKey,Math.max(1,cur.lv-Math.floor(rnd(0,5))),dMap.tier,q));
@@ -4579,6 +4653,34 @@ const nb=D("mini "+(st3.ch<RW_L3.length-1?"b":"off"));nb.textContent=st3.ch<RW_L
 }
 c3.appendChild(acts3);box.appendChild(c3);
 }
+const st4=l4State();
+if(!(st4.done&&RW_L4.every((_,i)=>st4.fl[i]))){   // 三章全部观察 → 收起
+sec("第 3 层 · 作者后台","第 2 层评论区三章记齐后解锁");
+const un4=l4Unlock(),c4=D("card"),ch4=RW_L4[Math.min(st4.ch,RW_L4.length-1)];
+const ok4=un4&&l4ChapterOk(st4.ch)&&(!ch4.req||ch4.req());
+const lines4=ch4.lines.map(l=>'<div class="sub"><b style="color:#c48bff">'+l.f+'</b>：'+l.t+'</div>').join("");
+const got4=st4.fl[st4.ch];
+const body4=un4?((ch4.reqTxt&&(!ch4.req||!ch4.req())?'<div class="sub" style="color:#e9a39a">未解锁：'+ch4.reqTxt+'</div>':'')+
+'<div style="margin:6px 0 2px;font-size:12px;color:#e0b34a">'+ch4.n+'</div>'+lines4+
+(got4?('<div style="margin:6px 0 0;padding:8px 10px;border-left:2px solid #c48bff;background:#1a1710;color:#c48bff;font-size:11.5px;line-height:1.65">穿帮【'+ch4.flaw.n+'】：'+ch4.flaw.d+'</div><div class="sub">'+ch4.note+'</div>'):"")):"";
+c4.innerHTML='<div class="row"><span>'+(un4?"后台已打开":"后台未解锁")+'</span><span style="color:'+(un4?"#9be0a2":"#8a877e")+'">穿帮 '+Object.keys(st4.fl||{}).length+'/'+RW_L4.length+'</span></div>'+
+'<div class="sub">'+(un4?ch4.sub+"（第 "+(st4.ch+1)+"/"+RW_L4.length+" 章）":"评论三章记齐后，作者后台的入口才会出现。")+'</div>'+body4;
+const acts4=D("acts");
+if(un4){
+const ob=D("mini "+(got4||!ok4?"off":"y"));ob.textContent=got4?"已记下这处穿帮":(ok4?"观察（+2 认知）":"条件未满足");ob.onclick=()=>l4Observe(st4.ch);acts4.appendChild(ob);
+const nb=D("mini "+(st4.ch<RW_L4.length-1?"b":"off"));nb.textContent=st4.ch<RW_L4.length-1?"下一章":"已是最后一章";nb.onclick=l4Next;acts4.appendChild(nb);
+}
+c4.appendChild(acts4);box.appendChild(c4);
+}
+if(editUnlock()){   // 第 3 层通关后才出现
+sec("世界线改写","三选一 · 随时可换 · 只生效一条");
+const cE=D("card"),e=editState(),cur=EDITS.find(x=>x.k===e.pick);
+cE.innerHTML='<div class="row"><span>当前世界线</span><span style="color:'+(cur?"#e0b34a":"#8a877e")+'">'+(cur?cur.n+"： "+cur.d:"未选择（默认世界）")+'</span></div>'+
+'<div class="sub">'+EDITS.map(x=>"【"+x.n+"】"+x.d+"——"+x.todo).join("；")+'。</div>'+'<div class="sub muted">改写不消耗灵晶，但同一时间只生效一条；换线立即生效，挂机收益与怪血量都会跟着变。</div>';
+const actsE=D("acts");
+EDITS.forEach(x=>{const b=D("mini "+(e.pick===x.k?"y":"b"));b.textContent=(e.pick===x.k?"✓ ":"")+x.n;b.onclick=()=>editSet(x.k);actsE.appendChild(b);});
+cE.appendChild(actsE);box.appendChild(cE);
+}
 }
 sec("第 0 层 · 权限与自检","认知值兑换 · 周目循环 · 维护者");
 (function(){
@@ -4963,7 +5065,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.72";
+const VER="5.73";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

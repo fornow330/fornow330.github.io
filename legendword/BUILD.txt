@@ -1,7 +1,7 @@
-version: 5.72
+version: 5.73
 built: 2026-12-14
-bytes: 391570
-md5: 29532745408d5a6739e8771c9536eb88
-source bytes: 403672
-source_md5: 930905e1fac35fd10f48614c73eab1bb
-changes: 击杀结算重建与落盘节流 + 第2层文案合并 + v572perf 测试
+bytes: 399770
+md5: 9fe9e3f5d81e4590d783935edda94eff
+source bytes: 412248
+source_md5: e98e70e63e863244dcd257accfae6f5a
+changes: 第3层作者后台 + 世界线改写三选一 + 路线图10阶段
