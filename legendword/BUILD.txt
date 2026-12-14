@@ -1,7 +1,7 @@
-version: 5.69
+version: 5.70
 built: 2026-12-14
-bytes: 388396
-md5: f8029c368aa3de18db282972560ace78
-source bytes: 400446
-source_md5: de6ca30a45050341b5156022247f538a
-changes: 破界后旧材料折算灵晶 + v569mat 测试
+bytes: 389837
+md5: 23d8b0fa0231aa86dc957b7aaaccdb8f
+source bytes: 401910
+source_md5: 0e04e73f006556b357b999a6bcadc548
+changes: 专属灵器同套高品级原地升品 + v570grow 测试

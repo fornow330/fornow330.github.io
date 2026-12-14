@@ -2228,16 +2228,36 @@ log("◆ 专属灵器成长："+artTitle(it)+"（"+it.affs.length+" 条词条）
 else if(it.lv!==S.lv)it.lv=S.lv;   // 词条已封顶不再重掷时，器级也要跟着升，别停在旧等级
 });
 }
+function upgradeGrowArt(q,sub){   // 六件齐后：同套更高品级不是废件，直接给最该升的那件升品，词条全保留
+let up=null,upK=null,best=-1;
+ART_KINDS.forEach(k=>{const it=S.art[k];if(!it||!it.grow)return;
+const better=(q>it.q)||(q===it.q&&sub>(it.sub||0));
+if(!better)return;
+const gain=(q-it.q)*3+(sub-(it.sub||0));   // 品质每档≈3 个品级步长，优先补品质再补品级
+if(gain>best){best=gain;up=it;upK=k;}
+});
+if(!up)return false;
+const oldQ=up.q,oldS=up.sub||0;
+const ratio=artMulOf(q,sub,true)/artMulOf(oldQ,oldS,true);
+up.affs=(up.affs||[]).map(a=>Object.assign({},a,{v:ratio>1?Math.max(a.v,Math.ceil(a.v*ratio)):a.v}));   // 向上取整：小数值也不会因四舍五入原地不动
+up.q=Math.max(oldQ,q);up.sub=Math.max(oldS,sub);up.lv=Math.max(up.lv||200,Math.max(200,S.lv));
+const nm="专属灵器升品："+ART_Q[up.q]+ART_SUB[up.sub]+" · "+(ART_SLOT[upK]||"灵器");
+S.artGrow=up;S.art[upK]=up;
+log("★★ "+nm+"——词条全部保留，数值按新倍率上调（×"+ratio.toFixed(2)+"）。","boss");
+notice("★ "+nm+"（词条保留，只升不降）","gold");
+render();save();return true;
+}
 function grantGrowArt(){
 const t=growTier(S.lv);
 const rsub=artSubRoll(S.lv,0,0);   // 专属灵器同样按 50/40/10 掷品级
 S.art=S.art||artBlank();
 const free=ART_KINDS.filter(k=>{const it=S.art[k];return !(it&&it.grow);});
-if(!free.length){
+if(!free.length){   // 六件齐了：先看这件机缘能不能给同套已有件升品（中品→上品），能升就升，别直接化成灵晶
+if(upgradeGrowArt(t.q,rsub))return;
 const sp=Math.round(((24*(t.q+1)*(t.q+1)+(t.sub+1)*12)*3)*8);
 S.spirit=(S.spirit||0)+sp;
 log("★★ 六件专属灵器已然齐聚，此番机缘化作灵晶 +"+nf(sp)+"。","drop");
-notice("专属灵器已全部集齐（6/6），重复机缘转化为灵晶 +"+nf(sp)+"。","gold");
+notice("专属灵器已全部集齐（6/6），这件机缘没有更高品级可升，转化为灵晶 +"+nf(sp)+"。","gold");
 render();save();return;
 }
 const kind=free[Math.floor(Math.random()*free.length)];
@@ -4433,7 +4453,7 @@ c1.innerHTML='<div class="row"><span>武器</span><span class="muted">'+(w1?artT
 '<div class="row"><span>甲</span><span class="muted">'+(a1?artTitle(a1):"空")+'</span></div>'+
 '<div class="sub">六个部位：武器、甲、头巾、项链、腰带、鞋子，各自侧重不同属性（武器偏攻击、甲偏防御生命、头巾偏生命、项链偏攻击加成与暴击、腰带偏减伤、鞋子偏暴击加成）。大世界不产普通装备：专属灵器只来自 BOSS、秘境机缘（6%/14%/26%/35%）与虚空裂隙必掉。</div>'+
 '<div class="sub">品质凡/灵/仙/神各分下中上品，专属灵器词条 3-12 条全随机（上限 12，数值 ×1.5；同类满 3 条起叠字 ×1.25/×1.5，卡片上直接给「叠字合计」实装值）；重铸用灵晶，可点词条锁定，锁定越多价格越高（每条 +35%）。佩戴满 4 件起有共鸣加成，按最低品质给伤害加成。</div>'+
-'<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），秘境四层机缘 35%、虚空裂隙必掉。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后重复机缘转为灵晶。";})()+'</div>';
+'<div class="sub">'+(function(){const gs=growArtSlots();if(!gs.length)return "专属灵器：尚未获得（0/6），秘境四层机缘 35%、虚空裂隙必掉。";return "专属灵器：已集 "+gs.length+"/6，优先觉醒未拥有的部位；集齐后同套更高品级会给对应部位升品（词条保留、数值上调），只有低于现有品级才转灵晶。";})()+'</div>';
 const acts1=D("acts");
 const b1=D("mini b");b1.textContent="重铸灵器";
 b1.onclick=()=>{goPanel("2");toast("已跳到角色页，点各部位右下角的「重铸」即可洗词条","good");};
@@ -4917,7 +4937,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.69";
+const VER="5.70";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
