@@ -1216,6 +1216,31 @@ lines:[{f:"客服小柚",t:"少侠 {player.name}，您的礼包已到账。"},{f
 flaw:{n:"未渲染的 {player.name}",d:"客服台词里直接漏出了占位符，说明这句话是从模板里拼出来的；「音效」这句更是直接读了你设置页的操作。"},
 note:"它知道你在设置页做了什么——这是现实漏出代码的那一刻。"}
 ];
+function postStages(){   // 破界之后的推进顺序：成长页路线图与测试共用一份口径
+const r=rwState(),flN=Object.keys(r.fl||{}).length,st2=l2State();
+const flAll=flN>=RW_CH.length, l2All=!!(st2.done&&RW_L2.every((_,i)=>st2.fl[i]));
+const wl=wardenLv();
+return [
+{n:"① 破界证道",done:!!S.skyWin,d:"挑战天道（Lv1000）打碎它，解锁第 0 层。",act:"战斗页/成长页【挑战天道】"},
+{n:"② 第 0 层 · 三章穿帮",done:flAll,p:flN+"/"+RW_CH.length,d:"进官方⑧群逐章观察 3 处穿帮，每处 +1 认知。",act:"成长页【进入群聊】"},
+{n:"③ 修正者辩论",done:!!(r.deb&&r.deb.win),p:r.deb?(r.deb.win?"已哑":r.deb.cred+"/"+(r.deb.cap||RW_DEBATE.cred)):"未开始",d:"用穿帮/灵器/道行/作者权限举证，磨光它的可信度；赢后群名自己变成⑨群。",act:"群聊里点【举证】"},
+{n:"④ 结局 · 作者权限",done:!!r.end,d:"承认 / 否认 / 成为作者。成为作者才能装规则（六条逆天规则，最多 3 条同时生效）。",act:"群聊里选结局"},
+{n:"⑤ 第 1 层 · 草稿页",done:l2All,p:Object.keys(st2.fl||{}).length+"/"+RW_L2.length,d:"三章草稿 + 3 处新穿帮，通关给认知 +10、灵晶 ×5000、保底券 ×1。",act:flAll?"成长页第 1 层卡片逐章观察":"先把第 0 层三处穿帮集齐"},
+{n:"⑥ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
+{n:"⑦ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶与经验永久 +15%/次；灵晶、认知、淬体、规则槽、档案全保留。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
+];
+}
+function postRouteCard(){
+const list=postStages(),doneN=list.filter(x=>x.done).length;
+const next=list.find(x=>!x.done);
+const rows=list.map(x=>'<div style="margin:3px 0;font-size:12px;color:'+(x.done?"#9be0a2":"#d9d6cf")+'">'+(x.done?"✓ ":"○ ")+x.n+
+(x.p?' <span style="color:#8a877e;font-size:11px">'+x.p+'</span>':'')+'<div class="sub" style="margin:1px 0 0 14px">'+x.d+'</div></div>').join("");
+const c=D("card");
+c.innerHTML='<div class="row"><span>已推进 '+doneN+' / '+list.length+' 阶段</span><span class="muted">第 0 层 → 第 1 层 → 轮回</span></div>'+rows+
+'<div class="sub" style="color:#e0b34a;margin-top:6px">现在该做：'+(next?next.n.replace(/^[○①-⑦]\s*/,"")+" —— "+next.act:"全部阶段已走完，等第 2 层【读者评论区】开放。")+'</div>'+
+'<div class="sub muted">第 2 层 · 读者评论区尚未开放；当前长线是巡检越深越硬 + 轮回叠灵晶/经验。</div>';
+return c;
+}
 function rwState(){
 if(!S.rw)S.rw={on:0,ch:0,ins:0,fl:{},done:0};
 return S.rw;
@@ -4409,7 +4434,10 @@ b0.onclick=()=>{spawnHeaven();};
 acts0.appendChild(b0);
 cSky.appendChild(acts0);box.appendChild(cSky);
 }
-if(S.skyWin){   // 穿帮档案：把三章的可复现破绽摊开，顺便当"是否已击退修正者"的进度条
+if(S.skyWin){
+sec("破界之后 · 路线图","第 0 层 → 第 1 层 → 轮回");
+box.appendChild(postRouteCard());
+// 穿帮档案：把三章的可复现破绽摊开，顺便当"是否已击退修正者"的进度条
 const r=rwState(),d=(r.deb&&typeof r.deb==="object")?r.deb:{cred:RW_DEBATE.cred,win:0};
 if(!(d.win&&r.end)){   // 修正者已哑 + 结局已定 → 这层算通关，卡片收起
 sec("穿帮档案 · 第 0 层","只在通关天道后可见");
@@ -4828,7 +4856,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.66";
+const VER="5.67";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
