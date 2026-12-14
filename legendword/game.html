@@ -2493,6 +2493,7 @@ if(cur&&cur.gate){
 log("金色锁链寸寸崩断，界门洞开——大世界在你眼前展开。","boss");
 S.mode="normal";enterWorld();return;
 }
+if(cur.affs&&cur.affs.length&&affDexAdd(cur.affs))log("◇ 词缀图鉴收录【"+affDexLabel(cur.affs.join("+"))+"】，永久全属性 +0.3%。","drop");
 if(cur.affs&&cur.affs.indexOf("split")>=0&&!cur.splitUsed){
 cur.splitUsed=true;
 cur.affs=cur.affs.filter(k=>k!=="split");
@@ -2504,7 +2505,6 @@ log("【分裂】"+cur.name+" 裂成半血分身，还要再打一轮！","warn"
 _monRef=null;   // 词缀已摘掉，缓存不清的话信息条会一直挂着「词缀 分裂」
 renderMon();render();return;
 }
-if(cur.affs&&cur.affs.length&&affDexAdd(cur.affs))log("◇ 词缀图鉴收录【"+affDexLabel(cur.affs.join("+"))+"】，永久全属性 +0.3%。","drop");
 if(cur.tower){towerWin();S.mode="normal";cur=null;render();save();spawn();return;}
 if(cur.tian){
 S.mode="normal";cur=null;S.tgEnd=0;S.hp=stats().hp;S.mp=maxMp();
@@ -4823,11 +4823,12 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 '<div class="sub">'+pairs.map(tag).join("")+'</div>'+
 '<div class="sub">已收录 '+total+' / 28 条 · 永久全属性 +'+affDexPct()+'%（每条 +0.3%，第一页集齐再 +1.2%，第二页集齐再 +3.6%，满 28 条共 +13.2%）</div>'+
 '<div class="sub">'+(total>=28?'已集满 28 条，词缀自选券已全部结算。':'距下一张自选券还差 <b style="color:#e0b34a">'+(7-(total%7||0))+'</b> 条（当前 '+total+' / 28）。')+'</div>'+
-'<div class="sub muted">每集满 7 条送【词缀自选券】×1，重铸时可指定一条词缀必出。当前持有 '+(S.affPtr||0)+' 张。</div>';
+'<div class="sub muted">每集满 7 条送【词缀自选券】×1，重铸时可指定一条词缀必出。当前持有 '+(S.affPtr||0)+' 张。</div>'+
+'<div class="sub muted">带【分裂】的怪在裂开前就按原词缀收录，不用等分身；双词缀要一次遇上两条才进第二页。</div>';
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.65";
+const VER="5.66";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

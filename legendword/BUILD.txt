@@ -1,7 +1,7 @@
-version 5.65
+version 5.66
 built 2026-12-14
-bytes 380398
-md5 efc65bc9086891c0cd0a3ac008bc6ad7
-source bytes 392219
-source md5 98222a215f91c0898b9cd8943ff1a653
-changes 收益速率统计修正
+bytes 380554
+md5 e8d26bd5eb02e4b0d59a4cbb9e93c989
+source bytes 392377
+source md5 402a7f40e2bce5789289ac0fa7296f89
+changes 词缀图鉴分裂收录修复
