@@ -1,7 +1,7 @@
-version: 5.75
-built: 2026-12-14
-bytes: 402437
-md5: 018c5dccc2059a66d0ab55e7c94cd96b
-source bytes: 414961
-source_md5: 6b4fbc315bbf271815c87e80d5a3e8a5
-changes: 巡检战后结果条，一键继续/原地重试 + v575wardenbar
+version: 5.76
+built: 2026-12-15
+bytes: 401865
+md5: 7114ddb365b171d889b2dfe6b9b7b1f0
+source bytes: 414368
+source_md5: 0ef2282dd90ecde782e4a0b213c666cf
+changes: 巡检结束自动回成长页巡检卡，删除战斗页继续按钮
