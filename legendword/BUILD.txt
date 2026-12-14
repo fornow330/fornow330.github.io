@@ -1,7 +1,7 @@
-version: 5.71
+version: 5.72
 built: 2026-12-14
-bytes: 390780
-md5: 6ecef048bc83eef3291bfc53c9a0d431
-source bytes: 402874
-source_md5: 9a853dfacda812e2303cf7c6d41dc71b
-changes: 器灵可换灵 + v571awake 测试
+bytes: 391570
+md5: 29532745408d5a6739e8771c9536eb88
+source bytes: 403672
+source_md5: 930905e1fac35fd10f48614c73eab1bb
+changes: 击杀结算重建与落盘节流 + 第2层文案合并 + v572perf 测试

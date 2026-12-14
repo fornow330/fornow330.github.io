@@ -1660,7 +1660,7 @@ st.done=1;
 const sp=Math.round(8000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp=(runStat.sp||0)+sp;
 const add=insAdd(15);S.ticket=(S.ticket||0)+1;gainMat("enh",10);
-log("【第 2 层】评论区合上：三条评论指回同一件事——「读者」也在照着评论玩这个游戏。认知 +"+add+"、灵晶 +"+nf(sp)+"、保底券 ×1、"+matTxt("enh",10)+"。","gold");
+log("【第 2 层】评论区合上：三条评论指回同一件事——「读者」也在照着评论玩这个游戏。认知 +"+add+"、灵晶 +"+nf(sp+matSpOf("enh",10))+"、保底券 ×1。","gold");
 notice("第 2 层完成：第 3 层 · 待开放","gold");
 }
 save();render();
@@ -2581,7 +2581,7 @@ bonus=" 边境宝箱：灵晶 +"+nf(bx)+"、"+matTxt("enh",3)+"、保底券 ×1�
 if((lv+1)%10===0)bonus+=" 里程碑：灵晶与经验永久 +2%（现 +"+wardenPct()+"%）。";
 log("维护者被拆成日志碎片：第 "+(lv+1)+" 次巡检通过。认知 +"+rw.ins+"、灵晶 +"+nf(sp)+"、保底券 ×"+rw.ticket+"、"+matTxt("enh",rw.enh)+"。"+bonus+"下一次巡检更硬。","gold");
 notice("巡检通过：第 "+(lv+1)+" 次 · 认知 +"+rw.ins+"、灵晶 +"+nf(sp),"gold");
-checkAch();save();render();spawn();return;
+checkAch();renderKill();saveThrottled();spawn();return;
 }
 if(cur&&cur.heaven){
 S.skyWin=true;S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
@@ -2589,7 +2589,7 @@ const rw=Math.round(20000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+rw;runStat.sp+=rw;
 log("天道在你刀下崩成光尘，虚空终于裂开一线——破界证道，达成。灵晶 +"+nf(rw)+"。","gold");
 notice("★ 破界证道成功！去成长页【加入作者群】，第 0 层已开启。","gold");
-checkAch();save();render();skyCelebrate();spawn();return;
+checkAch();renderKill();saveThrottled();skyCelebrate();spawn();return;
 }
 if(cur&&cur.gate){
 log("金色锁链寸寸崩断，界门洞开——大世界在你眼前展开。","boss");
@@ -2605,9 +2605,9 @@ cur.hp=cur.maxhp;cur.shield=0;
 cur.exp=Math.round(cur.exp*0.6);cur.gold=Math.round(cur.gold*0.5);
 log("【分裂】"+cur.name+" 裂成半血分身，还要再打一轮！","warn");
 _monRef=null;   // 词缀已摘掉，缓存不清的话信息条会一直挂着「词缀 分裂」
-renderMon();render();return;
+renderMon();renderKill();return;
 }
-if(cur.tower){towerWin();S.mode="normal";cur=null;render();save();spawn();return;}
+if(cur.tower){towerWin();S.mode="normal";cur=null;renderKill();saveThrottled();spawn();return;}
 if(cur.tian){
 S.mode="normal";cur=null;S.tgEnd=0;S.hp=stats().hp;S.mp=maxMp();
 const sp=Math.round((1200+S.lv*10)*CONFIG.spiritRate);
@@ -2615,7 +2615,7 @@ S.spirit=(S.spirit||0)+sp;gainCrystal(8);gainMat("enh",3);S.tgWins=(S.tgWins||0)
 if(Math.random()<0.35)S.ticket=(S.ticket||0)+1;
 log("★ 天关清杀：灵晶 +"+nf(sp)+"、"+crystalTxt(8)+"、"+matTxt("enh",3)+"。","gold");
 notice("天关通过：灵晶 +"+nf(sp),"gold");
-render();save();spawn();return;
+renderKill();saveThrottled();spawn();return;
 }
 if(cur.mirror){
 S.xmWin=(S.xmWin||0)+1;S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
@@ -2623,7 +2623,7 @@ const xsp=Math.round((1200+S.lv*6)*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+xsp;runStat.sp+=xsp;
 log("★ 心魔溃散：第 "+S.xmWin+" 重淬体完成，永久全属性 +4%（当前 +"+xmPct()+"%），灵晶 +"+nf(xsp)+"。","gold");
 notice("心魔已斩（"+S.xmWin+"/5 重），永久全属性 +"+xmPct()+"%","gold");
-render();save();spawn();return;
+renderKill();saveThrottled();spawn();return;
 }
 if(cur.voudn){
 S.mode="normal";cur=null;S.voidEnd=0;S.hp=stats().hp;S.mp=maxMp();
@@ -2633,7 +2633,7 @@ gainCrystal(10);gainMat("enh",6);S.ticket=(S.ticket||0)+1;S.voidClears=(S.voidCl
 log("★ 虚空裂隙打穿：灵晶 +"+nf(sp)+"、"+crystalTxt(10)+"、"+matTxt("enh",6)+"、保底券 ×1，专属灵器机缘必得。","gold");
 grantGrowArt();
 notice("虚空裂隙通过：必掉专属灵器。","gold");
-render();save();spawn();return;
+renderKill();saveThrottled();spawn();return;
 }
 if(cur.mijing){
 const cfg=MIJING[(cur.mijing||1)-1]||MIJING[0];
@@ -2780,7 +2780,7 @@ if(wasHeaven){
 log("天道一击，你连残影都没留下。肉身需 "+(SKY_REVIVE_MS/1000)+" 秒才能重组。","warn");
 S.hp=0;S.mp=0;S.mode="normal";cur=null;S.deadEnd=Date.now()+SKY_REVIVE_MS;
 notice("破界证道失败，"+(SKY_REVIVE_MS/1000)+" 秒后复活。天道仍非绝境——把灵器与道行再往上堆，它就会倒。","warn");
-render();save();return;
+renderKill();saveThrottled();return;
 }
 if(cur&&(cur.mirror||cur.gate)){
 const comp=Math.round((120+S.lv*2)*CONFIG.spiritRate*0.2);
@@ -2834,7 +2834,7 @@ S.voidEnd=0;S.mode="normal";cur=null;save();spawn();render();
 if(cur&&cur.tian&&S.tgEnd&&__now>=S.tgEnd){
 log("【天关】时限已到，今日之敌遁入虚空——这次机会作废。","warn");
 notice("天关失败："+(TG_MS/1000)+" 秒未清杀。","warn");
-cur=null;S.mode="normal";S.tgEnd=0;save();render();spawn();
+cur=null;S.mode="normal";S.tgEnd=0;renderKill();saveThrottled();spawn();
 }
 if(S.celebEnd&&__now>=S.celebEnd)endSkyCeleb();   // 关页面/计时器被打断也能到点恢复挂机
 if(S.deadEnd){
@@ -2842,7 +2842,7 @@ if(__now<S.deadEnd){flushBagDirty();renderFast();return;}
 S.deadEnd=0;S.hp=stats().hp;S.mp=maxMp();
 log("你从虚空裂隙里爬了回来，衣衫褴褛，尚有余力再试一次。","good");
 if(!cur&&!S.mjChain)spawn();   // 手动挂机档复活后没人刷怪，会永远停在「寻找猎物…」
-render();save();
+renderKill();saveThrottled();
 }
 if(!S.auto){flushBagDirty();if(tickN%4===0)renderSkillBtns();renderFast();return;}
 autoMergeTick++;
@@ -3940,6 +3940,18 @@ const cdTxt=left>0?left+" 秒":"可放 · "+sk.mp+" 气力";
 if(it.cdTxt!==cdTxt){it.cdTxt=cdTxt;it.cd.textContent=cdTxt;}
 }
 }
+let __lastSaveAt=0,__saveTimer=0,__killRenderAt=0,__saveN=0;
+function saveThrottled(ms){   // 挂机一秒能杀好几只：落盘合并到 1 秒一次，别每只怪都 stringify 一整份存档
+const wait=ms||1000,now=Date.now();
+if(__saveTimer)return;
+if(now-__lastSaveAt>=wait){__lastSaveAt=now;save();return;}
+__saveTimer=setTimeout(()=>{__saveTimer=0;__lastSaveAt=Date.now();save();},wait);
+}
+function renderKill(){   // 面板页（角色/成长/背包）不必每只怪重建，最多 400ms 刷一次；HUD 仍每帧走 renderFast
+const now=Date.now();
+if(now-(__killRenderAt||0)>=400){__killRenderAt=now;render();return;}
+renderFast();flushBagDirty();
+}
 let runStat={t0:Date.now(),sp:0,exp:0,drop:0,kill:0};
 function renderFast(st){
 if(document.hidden)return;   // 页面在后台只跑逻辑不画界面，省电也省 CPU
@@ -4951,7 +4963,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.71";
+const VER="5.72";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5033,6 +5045,7 @@ function idbGet(cb){
 idbOpen(db=>{try{const tx=db.transaction("save","readonly");const r=tx.objectStore("save").get("cur");r.onsuccess=()=>cb(r.result||null);r.onerror=()=>cb(null);}catch(e){cb(null);}});
 }
 function save(){
+__saveN++;
 S.ver=4;
 ["lv","exp","hp","mp","gold","crystal","spirit","point","kills","bossKills","fame","soul","ticket","affPtr","grudge"].forEach(k=>{if(!isFinite(S[k]))S[k]=0;else if(S[k]<0&&k!=="hp")S[k]=0;});   // 战斗里任何一次 undefined 加法都会把 NaN 写进存档，下次 load 直接拒绝整份档
 if(rateAcc&&rateAcc.ms>0){const w=Math.max(1,rateAcc.ms/1000);S.rate={g:rateAcc.g/w,e:rateAcc.e/w,sp:(rateAcc.sp||0)/w,t:Date.now()};}
