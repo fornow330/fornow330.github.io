@@ -620,7 +620,7 @@ return Math.round(pct*10)/10;
 const QUESTS=[
 {k:"aff",n:"斩除词缀怪 / 精英",goal:8,rew:"保底券 ×1",rew0:"升星石 ×1"},
 {k:"boss",n:"斩杀 BOSS",goal:2,rew:"保底券 ×1",rew0:"升星石 ×1"},
-{k:"trial",n:"完成历练秘境",goal:2,rew:"强化石 ×3 + 灵晶",rew0:"强化石 ×3 + 水晶 ×10"}
+{k:"trial",n:"完成历练秘境",goal:2,rew:"灵晶 ×2880（含强化石折算）+ 水晶 ×10",rew0:"强化石 ×3 + 水晶 ×10"}
 ];
 function questEnsure(){
 // 跨天要重置；跨境界（进大世界）也要重置，否则同一天在仙界领过的除魔任务会带到大世界
@@ -1043,7 +1043,10 @@ function isLocked(it){return !!it.grow||!!it.lock;}   // 品质不再算永久�
 function isManualLocked(it){return !!(it&&(it.lock||it.grow));}
 const MAT_NAMES={enh:"强化石",star:"升星石",stone:"洗炼石",relic:"古物碎片",zodiac:"生肖石",legacy:"传承令",supreme:"至尊石",hp:"金创药",mp:"气力药"};
 const MAT_SP={enh:14,star:45,stone:60,relic:12,zodiac:35,legacy:35,supreme:70};
-function matSpOf(k,n){return Math.max(0,Math.round((n||0)*(MAT_SP[k]||10)));}
+function matSpOf(k,n){   // 破界后旧装备材料没用了（装备/技能都封顶），折算成灵晶，别再往背包塞石头
+const base=MAT_SP[k]||10, old=(k==="enh"||k==="star"||k==="stone");
+return Math.max(0,Math.round((n||0)*base*(S.skyWin&&old?40:1)));
+}
 function gainMat(k,n){
 n=Math.max(0,Math.floor(Number(n)||0));if(!n)return 0;
 if(S.realm===2){const sp=matSpOf(k,n);S.spirit=(S.spirit||0)+sp;return sp;}
@@ -1227,7 +1230,7 @@ return [
 {n:"③ 修正者辩论",done:!!(r.deb&&r.deb.win),p:r.deb?(r.deb.win?"已哑":r.deb.cred+"/"+(r.deb.cap||RW_DEBATE.cred)):"未开始",d:"用穿帮/灵器/道行/作者权限举证，磨光它的可信度；赢后群名自己变成⑨群。",act:"群聊里点【举证】"},
 {n:"④ 结局 · 作者权限",done:!!r.end,d:"承认 / 否认 / 成为作者。成为作者才能装规则（六条逆天规则，最多 3 条同时生效）。",act:"群聊里选结局"},
 {n:"⑤ 第 1 层 · 草稿页",done:l2All,p:Object.keys(st2.fl||{}).length+"/"+RW_L2.length,d:"三章草稿 + 3 处新穿帮，通关给认知 +10、灵晶 ×5000、保底券 ×1。",act:flAll?"成长页第 1 层卡片逐章观察":"先把第 0 层三处穿帮集齐"},
-{n:"⑥ 第 2 层 · 读者评论区",done:l3All,p:Object.keys(st3.fl||{}).length+"/"+RW_L3.length,d:"三条评论 + 3 处新穿帮；通关给认知 +15、灵晶 ×8000、保底券 ×1、强化石 ×10。",act:l2All?"成长页第 2 层卡片逐章观察":"先把第 1 层草稿页三章记齐"},
+{n:"⑥ 第 2 层 · 读者评论区",done:l3All,p:Object.keys(st3.fl||{}).length+"/"+RW_L3.length,d:"三条评论 + 3 处新穿帮；通关给认知 +15、灵晶 ×8000、保底券 ×1、强化石 ×10（1000 级后按 5600 灵晶折算）。",act:l2All?"成长页第 2 层卡片逐章观察":"先把第 1 层草稿页三章记齐"},
 {n:"⑦ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
 {n:"⑧ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶与经验永久 +15%/次；灵晶、认知、淬体、规则槽、档案全保留。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
 ];
@@ -1642,8 +1645,8 @@ if(Object.keys(st.fl).length>=RW_L3.length&&!st.done){
 st.done=1;
 const sp=Math.round(8000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp=(runStat.sp||0)+sp;
-const add=insAdd(15);S.ticket=(S.ticket||0)+1;S.enh=(S.enh||0)+10;
-log("【第 2 层】评论区合上：三条评论指回同一件事——「读者」也在照着评论玩这个游戏。认知 +"+add+"、灵晶 +"+nf(sp)+"、保底券 ×1、强化石 ×10。","gold");
+const add=insAdd(15);S.ticket=(S.ticket||0)+1;gainMat("enh",10);
+log("【第 2 层】评论区合上：三条评论指回同一件事——「读者」也在照着评论玩这个游戏。认知 +"+add+"、灵晶 +"+nf(sp)+"、保底券 ×1、"+matTxt("enh",10)+"。","gold");
 notice("第 2 层完成：第 3 层 · 待开放","gold");
 }
 save();render();
@@ -2539,10 +2542,10 @@ let bonus="";
 if((lv+1)%5===0){   // 每 5 次巡检一个边境宝箱
 const bx=Math.round(4000*(1+lv/5)*CONFIG.spiritRate);
 S.spirit+=bx;runStat.sp+=bx;gainMat("enh",3);S.ticket=(S.ticket||0)+1;
-bonus=" 边境宝箱：灵晶 +"+nf(bx)+"、强化石 ×3、保底券 ×1。";
+bonus=" 边境宝箱：灵晶 +"+nf(bx)+"、"+matTxt("enh",3)+"、保底券 ×1。";
 }
 if((lv+1)%10===0)bonus+=" 里程碑：灵晶与经验永久 +2%（现 +"+wardenPct()+"%）。";
-log("维护者被拆成日志碎片：第 "+(lv+1)+" 次巡检通过。认知 +"+rw.ins+"、灵晶 +"+nf(sp)+"、保底券 ×"+rw.ticket+"、强化石 ×"+rw.enh+"。"+bonus+"下一次巡检更硬。","gold");
+log("维护者被拆成日志碎片：第 "+(lv+1)+" 次巡检通过。认知 +"+rw.ins+"、灵晶 +"+nf(sp)+"、保底券 ×"+rw.ticket+"、"+matTxt("enh",rw.enh)+"。"+bonus+"下一次巡检更硬。","gold");
 notice("巡检通过：第 "+(lv+1)+" 次 · 认知 +"+rw.ins+"、灵晶 +"+nf(sp),"gold");
 checkAch();save();render();spawn();return;
 }
@@ -4558,7 +4561,7 @@ const cW=D("card"),r=rwState();
 const wl=wardenLv(),wrw=wardenReward();
 cW.innerHTML='<div class="row"><span>维护者 · 第 '+(wl+1)+' 次巡检</span><span style="color:#e9a39a">Lv1200 · 最高第 '+(S.wardenMax||0)+' 次</span></div>'+
 '<div class="sub">一段「本世界无异常」的自动巡检日志化成人形。首次血量约你 70 次满配输出、一击约三分之一条命；每通过一次，下一次血量 +16%、攻击 +5%，会一直往上堆——想走得更深，就得继续堆灵晶换来的强化、攻击与生命。'+'</div>'+
-'<div class="sub">本次奖励：认知 +'+wrw.ins+'、灵晶 ×'+nf(wrw.sp)+'、保底券 ×'+wrw.ticket+'、强化石 ×'+wrw.enh+'。</div>'+
+'<div class="sub">本次奖励：认知 +'+wrw.ins+'、灵晶 ×'+nf(wrw.sp)+'、保底券 ×'+wrw.ticket+'、'+matTxt("enh",wrw.enh)+'（旧材料按灵晶折算）。</div>'+
 '<div class="row" style="margin-top:6px"><span>周目进度</span><span style="color:#c48bff">第 '+(((rwMeta().runs)||0)+1)+' 周目 · 结局 '+(r.end?RW_END[r.end].n:"未定")+'</span></div>'+
 '<div class="sub">走完一轮（赢辩论或选定结局）后可重开：三章与辩论重置、认知与跨档记忆保留，修正者每赢一次多 20 点可信度（封顶 +60）。</div>';
 const acts=D("acts");
@@ -4914,7 +4917,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.68";
+const VER="5.69";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
