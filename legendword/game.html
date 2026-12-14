@@ -1217,8 +1217,9 @@ flaw:{n:"未渲染的 {player.name}",d:"客服台词里直接漏出了占位符�
 note:"它知道你在设置页做了什么——这是现实漏出代码的那一刻。"}
 ];
 function postStages(){   // 破界之后的推进顺序：成长页路线图与测试共用一份口径
-const r=rwState(),flN=Object.keys(r.fl||{}).length,st2=l2State();
+const r=rwState(),flN=Object.keys(r.fl||{}).length,st2=l2State(),st3=l3State();
 const flAll=flN>=RW_CH.length, l2All=!!(st2.done&&RW_L2.every((_,i)=>st2.fl[i]));
+const l3All=!!(st3.done&&RW_L3.every((_,i)=>st3.fl[i]));
 const wl=wardenLv();
 return [
 {n:"① 破界证道",done:!!S.skyWin,d:"挑战天道（Lv1000）打碎它，解锁第 0 层。",act:"战斗页/成长页【挑战天道】"},
@@ -1226,8 +1227,9 @@ return [
 {n:"③ 修正者辩论",done:!!(r.deb&&r.deb.win),p:r.deb?(r.deb.win?"已哑":r.deb.cred+"/"+(r.deb.cap||RW_DEBATE.cred)):"未开始",d:"用穿帮/灵器/道行/作者权限举证，磨光它的可信度；赢后群名自己变成⑨群。",act:"群聊里点【举证】"},
 {n:"④ 结局 · 作者权限",done:!!r.end,d:"承认 / 否认 / 成为作者。成为作者才能装规则（六条逆天规则，最多 3 条同时生效）。",act:"群聊里选结局"},
 {n:"⑤ 第 1 层 · 草稿页",done:l2All,p:Object.keys(st2.fl||{}).length+"/"+RW_L2.length,d:"三章草稿 + 3 处新穿帮，通关给认知 +10、灵晶 ×5000、保底券 ×1。",act:flAll?"成长页第 1 层卡片逐章观察":"先把第 0 层三处穿帮集齐"},
-{n:"⑥ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
-{n:"⑦ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶与经验永久 +15%/次；灵晶、认知、淬体、规则槽、档案全保留。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
+{n:"⑥ 第 2 层 · 读者评论区",done:l3All,p:Object.keys(st3.fl||{}).length+"/"+RW_L3.length,d:"三条评论 + 3 处新穿帮；通关给认知 +15、灵晶 ×8000、保底券 ×1、强化石 ×10。",act:l2All?"成长页第 2 层卡片逐章观察":"先把第 1 层草稿页三章记齐"},
+{n:"⑦ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
+{n:"⑧ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶与经验永久 +15%/次；灵晶、认知、淬体、规则槽、档案全保留。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
 ];
 }
 function postRouteCard(){
@@ -1237,8 +1239,8 @@ const rows=list.map(x=>'<div style="margin:3px 0;font-size:12px;color:'+(x.done?
 (x.p?' <span style="color:#8a877e;font-size:11px">'+x.p+'</span>':'')+'<div class="sub" style="margin:1px 0 0 14px">'+x.d+'</div></div>').join("");
 const c=D("card");
 c.innerHTML='<div class="row"><span>已推进 '+doneN+' / '+list.length+' 阶段</span><span class="muted">第 0 层 → 第 1 层 → 轮回</span></div>'+rows+
-'<div class="sub" style="color:#e0b34a;margin-top:6px">现在该做：'+(next?next.n.replace(/^[○①-⑦]\s*/,"")+" —— "+next.act:"全部阶段已走完，等第 2 层【读者评论区】开放。")+'</div>'+
-'<div class="sub muted">第 2 层 · 读者评论区尚未开放；当前长线是巡检越深越硬 + 轮回叠灵晶/经验。</div>';
+'<div class="sub" style="color:#e0b34a;margin-top:6px">现在该做：'+(next?next.n.replace(/^[○①-⑳]\s*/,"")+" —— "+next.act:"全部阶段已走完，等第 3 层开放。")+'</div>'+
+'<div class="sub muted">第 3 层 · 待开放；当前长线是巡检越深越硬 + 轮回叠灵晶/经验。</div>';
 return c;
 }
 function rwState(){
@@ -1604,11 +1606,49 @@ const sp=Math.round(5000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
 const add=insAdd(10);S.ticket=(S.ticket||0)+1;
 log("【第 1 层】草稿合上：三处穿帮指回同一件事——这个「现实」也是写出来的。认知 +"+add+"、灵晶 +"+nf(sp)+"、保底券 ×1。","gold");
-notice("第 1 层完成：草稿页已解锁完毕，第 2 层·读者评论区（待开放）","gold");
+notice("第 1 层完成：草稿页已解锁完毕，第 2 层·读者评论区已开放","gold");
 }
 save();render();
 }
 function l2Next(){const st=l2State();if(st.ch<RW_L2.length-1){st.ch++;save();render();}}
+const RW_L3=[
+{n:"第一章 · 置顶评论",sub:"游戏页 › 评论区 › 置顶",
+lines:[{f:"攻略组·老白",t:"破界后先记三处穿帮，再把修正者磨到 0，最后选「成为作者」——我照这个顺序过的，稳。"},
+{f:"作者",t:"还没写到那儿，别在评论区催。"},
+{f:"阿七",t:"你看他这条评论的日期。"}],
+flaw:{n:"发布于 2027-02-30",d:"2 月没有 30 号；而且这条「攻略」写的就是你刚刚才在群聊里选过的顺序，连结局都一样。点赞 999+ 里有一个是你自己的号——你还没点过。"},
+note:"读者比作者先知道剧情，因为他们读的就是已经写好的你。"},
+{n:"第二章 · 差评",sub:"游戏页 › 评论区 › 最新",
+lines:[{f:"玩家_5521",t:"第 2 层写崩了，作者在 5.71 修一下吧，别装死。"},
+{f:"作者",t:"当前版本 5.68，没有 5.71。"},
+{f:"阿七",t:"他附的截图，分辨率和你手机一模一样。"}],
+flaw:{n:"差评引用了 5.71",d:"版本号还在 5.68，评论却已经在骂 5.71 的第 2 层；附件截图的像素、字体、甚至状态栏电量都和你此刻的屏幕一致。"},
+note:"差评不是提前泄露，是它把你正在看的这一屏当成了已经发生过的事。"},
+{n:"第三章 · 你自己的回复",sub:"游戏页 › 评论区 › 我的回复",
+lines:[{f:"你",t:"别往下翻。下面那层是我写的。"},
+{f:"阿七",t:"你什么时候发的？"},
+{f:"系统",t:"发送成功 · 刚刚 · @阿七"}],
+flaw:{n:"输入框还是空的",d:"这条回复的账号是你，措辞也是你，可输入框里字数 0、光标还在闪——它已经发出去了，而你连一个字都没打。"},
+note:"评论区最下面那层，写的人一直是你。"}
+];
+function l3State(){if(!S.l3||typeof S.l3!=="object")S.l3={ch:0,fl:{},done:0};return S.l3;}
+function l3Unlock(){const st2=l2State();return !!(S.skyWin&&st2.done&&RW_L2.every((_,i)=>st2.fl[i]));}
+function l3Observe(i){
+const st=l3State();
+if(!l3Unlock()){notice("先把第 1 层草稿页三章记齐。","warn");return;}
+if(st.fl[i])return;
+st.fl[i]=1;insAdd(1);log("【第 2 层】记下评论穿帮："+RW_L3[i].flaw.n+"。","gold");
+if(Object.keys(st.fl).length>=RW_L3.length&&!st.done){
+st.done=1;
+const sp=Math.round(8000*CONFIG.spiritRate);
+S.spirit=(S.spirit||0)+sp;runStat.sp=(runStat.sp||0)+sp;
+const add=insAdd(15);S.ticket=(S.ticket||0)+1;S.enh=(S.enh||0)+10;
+log("【第 2 层】评论区合上：三条评论指回同一件事——「读者」也在照着评论玩这个游戏。认知 +"+add+"、灵晶 +"+nf(sp)+"、保底券 ×1、强化石 ×10。","gold");
+notice("第 2 层完成：第 3 层 · 待开放","gold");
+}
+save();render();
+}
+function l3Next(){const st=l3State();if(st.ch<RW_L3.length-1){st.ch++;save();render();}}
 const FEAT_LV={off:500,spd:600,rpt:700,set:800,shop:900,pet:1000};
 function featOn(k){return S.realm===2&&S.lv>=(FEAT_LV[k]||9999);}
 const ART_SETS=[
@@ -4472,6 +4512,24 @@ const nb=D("mini "+(st2.ch<RW_L2.length-1?"b":"off"));nb.textContent=st2.ch<RW_L
 }
 c2.appendChild(acts2);box.appendChild(c2);
 }
+const st3=l3State();
+if(!(st3.done&&RW_L3.every((_,i)=>st3.fl[i]))){   // 三章全部观察 → 收起
+sec("第 2 层 · 读者评论区","第 1 层草稿页三章记齐后解锁");
+const un3=l3Unlock(),c3=D("card"),ch3=RW_L3[Math.min(st3.ch,RW_L3.length-1)];
+const lines3=ch3.lines.map(l=>'<div class="sub"><b style="color:#c48bff">'+l.f+'</b>：'+l.t+'</div>').join("");
+const got3=st3.fl[st3.ch];
+c3.innerHTML='<div class="row"><span>'+(un3?"评论区已刷新":"评论区未解锁")+'</span><span style="color:'+(un3?"#9be0a2":"#8a877e")+'">穿帮 '+Object.keys(st3.fl||{}).length+'/'+RW_L3.length+'</span></div>'+
+'<div class="sub">'+(un3?ch3.sub+"（第 "+(st3.ch+1)+"/"+RW_L3.length+" 章）":"草稿页三章记齐后，游戏页下面那块评论区才会刷出来。")+'</div>'+
+(un3?('<div style="margin:6px 0 2px;font-size:12px;color:#e0b34a">'+ch3.n+'</div>'+lines3+
+(got3?('<div style="margin:6px 0 0;padding:8px 10px;border-left:2px solid #c48bff;background:#1a1710;color:#c48bff;font-size:11.5px;line-height:1.65">穿帮【'+ch3.flaw.n+'】：'+ch3.flaw.d+'</div><div class="sub">'+ch3.note+'</div>'):"")):
+"");
+const acts3=D("acts");
+if(un3){
+const ob=D("mini "+(got3?"off":"y"));ob.textContent=got3?"已记下这处穿帮":"观察（+1 认知）";ob.onclick=()=>l3Observe(st3.ch);acts3.appendChild(ob);
+const nb=D("mini "+(st3.ch<RW_L3.length-1?"b":"off"));nb.textContent=st3.ch<RW_L3.length-1?"下一章":"已是最后一章";nb.onclick=l3Next;acts3.appendChild(nb);
+}
+c3.appendChild(acts3);box.appendChild(c3);
+}
 }
 sec("第 0 层 · 权限与自检","认知值兑换 · 周目循环 · 维护者");
 (function(){
@@ -4856,7 +4914,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.67";
+const VER="5.68";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

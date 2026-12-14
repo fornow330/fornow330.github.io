@@ -1,7 +1,7 @@
-version: 5.67
+version: 5.68
 built: 2026-12-14
-bytes: 383444
-md5: 3aa506dfe668237abf73d11164801dbc
-source bytes: 395304
-source_md5: 25da491e1e9236070042061b72b0baf7
-changes: 破界后路线图（7 阶段）+ 专项测试 v567post
+bytes: 388094
+md5: f80e417440cf099ced0d4afe23522e18
+source bytes: 400142
+source_md5: 1951466786716c27bae19c4b72a82811
+changes: 第 2 层读者评论区 + 8 阶段路线图 + v568l3 测试
