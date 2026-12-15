@@ -1,7 +1,7 @@
-version: 5.78
+version: 5.79
 built: 2026-12-15
-bytes: 403031
-md5: 99623887cd13fc354675072c298748cc
-source bytes: 415543
-source_md5: 258e3035a3bbe3649ba2f15a12f856c0
-changes: 全量审计；世界线静水/顺风生效范围修正，口径文案修正
+bytes: 403307
+md5: 34f47d515b9bda392fb45ec15029ec2f
+source bytes: 415821
+source_md5: 89a5fb928b6dd68b0b9a346fddae76f2
+changes: 顶栏等级随每帧刷新，修升级后标题仍显示旧等级
