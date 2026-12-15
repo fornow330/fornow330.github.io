@@ -1660,13 +1660,13 @@ if(impLv(k)>=u.cap){notice(u.n+"已满 "+u.cap+" 级。","warn");return;}
 const c=impCost(k);
 if((S.imprint||0)<c){notice("轮回印记不够，需要 "+c+" 枚（现在 "+(S.imprint||0)+"）。","warn");return;}
 S.imprint-=c;S.impUp=S.impUp||{};S.impUp[k]=impLv(k)+1;
-notice(u.n+" 升到 Lv"+S.impUp[k]+"："+u.d.replace("每级","每级仍")+"（现 +"+impLv(k)+"%）。","good");
+notice(u.n+" 升到 Lv"+S.impUp[k]+"：现在 +"+impLv(k)+"%（"+u.d+"）。","good");
 log("【轮回印记】"+u.n+" Lv"+S.impUp[k]+"，花费 "+c+" 枚，剩 "+(S.imprint||0)+"。","gold");
 save();renderGrow();
 }
 function rerollRule(){
 if(!S.reborN){notice("先完成一次轮回，才有本轮世界规则可换。","warn");return;}
-if(!reborRule())return;
+if(!reborRule()){notice("本轮还没有世界规则（旧存档为空）；完成下一次轮回会重新抽取。","warn");return;}
 const used=Math.floor(S.ruleReroll||0),cost=used===0?0:15000;
 if((S.spirit||0)<cost){notice("重抽世界规则需要 "+nf(cost)+" 灵晶。","warn");return;}
 S.spirit-=cost;S.ruleReroll=used+1;
@@ -1679,18 +1679,19 @@ save();renderGrow();
 function spawnEcho(){
 if(!S.skyWin){notice("回廊只对破界后的修士开放。","warn");return;}
 if(!echoUnlock()){notice("轮回回廊需要先完成 3 次轮回（现在 "+(S.reborN||0)+" 次）。","warn");return;}
+const e0=echoState();
+if(e0.fl>=ECHO_MAX){notice("本轮回廊 5 层已经走完，下次轮回再开。","warn");return;}
 if(cur&&cur.hp>0&&cur.echo){notice("回廊守卫还在场，先打完。","warn");return;}
 if(S.echoPick&&S.echoPick.length){notice("先为上一层挑一个回廊赐福。","warn");return;}
 if(!fightGuard())return;
-const st=stats(),e=echoState(),f=Math.min(ECHO_MAX,e.fl+1);
-if(e.fl>=ECHO_MAX){notice("本轮回廊 5 层已经走完，下次轮回再开。","warn");return;}
+const st=stats(),f=Math.min(ECHO_MAX,e0.fl+1);
 const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
 const hp=Math.round(Math.max(8e5,per*32*(1+0.38*f)*echoScale()));
 const atk=Math.round(Math.min(st.hp*0.85,st.hp*(0.16+0.035*f)*echoScale()));
 const tr=echoTraitOf(f);
 cur={name:"回廊·第"+f+"层",lv:1000+f,boss:true,echo:f,etrait:tr.k,regenAt:0,dualUsed:0,ele:curMap().ele,
-hp,maxhp:hp,atkMin:atk,atkMax:atk*1.05,def:Math.round(st.atkMax*0.5*(1+0.05*f)),exp:0,gold:0,poison:0,poisonDps:0};
-S.mode="boss";S.hp=st.hp;S.mp=maxMp();S.deadEnd=0;
+hp,maxhp:hp,atkMin:atk,atkMax:atk*1.05,def:Math.round(st.atkMax*0.5*(1+0.05*f)),exp:0,gold:0,poison:0,poisonDps:0,affs:[]};
+S.mode="boss";S.mp=maxMp();S.deadEnd=0;
 try{const lg=$("#log");if(lg)lg.innerHTML="";logBuf=[];logPending=[];}catch(err){}
 goPanel("0");
 log("【轮回回廊】第 "+f+"/"+ECHO_MAX+" 层【"+tr.n+"】挡在面前：生命 "+nf(hp)+"，一击 "+nf(atk)+"。","boss");
@@ -2588,6 +2589,7 @@ return true;
 }
 function spawn(){
 if(cur&&cur.boss&&cur.hp>0)return;   // 场上有 BOSS 时别再刷小怪
+if(S.echoPick&&S.echoPick.length)return;   // 回廊待选赐福时先不刷野怪：别让人在成长页选赐福被野怪磨死
 const m=curMap();
 const isB=Math.random()<(CONFIG.bossInWild+(authorMul("boss")?0.35:0));
 const cap=mapLvCap(m);   // 本图怪物等级不越过下张图起点
@@ -2649,7 +2651,7 @@ let dmg=rnd(st.atkMin,st.atkMax)+st.fix+st.ele;
 dmg*=1+st.amp/100;
 if(cur.echo&&echoHas("edge"))dmg*=1.12;   // 回廊赐福·锋锐
 let tag="挥砍";
-if(Math.random()*100<(echoCritPct(st.crit,cur&&cur.echo?cur.etrait:"")+(cur.echo&&echoHas("burst")?15:0))){dmg*=1.9+(st.cdmg||0)/100;tag="暴击！";}   // 暴击不再只在破界后生效：前期点暴击也要有反馈
+if(Math.random()*100<Math.min(100,echoCritPct(st.crit,cur&&cur.echo?cur.etrait:"")+(cur.echo&&echoHas("burst")?15:0))){dmg*=1.9+(st.cdmg||0)/100;tag="暴击！";}   // 暴击不再只在破界后生效：前期点暴击也要有反馈
 if(Math.random()*100<procChance(st.luck)){dmg*=strikeMul();tag=tag==="暴击！"?"暴击·致命一击！":"致命一击！";}
 let fire=false;
 if((forceFire||CONFIG.autoCast)&&Date.now()>=(S.fireReady||0)&&S.mp>=SKILLS.fire.mp){
@@ -2794,7 +2796,7 @@ const cd=$("#skyCD");if(cd)cd.textContent=String(left);
 function winMonster(){
 if(cur&&cur.echo){
 const f=cur.echo,e=echoState();
-S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
+S.mode="normal";cur=null;S.mp=maxMp();   // 血不带满：五层是一段连续消耗，回春/汲血/铁衣才有意义
 e.fl=Math.max(e.fl,f);
 let got=1;if(f>=ECHO_MAX)got=3;   // 通关最后一层多给 2 枚
 S.imprint=(S.imprint||0)+got;e.got=(e.got||0)+got;
@@ -4936,8 +4938,8 @@ if(S.reborN)actsB.appendChild(rrb);
 cReb.appendChild(actsB);box.appendChild(cReb);
 sec("轮回回廊","每轮 5 层 · 给轮回印记");
 const cEc=D("card");cEc.id="echoCard";
-const __e=echoState(),__f=__e.fl||0,__un=echoUnlock();
-let eh='<div class="row"><span>回廊进度</span><span style="color:#c48bff">'+(__un?(__f+"/"+ECHO_MAX+" 层"):"需 3 次轮回（现在 "+(S.reborN||0)+"）")+'</span></div>'+
+const __e=echoState(),__f=__e.fl||0,__n3=echoUnlock(),__un=__n3&&!!S.skyWin;
+let eh='<div class="row"><span>回廊进度</span><span style="color:#c48bff">'+(!__n3?("需 3 次轮回（现在 "+(S.reborN||0)+"）"):(!S.skyWin?"需先破界（碎天道）后再来":(__f+"/"+ECHO_MAX+" 层")))+'</span></div>'+
 '<div class="sub">每轮 5 层，强度随轮回次数 ×'+Math.round(echoScale()*100)/100+'；每层首通给轮回印记 ×1，第 5 层额外再给 2 枚。失败不推进也不扣印记，回廊进度只在本轮有效。</div>'+
 '<div class="row"><span>轮回印记</span><span style="color:#e0b34a">'+(S.imprint||0)+' 枚</span></div>'+
 '<div class="sub" style="margin-top:6px">各层特性（每层不同，逼你换打法）：</div>'+
@@ -4947,7 +4949,7 @@ ECHO_TRAITS.map((t,i)=>'<div class="row" style="padding:3px 0"><span style="colo
 cEc.innerHTML=eh;
 const eActs=D("acts");
 const eb=D("mini "+(__un&&__f<ECHO_MAX?"r":"off"));
-eb.textContent=__f>=ECHO_MAX?"本轮已全清":(__un?("挑战第 "+(__f+1)+" 层"):"未解锁");
+eb.textContent=__f>=ECHO_MAX?"本轮已全清":(__un?("挑战第 "+(__f+1)+" 层"):(!__n3?"未解锁":"需先破界"));
 if(__un&&__f<ECHO_MAX)eb.onclick=spawnEcho;
 eActs.appendChild(eb);cEc.appendChild(eActs);
 const iRows=IMPRINT_UP.map(u=>{const lv=impLv(u.k),full=lv>=u.cap,c=impCost(u.k);
@@ -5291,7 +5293,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.83";
+const VER="5.84";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

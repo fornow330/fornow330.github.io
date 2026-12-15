@@ -1,7 +1,7 @@
-version 5.83
+version 5.84
 built 2026-12-15
-bytes 418808
-md5 6a28447d73d3c1d93b8b48a12b86aef7
-source bytes 431697
-source_md5 500f0dbe01abd5633cfd9474659ca086
-changes 回廊每层三选一赐福：8条临时build，本轮有效，选完才进下一层
+bytes 419207
+md5 47b512a21f91d320cdfbc06bfb96d0bd
+source bytes 432098
+source_md5 722d55948f9fc3742238c88bda7448d5
+changes 全量审计修复：回春失效、待选赐福时刷怪、回廊暴击未封顶、五层完成提示顺序
