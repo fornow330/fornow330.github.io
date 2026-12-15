@@ -1,7 +1,7 @@
-version 5.89
+version 5.90
 built 2026-12-15
-bytes 440249
-md5 5cb89fb491a0100166e848edabaa047d
-source bytes 453655
-source_md5 c45486680695b3f499ee4ef576845375
-changes 第30次重启后新增世界损伤：每次崩溃+1层（封顶10），经验/灵晶/怪血/怪攻全面恶化
+bytes 440735
+md5 fd73202cbbd3e334a26837b0244660f4
+source bytes 454146
+source_md5 d0f2bb834b6593c8ea219dc06f273a2c
+changes 全量排查修正：崩溃重启保留轮回点与轮回商店；锋芒超60%暴击折暴伤；轮回点文案改下次结算

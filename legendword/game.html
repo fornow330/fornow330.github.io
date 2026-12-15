@@ -916,6 +916,7 @@ if(sysOn()){   // 系统商店：全境界生效；错误世界再叠一层乱�
 __st.atkMin=Math.round(__st.atkMin*sysShopMul("atk"));__st.atkMax=Math.round(__st.atkMax*sysShopMul("atk"));
 __st.hp=Math.round(__st.hp*sysShopMul("hp"));
 __st.crit=Math.max(0,Math.min(100,__st.crit+sysShopLv("crit")+errAdd("crit")));
+{const cad=reborShopLv("crit");if(cad){__st.crit+=cad;if(__st.crit>60){__st.cdmg=r1(__st.cdmg+(__st.crit-60)*2);__st.crit=60;}}}   // 突破 60% 的部分照旧折成暴伤
 __st.cdmg=r1(__st.cdmg+errAdd("cdmg"));
 __st.red=Math.min(70,r1(__st.red+sysShopLv("red")));
 }
@@ -958,6 +959,7 @@ if(sysOn()){   // 系统商店在破界后也生效
 __ws.atkMin=Math.round(__ws.atkMin*sysShopMul("atk"));__ws.atkMax=Math.round(__ws.atkMax*sysShopMul("atk"));
 __ws.hp=Math.round(__ws.hp*sysShopMul("hp"));
 __ws.crit=Math.max(0,Math.min(100,__ws.crit+sysShopLv("crit")+errAdd("crit")));
+{const cad=reborShopLv("crit");if(cad){__ws.crit+=cad;if(__ws.crit>60){__ws.cdmg=r1(__ws.cdmg+(__ws.crit-60)*2);__ws.crit=60;}}}
 __ws.cdmg=r1(__ws.cdmg+errAdd("cdmg"));__ws.red=Math.min(70,r1(__ws.red+sysShopLv("red")));
 }
 if(S.reborShop){
@@ -1872,12 +1874,13 @@ if(!S.errs.length){S.errs=errPick(Math.min(6,2+Math.floor(S.crashCount||0)));S.e
 save();render();renderSet();
 }
 function doCrashReset(){
-const keep={fixPts:(S.fixPts||0)+500,sysShop:S.sysShop||{},crashCount:Math.min(99,(S.crashCount||0)+1),imprint:Math.floor((S.imprint||0)*0.2),impUp:S.impUp||{}};
+const keep={fixPts:(S.fixPts||0)+500,sysShop:S.sysShop||{},crashCount:Math.min(99,(S.crashCount||0)+1),imprint:Math.floor((S.imprint||0)*0.2),impUp:S.impUp||{},reborPts:S.reborPts||0,reborShop:S.reborShop||{}};   // 轮回点与轮回商店也跨崩溃保留
 S=normalizeState(blank());
 S.sys=1;S.fixPts=keep.fixPts;S.sysShop=keep.sysShop;S.crashCount=keep.crashCount;S.imprint=keep.imprint;S.impUp=keep.impUp;
+S.reborPts=keep.reborPts;S.reborShop=keep.reborShop;
 S.lv=1+5*sysShopLv("lv");S.exp=0;S.hp=0;S.mp=0;
 S.errs=errPick(Math.min(6,2+S.crashCount));S.errK=0;S.errBatch=S.crashCount;
-S.reborW=0;S.reborT=Date.now();S.wnNext=0;
+S.reborW=0;S.reborT=Date.now();S.wnNext=0;S.corrupt=0;
 cur=null;S.mode="normal";S.hp=stats().hp;S.mp=maxMp();
 try{const ov=document.querySelector("#crashOv");if(ov&&ov.remove)ov.remove();}catch(e){}
 save();render();renderSet();goPanel("5");
@@ -5154,7 +5157,7 @@ rrb.textContent="重抽世界规则 "+((S.ruleReroll||0)===0?"(本轮免费)":"(
 if(S.reborN)actsB.appendChild(rrb);
 cReb.appendChild(actsB);box.appendChild(cReb);
 if(S.reborN){   // 轮回商店：跨轮回保留
-sec("轮回商店 · 断界","轮回点 "+(S.reborPts||0)+" · 每次轮回结算 "+reborGain());
+sec("轮回商店 · 断界","轮回点 "+(S.reborPts||0)+" · 下次结算约 +"+(reborGain()+10)+"（满 30 层）");
 const cRS=D("card");
 cRS.innerHTML='<div class="sub">轮回点只从「放弃一切重开」里来：每次轮回约 +'+reborGain()+'，第 5/10/15… 次再多 +15。这里买的等级永不随轮回清零，是唯一越轮回越强的东西。</div>'+
 REBOR_SHOP.map(u=>'<div class="row" style="padding:3px 0"><span>'+u.n+' <span class="muted">Lv'+reborShopLv(u.k)+'/'+u.cap+'</span><br><span class="sub">'+u.d+'</span></span><span style="color:'+(reborShopLv(u.k)>=u.cap?"#9be0a2":"#e0b34a")+'">'+(reborShopLv(u.k)>=u.cap?"已满":(reborShopCost(u.k)+" 点"))+'</span></div>').join("");
@@ -5519,7 +5522,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.89";
+const VER="5.90";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
