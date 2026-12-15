@@ -840,10 +840,10 @@ S.mjChain=0;S.trialReady=0;
 log("刷新打断了秘境连战，冷却已退回，可重新进第 1 层。","sys");
 }
 }
-function voidReady(){return S.realm===2&&S.lv>=VOID_LV&&Date.now()>=(S.voidReady||0);}
+function voidReady(){return S.realm===2&&S.lv>=gateLv(VOID_LV)&&Date.now()>=(S.voidReady||0);}
 function spawnVoid(){
 if(S.realm!==2){notice("虚空裂隙只在大世界开放。","warn");return;}
-if(S.lv<VOID_LV){notice("需 Lv"+VOID_LV+" 才可进入虚空裂隙。","warn");return;}
+if(S.lv<gateLv(VOID_LV)){notice("需 Lv"+gateLv(VOID_LV)+" 才可进入虚空裂隙。","warn");return;}
 const now=Date.now();
 if(now<(S.voidReady||0)){notice("裂隙未开，还要 "+Math.ceil(((S.voidReady||0)-now)/60000)+" 分钟。","warn");return;}
 if(!fightGuard())return;
@@ -1641,6 +1641,8 @@ function corruptSpMul(){return 1/(1+0.04*corruptLv());}    // 灵晶也漏得越
 function corruptMonMul(){return 1+0.04*corruptLv();}       // 怪物越来越硬
 function corruptAtkMul(){return 1+0.03*corruptLv();}
 function crashLv(){return Math.max(0,Math.min(10,Math.floor(S.crashCount||0)));}   // 第 30 次重启后：世界每崩一次就更破
+function gateCut(){return Math.min(0.4,0.08*crashLv());}   // 崩溃重启的遗产：等级门槛每崩一次提前 8%，封顶 40%
+function gateLv(n,st){const c=st?Math.max(0,Math.min(10,Math.floor(st.crashCount||0))):crashLv();return Math.max(1,Math.round(n*(1-Math.min(0.4,0.08*c))));}   // st 传入时按该存档算，normalize 期间全局 S 还没挂上
 function crashExpMul(){return 1/(1+0.12*crashLv());}
 function crashSpMul(){return 1/(1+0.10*crashLv());}
 function crashMonMul(){return 1+0.15*crashLv();}
@@ -2079,7 +2081,7 @@ notice("世界线已改写："+(it?it.n:""),"gold");
 save();render();
 }
 const FEAT_LV={off:500,spd:600,rpt:700,set:800,shop:900,pet:1000};
-function featOn(k){return S.realm===2&&S.lv>=(FEAT_LV[k]||9999);}
+function featOn(k){return S.realm===2&&S.lv>=gateLv(FEAT_LV[k]||9999);}
 const ART_SETS=[
 {k:"war",n:"战意",c:{2:{atkP:6},4:{hpP:8},6:{crit:6}}},
 {k:"ice",n:"玄冰",c:{2:{hpP:6},4:{atkP:6},6:{red:4}}},
@@ -2108,7 +2110,7 @@ function petAtkP(){return Math.min(40,petLv()*2);}                 // 灵宠被�
 function petHit(){const dmg=Math.round(worldStats().atkMin*0.10*(1+petLv()*0.06));return Math.max(1,dmg);}   // 每帧额外一口
 function petUpCost(){const lv=petLv();return Math.round(PET_C0*Math.pow(lv+1,1.25)*CONFIG.spiritRate);}
 function petUp(){
-if(!featOn("pet")){notice("灵宠助战在 Lv"+FEAT_LV.pet+" 解锁。","warn");return;}
+if(!featOn("pet")){notice("灵宠助战在 Lv"+gateLv(FEAT_LV.pet)+" 解锁。","warn");return;}
 if(petLv()>=PET_CAP){notice("灵宠已满 "+PET_CAP+" 级。","warn");return;}   // 原代码没有封顶判断，读档 normalize 才夹回 50，多花的灵晶直接蒸发
 const co=petUpCost();if((S.spirit||0)<co){notice("灵晶不够，升级灵宠需 "+nf(co)+"。","warn");return;}
 S.spirit-=co;S.pet=S.pet||{lv:0};S.pet.lv=Math.min(PET_CAP,petLv()+1);
@@ -2117,7 +2119,7 @@ notice("灵宠 Lv"+S.pet.lv+"：攻击 +"+petAtkP()+"%","gold");save();render();
 }
 function setSpeed(n){
 n=Math.max(1,Math.min(3,Math.floor(Number(n)||1)));
-if(n>1&&!featOn("spd")){notice("挂机倍速在 Lv"+FEAT_LV.spd+" 解锁。","warn");return;}
+if(n>1&&!featOn("spd")){notice("挂机倍速在 Lv"+gateLv(FEAT_LV.spd)+" 解锁。","warn");return;}
 S.speed=n;restartTimers();save();renderWorldGrow();toast("挂机倍速 "+n+"x","good");
 }
 const SHOP_POOL=[
@@ -2136,7 +2138,7 @@ S.shop={d:dk,it:it,got:{}};
 return S.shop;
 }
 function shopBuy(i){
-if(!featOn("shop")){notice("每日黑市在 Lv"+FEAT_LV.shop+" 解锁。","warn");return;}
+if(!featOn("shop")){notice("每日黑市在 Lv"+gateLv(FEAT_LV.shop)+" 解锁。","warn");return;}
 const sp=shopEnsure(),o=sp.it[i];if(!o||sp.got[i])return;
 if((S.spirit||0)<o.p){notice("灵晶不够，这件黑市货要 "+nf(o.p)+"。","warn");return;}
 S.spirit-=o.p;sp.got[i]=1;
@@ -2742,11 +2744,11 @@ if(nem){notice("宿敌寻仇：复仇 "+nt+" 重，掉落 ×"+(2+Math.min(3,nt))
 renderMon();
 }
 // 破界证道：大世界满级后的终极挑战，天道是本作天花板
-function canSky(){return S.realm===2&&S.lv>=1000;}
+function canSky(){return S.realm===2&&S.lv>=gateLv(1000);}
 function spawnHeaven(){
 if(S.realm!==2){notice("天道只回应大世界修士。","warn");return;}
 if(S.skyWin){notice("虚空已碎，天道不再现身。","warn");return;}   // 通关后还能反复点，每次白拿 2 万灵晶
-if(S.lv<levelCap()){notice("需先把大世界修到 Lv1000，再谈破界证道。","warn");return;}
+if(S.lv<levelCap()){notice("需先把大世界修到 Lv"+levelCap()+"，再谈破界证道。","warn");return;}
 if(S.deadEnd&&Date.now()<S.deadEnd){notice("肉身未稳，还需 "+Math.max(1,Math.ceil((S.deadEnd-Date.now())/1000))+" 秒才能再战天道。","warn");return;}
 if(cur&&cur.heaven&&cur.hp>0){notice("天道仍在头顶，先打完再说。","warn");return;}
 if(!fightGuard())return;   // 塔/秘境/虚空打到一半点天道，会把当前这战直接覆盖掉
@@ -3835,7 +3837,7 @@ if(S.worldEv&&!S.evAct)S.evAct={k:S.worldEv.k,n:0,goal:60,got:false};   // 导�
 if(Date.now()>=S.worldEvNext&&!worldEvNow())startWorldEvent();
 }
 const TOWER_MAX=50;
-function towerOpen(){return S.realm===2&&S.lv>=500;}
+function towerOpen(){return S.realm===2&&S.lv>=gateLv(500);}
 function towerFloorMlv(f){return Math.min(1000,500+(Math.max(1,f)-1)*10);}
 function towerAffs(f){return Math.min(5,2+Math.floor((Math.max(1,f)-1)/12.5));}
 function towerEndN(){return (S.tower.end||0);}
@@ -3982,7 +3984,7 @@ tip.textContent="每 10 级一层，共 50 层；首通给灵晶、强化材料�
 box.appendChild(tip);
 }
 function startTower(f){
-if(!towerOpen()){notice("500 级之后才能登上试炼塔。","warn");return;}
+if(!towerOpen()){notice("需 Lv"+gateLv(500)+" 才能登上试炼塔。","warn");return;}
 if(!fightGuard())return;
 const best=S.tower.best||0;
 if(f>TOWER_MAX&&best<TOWER_MAX){notice("先把 50 层试炼塔走完，浮屠塔才会开门。","warn");return;}
@@ -4350,8 +4352,8 @@ if(S.realm===0)return goalCache="目标：转生 "+Math.max(0,4-S.prestige)+" �
 if(S.realm===1)return goalCache="目标：Lv200 后挑战界门，打开大世界";
 if(!S.skyWin){
 if(S.lv<300)return goalCache="目标：Lv300 起可开天关（每日 3 次，30 秒限时）";
-if(S.lv<500)return goalCache="目标：Lv500 解锁试炼塔，50 层拿保底券与灵晶";
-if(S.lv<900)return goalCache="目标：Lv900 解锁虚空裂隙，打穿必掉专属灵器";
+if(S.lv<gateLv(500))return goalCache="目标：Lv"+gateLv(500)+" 解锁试炼塔，50 层拿保底券与灵晶";
+if(S.lv<gateLv(900))return goalCache="目标：Lv"+gateLv(900)+" 解锁虚空裂隙，打穿必掉专属灵器";
 return goalCache="目标：Lv1000 挑战天道，破界证道";
 }
 return goalCache="目标：虚空已碎，随便刷——灵晶、灵器、道行，想堆哪条堆哪条";
@@ -4472,7 +4474,7 @@ if(tp&&tp.style.display!=="none"&&S.tower){
 const left=Math.max(0,Math.ceil(((S.sweepReady||0)-now)/1000));
 if(left!==__swLeft){__swLeft=left;if(!updateSweepBtns(now,left))renderTowerList();}
 }else __swLeft=-1;
-if(S.realm===2&&S.lv>=VOID_LV){const vb=E("btnVoid");if(vb){
+if(S.realm===2&&S.lv>=gateLv(VOID_LV)){const vb=E("btnVoid");if(vb){
 const cd=Math.max(0,(S.voidReady||0)-now),txt=cd>0?("裂隙 "+Math.ceil(cd/60000)+"m"):"虚空裂隙";
 if(txt!==__voidTxt){__voidTxt=txt;vb.textContent=txt;}
 }}
@@ -4514,7 +4516,7 @@ cEl("btnBoss","btn gold"+(bLeft>0?" off":""));
 const tLeft=Math.max(0,Math.ceil(((S.trialReady||0)-Date.now())/1000));
 tEl("btnTrial",tLeft>0?("历练 "+tLeft+"s"):(S.realm===2?"历练副本（逐层）":"历练副本"));
 cEl("btnTower","btn"+(towerOpen()?"":" off"));
-tEl("btnTower",towerOpen()?("试炼塔 "+(S.tower.best||0)+"/50"):"试炼塔（500级）");
+tEl("btnTower",towerOpen()?("试炼塔 "+(S.tower.best||0)+"/50"):"试炼塔（"+gateLv(500)+"级）");
 showEl("btnTower",S.realm===2);
 showEl("evLine",S.realm===2);
 (function(){
@@ -4527,7 +4529,7 @@ tEl("btnTg",left0<=0?"天关 0/3":("天关 "+left0+"/3"));}
 const vdB=E("btnVoid");
 if(vdB){
 const cdV=Math.max(0,Math.ceil(((S.voidReady||0)-Date.now())/1000));
-const okV=voidReady(),showV=S.realm===2&&S.lv>=VOID_LV;
+const okV=voidReady(),showV=S.realm===2&&S.lv>=gateLv(VOID_LV);
 showEl("btnVoid",showV);
 cEl("btnVoid","mini "+(okV?"p":"off"));
 tEl("btnVoid",cdV>0?("裂隙 "+Math.ceil(cdV/60)+"m"):"虚空裂隙");
@@ -4987,13 +4989,13 @@ cMile.innerHTML='<div class="row"><span>已领 '+(Object.keys(got).length)+' / '
 box.appendChild(cMile);
 }
 if(!S.skyWin){   // 天道碎了以后这块整卡收起，成长页直接进穿帮档案
-sec("破界证道","Lv1000 · 天道");
+sec("破界证道","Lv"+gateLv(1000)+" · 天道");
 const cSky=D("card");
 cSky.innerHTML='<div class="row"><span style="color:#8a877e">天道挑战</span><span class="muted">难度 MAX</span></div>'+
-'<div class="sub">修到大世界 Lv1000 后可挑战天道。天道是本作天花板：血量按你自身战力堆到近乎打不动，一击约你半条命，失败不掉等级、不扣灵晶。</div>'+
-'<div class="sub">已尝试 '+(S.skyTries||0)+' 次'+(canSky()?"":"（未达 Lv1000，暂不可挑战）")+'</div>';
+'<div class="sub">修到大世界 Lv'+gateLv(1000)+' 后可挑战天道。天道是本作天花板：血量按你自身战力堆到近乎打不动，一击约你半条命，失败不掉等级、不扣灵晶。</div>'+
+'<div class="sub">已尝试 '+(S.skyTries||0)+' 次'+(canSky()?"":"（未达 Lv"+gateLv(1000)+"，暂不可挑战）")+'</div>';
 const acts0=D("acts");
-const b0=D("mini "+(canSky()?"r":"off"));b0.textContent=canSky()?"挑战天道":"需 Lv1000";
+const b0=D("mini "+(canSky()?"r":"off"));b0.textContent=canSky()?"挑战天道":"需 Lv"+gateLv(1000);
 b0.onclick=()=>{spawnHeaven();};
 acts0.appendChild(b0);
 cSky.appendChild(acts0);box.appendChild(cSky);
@@ -5203,12 +5205,12 @@ box.appendChild(cEc);
 sec("天工 · 500-1000","六项功能随等级逐步解锁");
 const cF=D("card");
 const fline=(n,lv,on,d)=>'<div class="row"><span>'+n+'</span><span style="color:'+(on?"#9be0a2":"#6b6870")+'">'+(on?"已开启":"需 Lv"+lv)+'</span></div><div class="sub">'+d+'</div>';
-cF.innerHTML=fline("① 离线战斗结算",FEAT_LV.off,featOn("off"),"离线按在线 60% 效率折算真实击杀：经验按同图怪物经验 ×0.5 入账，报告里单列击杀与战斗经验。")+
-fline("② 挂机倍速 1x/2x/3x",FEAT_LV.spd,featOn("spd"),"同一帧间隔内多跑几帧，掉率与灵晶口径不变，只省时间。")+
-fline("③ 装备图鉴 + 套装",FEAT_LV.set,featOn("set"),"已收录 "+dex2Count()+" 类装备与灵器；灵器自带战意/玄冰/焚天套装，2/4/6 件给共鸣加成（只算件数最多的一套）。")+
-fline("④ 每日轮换黑市",FEAT_LV.shop,featOn("shop"),"每天 3 件随机货，灵晶结算，买过即售罄，隔日重开。")+
-fline("⑤ 灵宠助战",FEAT_LV.pet,featOn("pet"),"灵宠每帧补一口伤害：面板被动 +2%/级（20 级即到 +40% 上限，之后每级只加撕咬伤害），50 级封顶。")+
-fline("⑥ 收益报表",FEAT_LV.rpt,featOn("rpt"),"本档挂机与今日产出，按分钟折算时均；关页面只清本次统计，不影响已入账。");
+cF.innerHTML=fline("① 离线战斗结算",gateLv(FEAT_LV.off),featOn("off"),"离线按在线 60% 效率折算真实击杀：经验按同图怪物经验 ×0.5 入账，报告里单列击杀与战斗经验。")+
+fline("② 挂机倍速 1x/2x/3x",gateLv(FEAT_LV.spd),featOn("spd"),"同一帧间隔内多跑几帧，掉率与灵晶口径不变，只省时间。")+
+fline("③ 装备图鉴 + 套装",gateLv(FEAT_LV.set),featOn("set"),"已收录 "+dex2Count()+" 类装备与灵器；灵器自带战意/玄冰/焚天套装，2/4/6 件给共鸣加成（只算件数最多的一套）。")+
+fline("④ 每日轮换黑市",gateLv(FEAT_LV.shop),featOn("shop"),"每天 3 件随机货，灵晶结算，买过即售罄，隔日重开。")+
+fline("⑤ 灵宠助战",gateLv(FEAT_LV.pet),featOn("pet"),"灵宠每帧补一口伤害：面板被动 +2%/级（20 级即到 +40% 上限，之后每级只加撕咬伤害），50 级封顶。")+
+fline("⑥ 收益报表",gateLv(FEAT_LV.rpt),featOn("rpt"),"本档挂机与今日产出，按分钟折算时均；关页面只清本次统计，不影响已入账。");
 const fa=D("acts");
 if(featOn("spd"))[1,2,3].forEach(n=>{const b=D("mini "+(S.speed===n?"y":"b"));b.textContent=n+"x";b.onclick=()=>setSpeed(n);fa.appendChild(b);});
 if(featOn("pet")){const full=petLv()>=PET_CAP;const b=D("mini "+(full?"off":"y"));b.textContent=full?("灵宠 Lv"+petLv()+" 已满级"):("灵宠升级 · "+nf(petUpCost()));b.onclick=petUp;fa.appendChild(b);}
@@ -5522,7 +5524,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.90";
+const VER="5.91";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5839,7 +5841,7 @@ st.uiMode=(st.uiMode==="dense"||st.uiMode==="big")?st.uiMode:"normal";
 st.mode="normal";   // 存档里的战斗模式没有对应 cur，读档后就该回常规
 st.rate={g:num(st.rate.g,0,0,1e7),e:num(st.rate.e,0,0,1e7),sp:num(st.rate.sp,0,0,1e7)};
 st.speed=Math.floor(num(st.speed,1,1,3));   // 挂机倍速跟着存档走，脏值别让 tick 连跑几千帧
-if(st.realm!==2||st.lv<FEAT_LV.spd)st.speed=1;   // 没解锁倍速的档（含改档）一律回 1x，别让倍速白嫖
+if(st.realm!==2||st.lv<gateLv(FEAT_LV.spd,st))st.speed=1;   // 没解锁倍速的档（含改档）一律回 1x，别让倍速白嫖
 st.dex2=(st.dex2&&typeof st.dex2==="object")?st.dex2:{};Object.keys(st.dex2).forEach(k=>{st.dex2[k]=Math.floor(num(st.dex2[k],1,1));});
 st.pet=(st.pet&&typeof st.pet==="object")?{lv:Math.floor(num(st.pet.lv,0,0,50))}:{lv:0};   // 灵宠 50 级封顶
 if(st.shop&&typeof st.shop==="object"&&Array.isArray(st.shop.it)){st.shop.d=typeof st.shop.d==="string"?st.shop.d:"";st.shop.it=st.shop.it.filter(o=>o&&SHOP_POOL.some(p0=>p0.k===o.k)).slice(0,3);st.shop.got=(st.shop.got&&typeof st.shop.got==="object")?st.shop.got:{};}else st.shop=null;
@@ -6395,6 +6397,7 @@ const cSys=D("card");
 const prog=Math.min(100,Math.round((S.errK||0)/ERR_NEED*100));
 let eh='<div class="row"><span>世界错误</span><span style="color:#ff7b7b">'+(S.errs||[]).length+' 条 · 已崩溃 '+((S.crashCount||0))+' 次</span></div>'+
 '<div class="sub">每击杀一只怪推进「错误定位」（当前 '+prog+'%，满 100% 可修复）。修好一条给 '+ (300+50*Math.floor(S.errBatch||0)) +' 修复点；清空一批后会再冒出新的一批。任何正常玩法（杀怪/升级/巡检/轮回/回廊）都给修复点。</div>'+
+'<div class="sub" style="color:#9be0a2">遗产权限：崩溃重启让等级门槛提前 '+Math.round(gateCut()*100)+'%（封顶 40%）——试炼塔 Lv'+gateLv(500)+'、虚空/黑市 Lv'+gateLv(900)+'、破界 Lv'+gateLv(1000)+'，天工六项同步提前。越崩越早解锁，代价是世界更难练。</div>'+
 '<div class="sub" style="color:#ff9d9d">世界损伤 '+crashLv()+' 层（每次崩溃 +1，封顶 10）：经验 ×'+(Math.round(crashExpMul()*100)/100)+'、灵晶 ×'+(Math.round(crashSpMul()*100)/100)+'、怪物生命 ×'+(Math.round(crashMonMul()*100)/100)+'、怪物攻击 ×'+(Math.round(crashAtkMul()*100)/100)+'。重启后的世界成长速度大幅下降，只能靠修复点商店（经验补丁/灵晶回收）往回补。</div>'+
 (S.errs||[]).map(k=>{const e=SYS_ERRORS.find(x=>x.k===k)||{};return '<div class="row" style="padding:4px 0"><span style="color:#ff9d9d">'+e.n+'<br><span class="sub">'+e.d+'</span></span><span class="sub" style="color:'+(errReady()?"#9be0a2":"#8a877e")+'">'+prog+'%</span></div>';}).join("");
 cSys.innerHTML=eh;
@@ -6440,7 +6443,7 @@ spawnBoss();S.bossReady=now+90000;S.hp=stats().hp;S.mp=maxMp();render();save(); 
 };
 $("#btnTrial").onclick=doTrial;
 $("#btnTower").onclick=()=>{
-if(!towerOpen()){notice("500 级之后才能登上试炼塔。","warn");return;}
+if(!towerOpen()){notice("需 Lv"+gateLv(500)+" 才能登上试炼塔。","warn");return;}
 renderTowerList();
 $("#towerPanel").style.display="block";
 $("#towerPanel").scrollIntoView&&$("#towerPanel").scrollIntoView({behavior:"smooth",block:"nearest"});

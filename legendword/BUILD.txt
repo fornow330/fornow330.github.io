@@ -1,7 +1,7 @@
-version 5.90
+version 5.91
 built 2026-12-15
-bytes 440735
-md5 fd73202cbbd3e334a26837b0244660f4
-source bytes 454146
-source_md5 d0f2bb834b6593c8ea219dc06f273a2c
-changes 全量排查修正：崩溃重启保留轮回点与轮回商店；锋芒超60%暴击折暴伤；轮回点文案改下次结算
+bytes 441685
+md5 782b9d562891e713364b16bc879ae589
+source bytes 455099
+source_md5 1537e90437d67932c346168b4497b9a1
+changes 重启遗产：每崩溃1次等级门槛提前8%（封顶40%），试炼塔/虚空/破界/天工六项提前开放
