@@ -1603,6 +1603,15 @@ save();render();
 },"确认轮回");
 }
 const ECHO_MAX=5;
+const ECHO_TRAITS=[
+{k:"plain",n:"试炼",d:"无额外特性，检验你的正面强度。"},
+{k:"thorn",n:"荆棘",d:"你打它的每一刀有 12% 反弹回来（单次最多扣你 0.5% 生命上限，击杀那刀不反）。"},
+{k:"regen",n:"自愈",d:"每秒回复自身最大生命 3%，爆发不足就会被它耗死。"},
+{k:"critlock",n:"封脉",d:"你的暴击率被压到两成，暴击流在这一层要换打法。"},
+{k:"echo",n:"残响",d:"首次跌破半血时回到六成血，并攻击 +15%，一场只触发一次。"}
+];
+function echoTraitOf(f){return ECHO_TRAITS[Math.max(1,Math.min(ECHO_MAX,Math.floor(f||1)))-1]||ECHO_TRAITS[0];}
+function echoCritPct(crit,e){return (crit||8)*((e==="critlock")?0.2:1);}   // 回廊·封脉：暴击率压到两成
 const IMPRINT_UP=[
 {k:"atk",n:"屠戮印记",d:"每级 +1% 攻击",cap:20},
 {k:"hp",n:"铁壁印记",d:"每级 +1% 生命",cap:20},
@@ -1647,13 +1656,15 @@ if(e.fl>=ECHO_MAX){notice("本轮回廊 5 层已经走完，下次轮回再开�
 const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
 const hp=Math.round(Math.max(8e5,per*32*(1+0.38*f)*echoScale()));
 const atk=Math.round(Math.min(st.hp*0.85,st.hp*(0.16+0.035*f)*echoScale()));
-cur={name:"回廊·第"+f+"层",lv:1000+f,boss:true,echo:f,ele:curMap().ele,
+const tr=echoTraitOf(f);
+cur={name:"回廊·第"+f+"层",lv:1000+f,boss:true,echo:f,etrait:tr.k,regenAt:0,dualUsed:0,ele:curMap().ele,
 hp,maxhp:hp,atkMin:atk,atkMax:atk*1.05,def:Math.round(st.atkMax*0.5*(1+0.05*f)),exp:0,gold:0,poison:0,poisonDps:0};
 S.mode="boss";S.hp=st.hp;S.mp=maxMp();S.deadEnd=0;
 try{const lg=$("#log");if(lg)lg.innerHTML="";logBuf=[];logPending=[];}catch(err){}
 goPanel("0");
-log("【轮回回廊】第 "+f+"/"+ECHO_MAX+" 层的回声挡在面前：生命 "+nf(hp)+"，一击 "+nf(atk)+"。","boss");
-notice("回廊第 "+f+" 层开始：通过得轮回印记 ×1","warn");
+log("【轮回回廊】第 "+f+"/"+ECHO_MAX+" 层【"+tr.n+"】挡在面前：生命 "+nf(hp)+"，一击 "+nf(atk)+"。","boss");
+log("【特性 · "+tr.n+"】"+tr.d,"sys");
+notice("回廊第 "+f+" 层【"+tr.n+"】开始：通过得轮回印记 ×1","warn");
 renderMon();render();save();
 }
 function gotoEchoCard(){
@@ -2606,7 +2617,7 @@ if(!st)st=stats();
 let dmg=rnd(st.atkMin,st.atkMax)+st.fix+st.ele;
 dmg*=1+st.amp/100;
 let tag="挥砍";
-if(Math.random()*100<(st.crit||8)){dmg*=1.9+(st.cdmg||0)/100;tag="暴击！";}   // 暴击不再只在破界后生效：前期点暴击也要有反馈
+if(Math.random()*100<echoCritPct(st.crit,cur&&cur.echo?cur.etrait:"")){dmg*=1.9+(st.cdmg||0)/100;tag="暴击！";}   // 暴击不再只在破界后生效：前期点暴击也要有反馈
 if(Math.random()*100<procChance(st.luck)){dmg*=strikeMul();tag=tag==="暴击！"?"暴击·致命一击！":"致命一击！";}
 let fire=false;
 if((forceFire||CONFIG.autoCast)&&Date.now()>=(S.fireReady||0)&&S.mp>=SKILLS.fire.mp){
@@ -2623,6 +2634,15 @@ log("【护盾】抵消了 "+ab+" 点伤害。","sys");
 }
 cur.hp-=dmg;
 log("你对【"+cur.name+"】"+tag+"，造成 "+dmg+" 伤害。",tag==="致命一击！"?"gold":(fire?"good":""));
+if(cur&&cur.echo&&cur.hp>0&&cur.etrait==="echo"&&!cur.dualUsed&&cur.hp<=cur.maxhp*0.5){
+cur.dualUsed=1;cur.hp=Math.round(cur.maxhp*0.6);cur.atkMin=Math.round(cur.atkMin*1.15);cur.atkMax=Math.round(cur.atkMax*1.15);
+log("【残响】回廊守卫跌破半血，残影重聚：生命回到六成，攻击 +15%。","boss");
+}
+if(cur&&cur.echo&&cur.hp>0&&cur.etrait==="thorn"&&dmg>0){
+const rb=Math.max(1,Math.min(Math.round(dmg*0.12),Math.round(st.hp*0.005)));
+S.hp=Math.max(1,S.hp-rb);   // 反伤不致死，跟词缀荆棘同口径
+if(!cur.thornTick||tickN-cur.thornTick>=6){cur.thornTick=tickN;log("【荆棘】回廊守卫反弹 "+rb+" 伤害。","warn");}
+}
 const vampN=awakePct("vamp");
 if(vampN>0){
 const heal=Math.round(dmg*0.08*vampN);   // 每多一件嗜血就多 8%，原来叠两件也只回 8%
@@ -2647,6 +2667,14 @@ function monsterAttack(second,st){
 if(!cur||cur.hp<=0)return;   // 先判活：怪已死还记一次「被打」，塔的受击统计会虚高
 if(S.hp<=0)return;   // 自己已经倒下，别再打一次尸
 if(!st)st=stats();
+if(cur.echo&&cur.etrait==="regen"&&cur.hp<cur.maxhp){
+const now=Date.now(),last=cur.regenAt||0;
+if(now-last>=1000){
+cur.regenAt=now;
+const heal=Math.min(cur.maxhp-cur.hp,Math.round(cur.maxhp*0.03));
+cur.hp+=heal;log("【自愈】回廊守卫回复 "+nf(heal)+" 生命（"+Math.round(cur.hp/cur.maxhp*100)+"%）。","boss");
+}
+}
 const af=cur.affs||[];
 let dmg=rnd(cur.atkMin,cur.atkMax)-rnd(st.defMin,st.defMax)*0.6;
 if(af.indexOf("rage")>=0&&cur.hp<cur.maxhp*0.35)dmg*=1.6;
@@ -2735,7 +2763,7 @@ let got=1;if(f>=ECHO_MAX)got=3;   // 通关最后一层多给 2 枚
 S.imprint=(S.imprint||0)+got;e.got=(e.got||0)+got;
 log("【轮回回廊】第 "+f+"/"+ECHO_MAX+" 层踏破：轮回印记 +"+got+"（共 "+(S.imprint||0)+" 枚）。"+(f>=ECHO_MAX?"本轮回廊已全清。":""),"gold");
 notice("回廊第 "+f+" 层通过：轮回印记 +"+got,"gold");
-checkAch();spawn();render();saveThrottled();gotoEchoCard();return;
+checkAch();if(f>=ECHO_MAX)spawn();render();saveThrottled();gotoEchoCard();return;   // 未全清时不刷野怪，回成长页可直接点下一层
 }
 if(cur&&cur.warden){
 const lv=(typeof cur.wardenLv==="number")?cur.wardenLv:wardenLv(),rw=wardenReward();
@@ -4872,7 +4900,9 @@ const cEc=D("card");cEc.id="echoCard";
 const __e=echoState(),__f=__e.fl||0,__un=echoUnlock();
 let eh='<div class="row"><span>回廊进度</span><span style="color:#c48bff">'+(__un?(__f+"/"+ECHO_MAX+" 层"):"需 3 次轮回（现在 "+(S.reborN||0)+"）")+'</span></div>'+
 '<div class="sub">每轮 5 层，强度随轮回次数 ×'+Math.round(echoScale()*100)/100+'；每层首通给轮回印记 ×1，第 5 层额外再给 2 枚。失败不推进也不扣印记，回廊进度只在本轮有效。</div>'+
-'<div class="row"><span>轮回印记</span><span style="color:#e0b34a">'+(S.imprint||0)+' 枚</span></div>';
+'<div class="row"><span>轮回印记</span><span style="color:#e0b34a">'+(S.imprint||0)+' 枚</span></div>'+
+'<div class="sub" style="margin-top:6px">各层特性（每层不同，逼你换打法）：</div>'+
+ECHO_TRAITS.map((t,i)=>'<div class="row" style="padding:3px 0"><span style="color:'+(__un&&i===__f?"#e0b34a":(i<__f?"#6b6870":"#cfc9c0"))+'">第 '+(i+1)+' 层 · '+t.n+'</span><span class="sub" style="text-align:right;max-width:62%">'+t.d+'</span></div>').join('');
 cEc.innerHTML=eh;
 const eActs=D("acts");
 const eb=D("mini "+(__un&&__f<ECHO_MAX?"r":"off"));
@@ -5213,7 +5243,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.81";
+const VER="5.82";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

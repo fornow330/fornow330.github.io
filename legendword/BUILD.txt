@@ -1,7 +1,7 @@
-version 5.81
+version 5.82
 built 2026-12-15
-bytes 413314
-md5 a6b8db2c85767afc0424cec70d9442dc
-source bytes 426099
-source_md5 95e9db138df7edcee00da84a90de7e38
-changes 轮回深化：新增轮回回廊5层与轮回印记永久天赋，世界规则每轮1次免费重抽
+bytes 415675
+md5 8c2190cbc494705b4abd3eb13842ffdb
+source bytes 428504
+source_md5 aeed9a5e8b16cecd9938fda0517a95da
+changes 回廊五层五种特性：试炼/荆棘/自愈/封脉/残响，清层不再刷野怪
