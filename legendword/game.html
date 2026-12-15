@@ -1634,6 +1634,7 @@ save();render();
 }
 function corruptLv(){return Math.max(0,Math.min(30,Math.floor(Math.max(S.corrupt||0,S.reborN||0))));}   // 每轮回一层，世界多一道裂缝
 function corruptExpMul(){return 1/(1+0.05*corruptLv());}   // 经验越来越难拿
+function corruptSpMul(){return 1/(1+0.04*corruptLv());}    // 灵晶也漏得越来越多
 function corruptMonMul(){return 1+0.04*corruptLv();}       // 怪物越来越硬
 function corruptAtkMul(){return 1+0.03*corruptLv();}
 function reborGain(){const n=(S.reborN||0)+1;return 40+Math.floor(n/5)*10+((S.reborW||0)>=30?10:0);}
@@ -3138,7 +3139,7 @@ const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const rl=domainRule(curMap());
 const tideCap=worldEvNow()==="tide"&&S.lv>=levelCap()?1.3:1;   // 满级后灵潮的经验加成吃不到，改成灵晶 +30%，别让一场事件白开
 let sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*tideCap*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?5:1)*cogMul("sp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))));
-sp=Math.round(sp*editMul("sp")*rrMul("sp")*impMul("sp")*sysShopMul("sp")*errMul("sp")*(S.reborShop?reborShopMul("sp"):1));   // 世界线·丰饶 + 轮回规则 + 系统回收 + 错误漏算 + 轮回财路
+sp=Math.round(sp*editMul("sp")*rrMul("sp")*impMul("sp")*sysShopMul("sp")*errMul("sp")*(S.reborShop?reborShopMul("sp"):1)*corruptSpMul());   // 世界线·丰饶 + 轮回规则 + 系统回收 + 错误漏算 + 轮回财路
 S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
 const rich=!!(cur.affs&&cur.affs.length);
@@ -5134,7 +5135,7 @@ const __rr=reborRule(),__n=(S.reborN||0),__next=5-Math.floor(__n/5)*5;
 cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bff">'+__n+' 次 · 灵晶/经验 +'+(__n*15)+'% · 全属性 +'+reborMilePct()+'%</span></div>'+
 '<div class="sub">轮回是「放弃一切，从 Lv200 从零开始」：装备、灵器、道行、灵宠、认知与认知商店、淬体、巡检层数、印记、天赋、灵晶/金币/材料全部清零。只带走基本灵晶、<b style="color:#e0b34a">轮回点</b>与<b style="color:#e0b34a">轮回商店</b>的永久等级。</div>'+
 '<div class="sub">世界硬度：怪物生命/攻击 ×'+(Math.round(reborScale()*100)/100)+'（每轮回 +6%），巡检同步变硬。</div>'+
-'<div class="sub" style="color:#ff9d9d">世界异常 '+(corruptLv())+' 层：经验 ×'+(Math.round(corruptExpMul()*100)/100)+'、怪物生命 ×'+(Math.round(corruptMonMul()*100)/100)+'、怪物攻击 ×'+(Math.round(corruptAtkMul()*100)/100)+'。每轮回一层，越往后越难练。</div>'+
+'<div class="sub" style="color:#ff9d9d">世界异常 '+(corruptLv())+' 层（每次轮回 +1、可叠加、封顶 30）：经验 ×'+(Math.round(corruptExpMul()*100)/100)+'、灵晶 ×'+(Math.round(corruptSpMul()*100)/100)+'、怪物生命 ×'+(Math.round(corruptMonMul()*100)/100)+'、怪物攻击 ×'+(Math.round(corruptAtkMul()*100)/100)+'。越轮回越难练、越难攒，只能靠轮回商店往回补。</div>'+
 (__n?'<div class="sub" style="color:#e0b34a">本轮世界规则【'+(__rr?__rr.n:"待定")+'】：'+(__rr?__rr.d:"下一轮开始时随机抽取")+'</div>':'')+
 '<div class="sub">'+(__n&&__n%5===0?'刚过里程碑，下一档在第 '+((Math.floor(__n/5)+1)*5)+' 次':'下一次里程碑：第 '+((Math.floor(__n/5)+1)*5)+' 次轮回（还差 '+__next+' 次）')+'；每 5 次额外给 15 轮回点，并永久全属性 +2%（封顶 +10%）。</div>'+
 '<div class="sub">本轮巡检：'+(S.reborN?((S.reborW||0)+"/30 层"):(wardenLv()+"/30 层"))+(S.skyWin?(Date.now()-(S.reborT||0)>=REBOR_MIN_MS?"　已满 2 小时 ✓":"　还需 "+Math.ceil((REBOR_MIN_MS-(Date.now()-(S.reborT||0)))/60000)+" 分钟"):"")+'</div>'+
@@ -5511,7 +5512,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.87";
+const VER="5.88";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}

@@ -1,7 +1,7 @@
-version 5.87
+version 5.88
 built 2026-12-15
-bytes 438987
-md5 98f88c2436359de82b2004bdd58932e9
-source bytes 452388
-source_md5 dff458ef8a7f9b978defd59db227a22c
-changes 轮回改为放弃一切从Lv200从零开始；新增轮回点与轮回商店；世界异常逐轮加深；取消巡检4分钟冷却
+bytes 439216
+md5 a81d4de12c58745881596e77487a6dcf
+source bytes 452617
+source_md5 4703e7d209cd21d07c5dee0e6683ba5d
+changes 世界异常叠加灵晶衰减：经验×1/(1+0.05层)、灵晶×1/(1+0.04层)、怪血/怪攻随层递增，封顶30层
