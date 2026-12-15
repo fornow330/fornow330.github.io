@@ -481,7 +481,7 @@ else if(got>1){log("◆ 境界里程碑一次补齐 "+got+" 档：灵晶 +"+nf(s
 function gainExp(x){
 if(!(x>0))return 0;
 if(S.realm===2&&authorMul("exp"))x=Math.round(x*5);   // 作者权限：经验 ×5
-if(S.realm===2&&S.skyWin)x=Math.round(x*cogMul("exp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0)));   // 第 0 层：记忆固化 + 巡检里程碑 + 轮回加成
+if(S.realm===2&&S.skyWin)x=Math.round(x*cogMul("exp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))*impMul("exp"));   // 第 0 层：记忆固化 + 巡检里程碑 + 轮回加成
 S.exp+=x;const up=levUp();
 if(S.lv>=levelCap()&&S.exp>need(S.lv))S.exp=need(S.lv);   // 满级后经验别再无限堆，存档会越写越大
 return up;
@@ -926,10 +926,10 @@ awAtk*=12;awHp*=15;
 const dkp=dkp0*(1+xmPct()/100);
 const dpA=dpMile("atk")*3,dpD=dpMile("def")*3,dpH=dpMile("hpm")*3,dpC=dpMile("crit")*10;
 atk=Math.round(atk*(1+(ab.atkp||0)/100+awAtk/100+rs.atkP/100+dpA/100+(ss.atkP||0)/100+petP/100)*dkp);
-atk=Math.round(atk*cogMul("atk")*voidMul()*voidDexMul()*(authorMul("atk")?1.8:1)*(1+reborMilePct()/100));   // 每 5 次轮回：全属性 +2%
+atk=Math.round(atk*cogMul("atk")*voidMul()*voidDexMul()*(authorMul("atk")?1.8:1)*(1+reborMilePct()/100)*impMul("atk"));   // 每 5 次轮回全属性 +2% + 屠戮印记
 def=Math.round(def*(1+(ab.defp||0)/100+rs.defP/100+dpD/100)*dkp);
 hpm=Math.round(hpm*(1+(ab.hpp||0)/100+awHp/100+rs.hpP/100+dpH/100+(ss.hpP||0)/100)*dkp);
-hpm=Math.round(hpm*cogMul("hp")*voidMul()*voidDexMul()*(authorMul("atk")?1.8:1)*(1+reborMilePct()/100));
+hpm=Math.round(hpm*cogMul("hp")*voidMul()*voidDexMul()*(authorMul("atk")?1.8:1)*(1+reborMilePct()/100)*impMul("hp"));
 const __ws={atkMin:Math.round(atk*0.9),atkMax:Math.round(atk*1.1),defMin:Math.round(def),defMax:Math.round(def*1.15),
 hp:Math.round(hpm),spd:6,luck:Math.min(12,Math.round((5+(ab.luck||0))*10)/10),luckRes:4,
 fix:Math.round(ab.fix||0),amp:r1((ab.amp||0)+rs.amp+(ss.amp||0)),red:Math.min(70,r1((ab.red||0)+rs.red+dpMile("def")*2+(ss.red||0))),ele:0,
@@ -1587,6 +1587,7 @@ S.reborN=n;
 S.realm=1;enterWorld();   // 复用界门的封印流程：等级回 200、旧世界装备与养成封在身后
 S.realm=2;S.wardenLv=w;S.wardenMax=wmax;   // enterWorld 不会动这些，仍显式恢复一次防以后改动
 S.reborRule=REBOR_RULES[Math.floor(Math.random()*REBOR_RULES.length)].k;   // 每轮重抽一条世界规则
+S.ruleReroll=0;S.echo={cyc:n,fl:0,got:0};   // 新一轮：免费重抽机会与回廊进度都重置
 riftState();
 const rule=reborRule();
 if(n%5===0){   // 每 5 次轮回：里程碑（大额灵晶 + 券 + 认知），另加永久全属性 +2%
@@ -1600,6 +1601,63 @@ log("【轮回】第 "+n+" 次重启世界：大世界从 Lv200 重开，第 0 �
 notice("★ 第 "+n+" 次轮回开始：永久收益 +"+(n*15)+"%","gold");
 save();render();
 },"确认轮回");
+}
+const ECHO_MAX=5;
+const IMPRINT_UP=[
+{k:"atk",n:"屠戮印记",d:"每级 +1% 攻击",cap:20},
+{k:"hp",n:"铁壁印记",d:"每级 +1% 生命",cap:20},
+{k:"sp",n:"贪婪印记",d:"每级 +1% 打怪灵晶",cap:20},
+{k:"exp",n:"悟道印记",d:"每级 +1% 经验",cap:20}
+];
+function echoUnlock(){return (S.reborN||0)>=3;}
+function echoState(){const n=S.reborN||0;if(!S.echo||typeof S.echo!=="object"||S.echo.cyc!==n)S.echo={cyc:n,fl:0,got:0};return S.echo;}
+function echoScale(){return 1+0.15*(S.reborN||0);}
+function impLv(k){const u=IMPRINT_UP.find(x=>x.k===k);if(!u)return 0;return Math.max(0,Math.min(u.cap,Math.floor((S.impUp&&S.impUp[k])||0)));}
+function impMul(k){return 1+0.01*impLv(k);}
+function impCost(k){return 1+Math.floor(impLv(k)/5);}
+function impBuy(k){
+const u=IMPRINT_UP.find(x=>x.k===k);if(!u)return;
+if(impLv(k)>=u.cap){notice(u.n+"已满 "+u.cap+" 级。","warn");return;}
+const c=impCost(k);
+if((S.imprint||0)<c){notice("轮回印记不够，需要 "+c+" 枚（现在 "+(S.imprint||0)+"）。","warn");return;}
+S.imprint-=c;S.impUp=S.impUp||{};S.impUp[k]=impLv(k)+1;
+notice(u.n+" 升到 Lv"+S.impUp[k]+"："+u.d.replace("每级","每级仍")+"（现 +"+impLv(k)+"%）。","good");
+log("【轮回印记】"+u.n+" Lv"+S.impUp[k]+"，花费 "+c+" 枚，剩 "+(S.imprint||0)+"。","gold");
+save();renderGrow();
+}
+function rerollRule(){
+if(!S.reborN){notice("先完成一次轮回，才有本轮世界规则可换。","warn");return;}
+if(!reborRule())return;
+const used=Math.floor(S.ruleReroll||0),cost=used===0?0:15000;
+if((S.spirit||0)<cost){notice("重抽世界规则需要 "+nf(cost)+" 灵晶。","warn");return;}
+S.spirit-=cost;S.ruleReroll=used+1;
+const pool=REBOR_RULES.filter(x=>x.k!==S.reborRule);
+S.reborRule=pool[Math.floor(Math.random()*pool.length)].k;
+const r=reborRule();
+notice("世界规则重抽为【"+r.n+"】："+r.d+(cost?"（花费 "+nf(cost)+" 灵晶）":"（本轮免费一次）"),"gold");
+save();renderGrow();
+}
+function spawnEcho(){
+if(!S.skyWin){notice("回廊只对破界后的修士开放。","warn");return;}
+if(!echoUnlock()){notice("轮回回廊需要先完成 3 次轮回（现在 "+(S.reborN||0)+" 次）。","warn");return;}
+if(cur&&cur.hp>0&&cur.echo){notice("回廊守卫还在场，先打完。","warn");return;}
+if(!fightGuard())return;
+const st=stats(),e=echoState(),f=Math.min(ECHO_MAX,e.fl+1);
+if(e.fl>=ECHO_MAX){notice("本轮回廊 5 层已经走完，下次轮回再开。","warn");return;}
+const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
+const hp=Math.round(Math.max(8e5,per*32*(1+0.38*f)*echoScale()));
+const atk=Math.round(Math.min(st.hp*0.85,st.hp*(0.16+0.035*f)*echoScale()));
+cur={name:"回廊·第"+f+"层",lv:1000+f,boss:true,echo:f,ele:curMap().ele,
+hp,maxhp:hp,atkMin:atk,atkMax:atk*1.05,def:Math.round(st.atkMax*0.5*(1+0.05*f)),exp:0,gold:0,poison:0,poisonDps:0};
+S.mode="boss";S.hp=st.hp;S.mp=maxMp();S.deadEnd=0;
+try{const lg=$("#log");if(lg)lg.innerHTML="";logBuf=[];logPending=[];}catch(err){}
+goPanel("0");
+log("【轮回回廊】第 "+f+"/"+ECHO_MAX+" 层的回声挡在面前：生命 "+nf(hp)+"，一击 "+nf(atk)+"。","boss");
+notice("回廊第 "+f+" 层开始：通过得轮回印记 ×1","warn");
+renderMon();render();save();
+}
+function gotoEchoCard(){
+try{goPanel("3");const c=document.querySelector("#echoCard");if(c&&c.scrollIntoView)c.scrollIntoView({block:"center",behavior:"smooth"});}catch(err){}
 }
 function canWarden(){return !!(S.skyWin&&(rwState().ins||0)>=0);}
 function wardenLv(){return Math.max(0,Math.floor(S.wardenLv||0));}
@@ -2669,6 +2727,16 @@ const cd=$("#skyCD");if(cd)cd.textContent=String(left);
 },1000);
 }
 function winMonster(){
+if(cur&&cur.echo){
+const f=cur.echo,e=echoState();
+S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
+e.fl=Math.max(e.fl,f);
+let got=1;if(f>=ECHO_MAX)got=3;   // 通关最后一层多给 2 枚
+S.imprint=(S.imprint||0)+got;e.got=(e.got||0)+got;
+log("【轮回回廊】第 "+f+"/"+ECHO_MAX+" 层踏破：轮回印记 +"+got+"（共 "+(S.imprint||0)+" 枚）。"+(f>=ECHO_MAX?"本轮回廊已全清。":""),"gold");
+notice("回廊第 "+f+" 层通过：轮回印记 +"+got,"gold");
+checkAch();spawn();render();saveThrottled();gotoEchoCard();return;
+}
 if(cur&&cur.warden){
 const lv=(typeof cur.wardenLv==="number")?cur.wardenLv:wardenLv(),rw=wardenReward();
 S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
@@ -2795,7 +2863,7 @@ const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const rl=domainRule(curMap());
 const tideCap=worldEvNow()==="tide"&&S.lv>=levelCap()?1.3:1;   // 满级后灵潮的经验加成吃不到，改成灵晶 +30%，别让一场事件白开
 let sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*tideCap*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?5:1)*cogMul("sp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))));
-sp=Math.round(sp*editMul("sp")*rrMul("sp"));   // 世界线·丰饶 + 本轮轮回规则
+sp=Math.round(sp*editMul("sp")*rrMul("sp")*impMul("sp"));   // 世界线·丰饶 + 本轮轮回规则
 S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
 const rich=!!(cur.affs&&cur.affs.length);
@@ -2878,6 +2946,12 @@ cur=null;spawn();
 }
 function die(){
 if(cur&&cur.tower){towerDie();return;}
+if(cur&&cur.echo){   // 回廊失败：层数不推进，也不扣印记
+const lv=cur.echo;cur=null;S.mode="normal";S.hp=stats().hp;S.mp=maxMp();
+log("【轮回回廊】第 "+lv+" 层失败，回声散去，层数保留。","warn");
+notice("回廊第 "+lv+" 层未过：回成长页可重试，不扣印记","warn");
+render();saveThrottled();gotoEchoCard();return;
+}
 if(cur&&cur.warden){   // 巡检失败也留在战斗页：给一条「重试第 N 次」，别把玩家打回成长页
 const lv=(typeof cur.wardenLv==="number")?cur.wardenLv:wardenLv();
 cur=null;S.mode="normal";S.hp=stats().hp;S.mp=maxMp();
@@ -4789,7 +4863,33 @@ cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bf
 '<div class="sub">条件：'+(S.skyWin?"天道已碎 ✓":"天道未碎 ✗")+'　巡检第 '+wardenLv()+'/30 次'+(canRebor()?" ✓":" ✗")+'</div>';
 const actsB=D("acts");
 const bb=D("mini "+(canRebor()?"r":"off"));bb.textContent=canRebor()?"重启世界（第 "+((S.reborN||0)+1)+" 次）":"条件未满足";bb.onclick=reincarnate;actsB.appendChild(bb);
+const rrb=D("mini "+((S.reborN&&((S.ruleReroll||0)===0||(S.spirit||0)>=15000))?"b":"off"));
+rrb.textContent="重抽世界规则 "+((S.ruleReroll||0)===0?"(本轮免费)":"("+nf(15000)+" 灵晶)");rrb.onclick=rerollRule;
+if(S.reborN)actsB.appendChild(rrb);
 cReb.appendChild(actsB);box.appendChild(cReb);
+sec("轮回回廊","每轮 5 层 · 给轮回印记");
+const cEc=D("card");cEc.id="echoCard";
+const __e=echoState(),__f=__e.fl||0,__un=echoUnlock();
+let eh='<div class="row"><span>回廊进度</span><span style="color:#c48bff">'+(__un?(__f+"/"+ECHO_MAX+" 层"):"需 3 次轮回（现在 "+(S.reborN||0)+"）")+'</span></div>'+
+'<div class="sub">每轮 5 层，强度随轮回次数 ×'+Math.round(echoScale()*100)/100+'；每层首通给轮回印记 ×1，第 5 层额外再给 2 枚。失败不推进也不扣印记，回廊进度只在本轮有效。</div>'+
+'<div class="row"><span>轮回印记</span><span style="color:#e0b34a">'+(S.imprint||0)+' 枚</span></div>';
+cEc.innerHTML=eh;
+const eActs=D("acts");
+const eb=D("mini "+(__un&&__f<ECHO_MAX?"r":"off"));
+eb.textContent=__f>=ECHO_MAX?"本轮已全清":(__un?("挑战第 "+(__f+1)+" 层"):"未解锁");
+if(__un&&__f<ECHO_MAX)eb.onclick=spawnEcho;
+eActs.appendChild(eb);cEc.appendChild(eActs);
+const iRows=IMPRINT_UP.map(u=>{const lv=impLv(u.k),full=lv>=u.cap,c=impCost(u.k);
+return '<div class="row" style="align-items:center"><span>'+u.n+' <span class="muted">Lv'+lv+"/"+u.cap+'</span><br><span class="sub">'+u.d+'（现 +'+lv+'%）</span></span>'+
+'<span><b style="color:'+(full?"#9be0a2":"#e0b34a")+'">'+(full?"已满":(c+" 印记"))+'</b></span></div>';}).join("");
+const cIm=D("card");cIm.innerHTML=iRows+'<div class="sub">印记只来自回廊，轮回不会清零；四项各 20 级，越点越贵（每 5 级 +1 枚）。</div>';
+cEc.appendChild(cIm);
+const imActs=D("acts");
+IMPRINT_UP.forEach(u=>{const b=D("mini "+((S.imprint||0)>=impCost(u.k)&&impLv(u.k)<u.cap?"b":"off"));
+b.textContent="点 "+u.n+"（"+impCost(u.k)+" 枚）";if((S.imprint||0)>=impCost(u.k)&&impLv(u.k)<u.cap)b.onclick=()=>impBuy(u.k);
+imActs.appendChild(b);});
+cEc.appendChild(imActs);
+box.appendChild(cEc);
 }
 sec("天工 · 500-1000","六项功能随等级逐步解锁");
 const cF=D("card");
@@ -5113,7 +5213,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.80";
+const VER="5.81";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5260,6 +5360,11 @@ st.author={rule:(arr[0]||one||""),rules:arr.length?arr:(one?[one]:[])};   // 规
 }else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"&&st.rw.end==="author"&&!st.author)st.author={rule:""};   // 成为作者后还没选规则就存档：pruneS 会把空 rule 裁掉，这里补回来，别让权限凭空消失
 st.voidLv=Math.floor(Math.max(0,num(st.voidLv,0,0,VOIDQ.cap)));
 st.reborN=Math.floor(Math.max(0,num(st.reborN,0,0)));
+st.imprint=Math.floor(Math.max(0,num(st.imprint,0,0)));
+st.impUp=(st.impUp&&typeof st.impUp==="object")?st.impUp:{};
+["atk","hp","sp","exp"].forEach(k=>{st.impUp[k]=Math.floor(Math.max(0,Math.min(20,num(st.impUp[k],0,0))));});
+st.ruleReroll=Math.floor(Math.max(0,num(st.ruleReroll,0,0)));
+st.echo=(st.echo&&typeof st.echo==="object")?{cyc:Math.floor(Math.max(0,num(st.echo.cyc,0,0))),fl:Math.floor(Math.max(0,Math.min(5,num(st.echo.fl,0,0)))),got:Math.floor(Math.max(0,num(st.echo.got,0,0)))}:{cyc:st.reborN||0,fl:0,got:0};
 st.reborRule=(typeof st.reborRule==="string"&&["flame","barren","richland","calmwind","turb"].indexOf(st.reborRule)>=0)?st.reborRule:"";   // 脏档里的未知规则直接作废
 if(st.l2&&typeof st.l2==="object"){st.l2={ch:Math.floor(Math.max(0,num(st.l2.ch,0,0,RW_L2.length-1))),done:st.l2.done?1:0,fl:(st.l2.fl&&typeof st.l2.fl==="object")?st.l2.fl:{}};} else st.l2=null;
 if(st.rift&&typeof st.rift==="object"){st.rift={d:String(st.rift.d||""),flaw:Math.max(0,Math.floor(num(st.rift.flaw,0,0))),debate:Math.max(0,Math.floor(num(st.rift.debate,0,0))),warden:Math.max(0,Math.floor(num(st.rift.warden,0,0))),boss:Math.max(0,Math.floor(num(st.rift.boss,0,0))),got:st.rift.got?1:0,t0:Math.max(0,Math.floor(num(st.rift.t0,0,0)))};} else st.rift=null;

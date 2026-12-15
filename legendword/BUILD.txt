@@ -1,7 +1,7 @@
-version: 5.80
-built: 2026-12-15
-bytes: 406209
-md5: 525d3782002df25522450f8f3f32c731
-source bytes: 418762
-source_md5: c5f892790cf3629eb08cff5282e9093d
-changes: 轮回加入世界难度递增、每轮随机世界规则、每5次里程碑
+version 5.81
+built 2026-12-15
+bytes 413314
+md5 a6b8db2c85767afc0424cec70d9442dc
+source bytes 426099
+source_md5 95e9db138df7edcee00da84a90de7e38
+changes 轮回深化：新增轮回回廊5层与轮回印记永久天赋，世界规则每轮1次免费重抽
