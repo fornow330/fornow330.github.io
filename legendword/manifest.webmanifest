@@ -1,0 +1,22 @@
+{
+  "name": "一剑传世",
+  "short_name": "一剑传世",
+  "description": "一剑传世 · 挂机文字修仙",
+  "start_url": "./game.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a0d",
+  "theme_color": "#0b0b0f",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

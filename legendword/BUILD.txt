@@ -1,7 +1,7 @@
-version 5.91
-built 2026-12-15
-bytes 441685
-md5 782b9d562891e713364b16bc879ae589
-source bytes 455099
-source_md5 1537e90437d67932c346168b4497b9a1
-changes 重启遗产：每崩溃1次等级门槛提前8%（封顶40%），试炼塔/虚空/破界/天工六项提前开放
+version 5.92
+built 2026-12-16
+bytes 443916
+md5 805e21b0c416376a0444cf9c4ce9bd62
+source bytes 457435
+source_md5 37a7f6fd4cc48bb52820e2f23eab0c6a
+changes 顶栏资源条/专属图标/竖屏锁定/重启补120轮回点/轮回商店重启后可见
