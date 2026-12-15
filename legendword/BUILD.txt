@@ -1,7 +1,7 @@
-version 5.82
+version 5.83
 built 2026-12-15
-bytes 415675
-md5 8c2190cbc494705b4abd3eb13842ffdb
-source bytes 428504
-source_md5 aeed9a5e8b16cecd9938fda0517a95da
-changes 回廊五层五种特性：试炼/荆棘/自愈/封脉/残响，清层不再刷野怪
+bytes 418808
+md5 6a28447d73d3c1d93b8b48a12b86aef7
+source bytes 431697
+source_md5 500f0dbe01abd5633cfd9474659ca086
+changes 回廊每层三选一赐福：8条临时build，本轮有效，选完才进下一层

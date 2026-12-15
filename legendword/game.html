@@ -1587,7 +1587,7 @@ S.reborN=n;
 S.realm=1;enterWorld();   // 复用界门的封印流程：等级回 200、旧世界装备与养成封在身后
 S.realm=2;S.wardenLv=w;S.wardenMax=wmax;   // enterWorld 不会动这些，仍显式恢复一次防以后改动
 S.reborRule=REBOR_RULES[Math.floor(Math.random()*REBOR_RULES.length)].k;   // 每轮重抽一条世界规则
-S.ruleReroll=0;S.echo={cyc:n,fl:0,got:0};   // 新一轮：免费重抽机会与回廊进度都重置
+S.ruleReroll=0;S.echo={cyc:n,fl:0,got:0};S.echoBuf=[];S.echoPick=[];   // 新一轮：免费重抽机会与回廊进度都重置
 riftState();
 const rule=reborRule();
 if(n%5===0){   // 每 5 次轮回：里程碑（大额灵晶 + 券 + 认知），另加永久全属性 +2%
@@ -1612,6 +1612,36 @@ const ECHO_TRAITS=[
 ];
 function echoTraitOf(f){return ECHO_TRAITS[Math.max(1,Math.min(ECHO_MAX,Math.floor(f||1)))-1]||ECHO_TRAITS[0];}
 function echoCritPct(crit,e){return (crit||8)*((e==="critlock")?0.2:1);}   // 回廊·封脉：暴击率压到两成
+const ECHO_BUFFS=[
+{k:"edge",n:"锋锐",d:"对回廊守卫伤害 +12%"},
+{k:"guard",n:"铁衣",d:"在回廊里受到的伤害 -15%"},
+{k:"leech",n:"汲血",d:"回廊里每刀吸血 4% 伤害"},
+{k:"pierce",n:"破壁",d:"无视守卫 30% 防御"},
+{k:"burst",n:"爆脉",d:"暴击率 +15 个百分点（封脉层也能补回来）"},
+{k:"regenRes",n:"枯荣",d:"守卫的自愈回复减 40%"},
+{k:"thornRes",n:"软甲",d:"荆棘反弹减半"},
+{k:"heal",n:"回春",d:"每清一层回复 25% 生命上限"}
+];
+function echoThornRb(dmg,capBase){let rb=Math.min(Math.round((dmg||0)*0.12),Math.round((capBase||0)*0.005));if(echoHas("thornRes"))rb=Math.round(rb*0.5);return Math.max(1,rb);}
+function echoHas(k){return !!(S.echoBuf&&S.echoBuf.indexOf(k)>=0);}
+function echoAdd(k){S.echoBuf=S.echoBuf||[];if(S.echoBuf.indexOf(k)<0)S.echoBuf.push(k);}
+function echoBuffName(k){const b=ECHO_BUFFS.find(x=>x.k===k);return b?b.n:k;}
+function echoOffer(){
+const pool=ECHO_BUFFS.filter(b=>!echoHas(b.k));
+const out=[];
+while(out.length<3&&pool.length){out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].k);}
+S.echoPick=out;   // 本轮内每层三选一，选完再打下一层
+}
+function echoPickBless(k){
+const picks=S.echoPick||[];
+if(picks.indexOf(k)<0){notice("这一层没有这个赐福可选。","warn");return;}
+if(echoHas(k)){notice("这个赐福本轮已经拿过了。","warn");return;}
+echoAdd(k);S.echoPick=[];
+const b=ECHO_BUFFS.find(x=>x.k===k);
+notice("回廊赐福【"+b.n+"】："+b.d,"gold");
+log("【回廊赐福】选择【"+b.n+"】——"+b.d+"（本轮有效）","gold");
+save();renderGrow();
+}
 const IMPRINT_UP=[
 {k:"atk",n:"屠戮印记",d:"每级 +1% 攻击",cap:20},
 {k:"hp",n:"铁壁印记",d:"每级 +1% 生命",cap:20},
@@ -1650,6 +1680,7 @@ function spawnEcho(){
 if(!S.skyWin){notice("回廊只对破界后的修士开放。","warn");return;}
 if(!echoUnlock()){notice("轮回回廊需要先完成 3 次轮回（现在 "+(S.reborN||0)+" 次）。","warn");return;}
 if(cur&&cur.hp>0&&cur.echo){notice("回廊守卫还在场，先打完。","warn");return;}
+if(S.echoPick&&S.echoPick.length){notice("先为上一层挑一个回廊赐福。","warn");return;}
 if(!fightGuard())return;
 const st=stats(),e=echoState(),f=Math.min(ECHO_MAX,e.fl+1);
 if(e.fl>=ECHO_MAX){notice("本轮回廊 5 层已经走完，下次轮回再开。","warn");return;}
@@ -2616,8 +2647,9 @@ if(S.hp<=0)return;   // 荆棘反伤把自己弹死之后，同帧别再补刀/�
 if(!st)st=stats();
 let dmg=rnd(st.atkMin,st.atkMax)+st.fix+st.ele;
 dmg*=1+st.amp/100;
+if(cur.echo&&echoHas("edge"))dmg*=1.12;   // 回廊赐福·锋锐
 let tag="挥砍";
-if(Math.random()*100<echoCritPct(st.crit,cur&&cur.echo?cur.etrait:"")){dmg*=1.9+(st.cdmg||0)/100;tag="暴击！";}   // 暴击不再只在破界后生效：前期点暴击也要有反馈
+if(Math.random()*100<(echoCritPct(st.crit,cur&&cur.echo?cur.etrait:"")+(cur.echo&&echoHas("burst")?15:0))){dmg*=1.9+(st.cdmg||0)/100;tag="暴击！";}   // 暴击不再只在破界后生效：前期点暴击也要有反馈
 if(Math.random()*100<procChance(st.luck)){dmg*=strikeMul();tag=tag==="暴击！"?"暴击·致命一击！":"致命一击！";}
 let fire=false;
 if((forceFire||CONFIG.autoCast)&&Date.now()>=(S.fireReady||0)&&S.mp>=SKILLS.fire.mp){
@@ -2625,7 +2657,7 @@ S.mp-=SKILLS.fire.mp;S.fireReady=Date.now()+SKILLS.fire.cd;
 dmg*=1.7+SkillLevel("fire")*0.05;fire=true;
 tag=tag.indexOf("暴击")>=0?"暴击·烈火":(tag==="致命一击！"?"致命一击·烈火":"烈焰斩");   // 暴击被“烈焰斩”盖掉，日志看不出暴击
 }
-dmg-=cur.def*0.5;
+dmg-=cur.def*(cur.echo&&echoHas("pierce")?0.35:0.5);
 dmg=Math.max(1,Math.round(dmg));
 if(cur.shield>0){
 const ab=Math.min(cur.shield,dmg);
@@ -2639,9 +2671,13 @@ cur.dualUsed=1;cur.hp=Math.round(cur.maxhp*0.6);cur.atkMin=Math.round(cur.atkMin
 log("【残响】回廊守卫跌破半血，残影重聚：生命回到六成，攻击 +15%。","boss");
 }
 if(cur&&cur.echo&&cur.hp>0&&cur.etrait==="thorn"&&dmg>0){
-const rb=Math.max(1,Math.min(Math.round(dmg*0.12),Math.round(st.hp*0.005)));
+const rb=echoThornRb(dmg,st.hp);
 S.hp=Math.max(1,S.hp-rb);   // 反伤不致死，跟词缀荆棘同口径
 if(!cur.thornTick||tickN-cur.thornTick>=6){cur.thornTick=tickN;log("【荆棘】回廊守卫反弹 "+rb+" 伤害。","warn");}
+}
+if(cur&&cur.echo&&cur.hp>0&&echoHas("leech")&&dmg>0){
+const heal=Math.min(st.hp-S.hp,Math.round(dmg*0.04));
+if(heal>0){S.hp+=heal;if(!cur.leechTick||tickN-cur.leechTick>=6){cur.leechTick=tickN;log("【汲血】回廊赐福回复 "+heal+" 生命。","good");}}
 }
 const vampN=awakePct("vamp");
 if(vampN>0){
@@ -2671,7 +2707,7 @@ if(cur.echo&&cur.etrait==="regen"&&cur.hp<cur.maxhp){
 const now=Date.now(),last=cur.regenAt||0;
 if(now-last>=1000){
 cur.regenAt=now;
-const heal=Math.min(cur.maxhp-cur.hp,Math.round(cur.maxhp*0.03));
+const heal=Math.min(cur.maxhp-cur.hp,Math.round(cur.maxhp*0.03*(echoHas("regenRes")?0.6:1)));
 cur.hp+=heal;log("【自愈】回廊守卫回复 "+nf(heal)+" 生命（"+Math.round(cur.hp/cur.maxhp*100)+"%）。","boss");
 }
 }
@@ -2683,6 +2719,7 @@ dmg*=1-st.red/100;
 dmg*=1-Math.min(60,st.res)*0.4/100;
 if(Date.now()<S.shieldEnd)dmg*=1-shieldReduce();
 if(S.specialRing&&Math.random()<0.05){log("【麻痹特戒】触发，"+cur.name+" 被定住了。","good");return;}
+if(cur.echo&&echoHas("guard"))dmg*=0.85;   // 回廊赐福·铁衣
 dmg=Math.max(1,Math.round(dmg));
 S.hp-=dmg;
 if(S.hp<0)S.hp=0;
@@ -2761,6 +2798,8 @@ S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
 e.fl=Math.max(e.fl,f);
 let got=1;if(f>=ECHO_MAX)got=3;   // 通关最后一层多给 2 枚
 S.imprint=(S.imprint||0)+got;e.got=(e.got||0)+got;
+if(echoHas("heal")){const st=stats();S.hp=Math.min(st.hp,S.hp+Math.round(st.hp*0.25));log("【回春】踏破一层，回复 25% 生命上限。","good");}
+if(f<ECHO_MAX)echoOffer();   // 下一层前先三选一，本轮有效
 log("【轮回回廊】第 "+f+"/"+ECHO_MAX+" 层踏破：轮回印记 +"+got+"（共 "+(S.imprint||0)+" 枚）。"+(f>=ECHO_MAX?"本轮回廊已全清。":""),"gold");
 notice("回廊第 "+f+" 层通过：轮回印记 +"+got,"gold");
 checkAch();if(f>=ECHO_MAX)spawn();render();saveThrottled();gotoEchoCard();return;   // 未全清时不刷野怪，回成长页可直接点下一层
@@ -4902,7 +4941,9 @@ let eh='<div class="row"><span>回廊进度</span><span style="color:#c48bff">'+
 '<div class="sub">每轮 5 层，强度随轮回次数 ×'+Math.round(echoScale()*100)/100+'；每层首通给轮回印记 ×1，第 5 层额外再给 2 枚。失败不推进也不扣印记，回廊进度只在本轮有效。</div>'+
 '<div class="row"><span>轮回印记</span><span style="color:#e0b34a">'+(S.imprint||0)+' 枚</span></div>'+
 '<div class="sub" style="margin-top:6px">各层特性（每层不同，逼你换打法）：</div>'+
-ECHO_TRAITS.map((t,i)=>'<div class="row" style="padding:3px 0"><span style="color:'+(__un&&i===__f?"#e0b34a":(i<__f?"#6b6870":"#cfc9c0"))+'">第 '+(i+1)+' 层 · '+t.n+'</span><span class="sub" style="text-align:right;max-width:62%">'+t.d+'</span></div>').join('');
+ECHO_TRAITS.map((t,i)=>'<div class="row" style="padding:3px 0"><span style="color:'+(__un&&i===__f?"#e0b34a":(i<__f?"#6b6870":"#cfc9c0"))+'">第 '+(i+1)+' 层 · '+t.n+'</span><span class="sub" style="text-align:right;max-width:62%">'+t.d+'</span></div>').join('')+
+'<div class="sub" style="margin-top:8px">本轮赐福：'+((S.echoBuf||[]).length?(S.echoBuf.map(k=>echoBuffName(k)).join(" / ")):"尚未选择")+'</div>'+
+((S.echoPick||[]).length?'<div class="sub" style="color:#e0b34a">上一层已通过，先三选一：</div>':'');
 cEc.innerHTML=eh;
 const eActs=D("acts");
 const eb=D("mini "+(__un&&__f<ECHO_MAX?"r":"off"));
@@ -4919,6 +4960,13 @@ IMPRINT_UP.forEach(u=>{const b=D("mini "+((S.imprint||0)>=impCost(u.k)&&impLv(u.
 b.textContent="点 "+u.n+"（"+impCost(u.k)+" 枚）";if((S.imprint||0)>=impCost(u.k)&&impLv(u.k)<u.cap)b.onclick=()=>impBuy(u.k);
 imActs.appendChild(b);});
 cEc.appendChild(imActs);
+const pk=S.echoPick||[];
+if(pk.length){
+const pActs=D("acts");
+pk.forEach(k=>{const b=ECHO_BUFFS.find(x=>x.k===k);const bt=D("mini b");
+bt.textContent=b.n;bt.onclick=()=>echoPickBless(k);pActs.appendChild(bt);});
+cEc.appendChild(pActs);
+}
 box.appendChild(cEc);
 }
 sec("天工 · 500-1000","六项功能随等级逐步解锁");
@@ -5243,7 +5291,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.82";
+const VER="5.83";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5394,6 +5442,8 @@ st.imprint=Math.floor(Math.max(0,num(st.imprint,0,0)));
 st.impUp=(st.impUp&&typeof st.impUp==="object")?st.impUp:{};
 ["atk","hp","sp","exp"].forEach(k=>{st.impUp[k]=Math.floor(Math.max(0,Math.min(20,num(st.impUp[k],0,0))));});
 st.ruleReroll=Math.floor(Math.max(0,num(st.ruleReroll,0,0)));
+st.echoBuf=(Array.isArray(st.echoBuf)?st.echoBuf:[]).filter(k=>ECHO_BUFFS.some(b=>b.k===k));
+st.echoPick=(Array.isArray(st.echoPick)?st.echoPick:[]).filter(k=>ECHO_BUFFS.some(b=>b.k===k)).slice(0,3);
 st.echo=(st.echo&&typeof st.echo==="object")?{cyc:Math.floor(Math.max(0,num(st.echo.cyc,0,0))),fl:Math.floor(Math.max(0,Math.min(5,num(st.echo.fl,0,0)))),got:Math.floor(Math.max(0,num(st.echo.got,0,0)))}:{cyc:st.reborN||0,fl:0,got:0};
 st.reborRule=(typeof st.reborRule==="string"&&["flame","barren","richland","calmwind","turb"].indexOf(st.reborRule)>=0)?st.reborRule:"";   // 脏档里的未知规则直接作废
 if(st.l2&&typeof st.l2==="object"){st.l2={ch:Math.floor(Math.max(0,num(st.l2.ch,0,0,RW_L2.length-1))),done:st.l2.done?1:0,fl:(st.l2.fl&&typeof st.l2.fl==="object")?st.l2.fl:{}};} else st.l2=null;
