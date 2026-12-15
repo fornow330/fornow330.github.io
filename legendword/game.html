@@ -1269,7 +1269,7 @@ return [
 {n:"⑦ 第 3 层 · 作者后台",done:l4All,p:Object.keys(st4.fl||{}).length+"/"+RW_L4.length,d:"后台三页（数据/流水/日志）各一处穿帮，隔着巡检第 5 次与第 1 次轮回；通关给认知 +20、灵晶 ×12000、保底券 ×2，并开放「世界线改写」。",act:l3All?"成长页第 3 层卡片逐章观察（先过巡检 5 次）":"先把第 2 层评论三章记齐"},
 {n:"⑧ 世界线改写",done:!!editPick(),p:editPick()?EDITS.find(x=>x.k===editPick()).n:"未选择",d:"三选一常驻：静水（怪血 -12%）/ 丰饶（灵晶 +18%）/ 顺风（掉率 +25%），随时可换一条。",act:"成长页【世界线改写】"},
 {n:"⑨ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次打怪灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
-{n:"⑩ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶/经验永久 +15%/次；每轮随机一条世界规则，怪物生命/攻击 +6%/轮；每 5 次里程碑。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
+{n:"⑩ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶/经验永久 +15%/次；每轮重爬 30 层巡检（每层 4 分钟，至少 2 小时）；每轮一条世界规则；每 5 次里程碑。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 本轮巡检 30 层 + 满 2 小时"}
 ];
 }
 function postRouteCard(){
@@ -1591,12 +1591,21 @@ function reborRule(){return REBOR_RULES.find(x=>x.k===S.reborRule)||null;}
 function rrMul(f){const r=reborRule();return (r&&r[f])||1;}
 function reborScale(){return 1+0.06*(S.reborN||0);}          // 每轮回一次，世界怪物生命/攻击 +6%
 function reborMilePct(){return Math.min(10,Math.floor((S.reborN||0)/5)*2);}   // 每 5 次轮回：全属性 +2%，封顶 +10%
-function canRebor(){return !!(S.skyWin&&wardenLv()>=30);}
+const WARDEN_CD_MS=4*60*1000;      // 每轮巡检之间至少 4 分钟：30 层自然铺满 2 小时
+const REBOR_MIN_MS=2*60*60*1000;   // 一次轮回最短 2 小时（兜底，正常会被巡检冷却先卡住）
+function wardenCycleLv(){return (S.reborN||0)>0?Math.min(29,Math.floor(S.reborW||0)):wardenLv();}   // 每轮轮回的巡检从第 1 层重新爬，别拿旧 30 层直接跳过
+function wardenCdLeft(){return Math.max(0,(S.wnNext||0)-Date.now());}
+function canRebor(){
+if(!S.skyWin)return false;
+const legacy=!S.reborT;   // 旧存档没有本轮计时：只要巡检够 30 就放行一次，随后由新循环接管
+const prog=legacy?(wardenLv()>=30):((S.reborN||0)>0?(S.reborW||0)>=30:wardenLv()>=30);
+return !!(prog&&(legacy||Date.now()-S.reborT>=REBOR_MIN_MS));
+}
 function reborMul(){return 1+0.15*(S.reborN||0);}
 function reincarnate(){
 if(!canRebor()){notice("轮回需要：天道已碎 + 通过第 30 次巡检。","warn");return;}
 const n=(S.reborN||0)+1;
-askBox("第 "+(n)+" 次轮回：大世界回到 Lv200，旧装备/灵器/道行/灵宠全部封印；灵晶、认知、淬体、规则槽、巡检次数与虚空档案保留，灵晶与经验永久 +"+((n)*15)+"%。本次会重抽一条世界规则，怪物生命/攻击随轮次加到 ×"+((1+0.06*n).toFixed(2))+"。确定？",()=>{
+askBox("第 "+(n)+" 次轮回：大世界回到 Lv200，旧装备/灵器/道行/灵宠全部封印；灵晶、认知、淬体、规则槽、历史最高巡检层与虚空档案保留，灵晶与经验永久 +"+((n)*15)+"%。本轮要重新爬完 30 层巡检（每层间隔 4 分钟，至少 2 小时）才能再轮回；重抽一条世界规则，怪物生命/攻击随轮次加到 ×"+((1+0.06*n).toFixed(2))+"。确定？",()=>{
 if(n>=CRASH_AT){S.reborN=n;showCrash();return;}   // 第 30 次轮回：世界撑不住，进入崩溃/重启线
 if(n>=6&&!S.sys){   // 崩溃前 24 次轮回：世界一点点漏出「外面」的痕迹
 const gl=["世界重载时有一条指令没跟上","地图边缘出现过一帧空白","某只怪的编号重复了一次","日志里多出一行不属于本世界的报错","轮回计数器抖了一下","你听见很远的地方有人按了回车"];
@@ -1609,6 +1618,7 @@ S.reborN=n;
 S.realm=1;enterWorld();   // 复用界门的封印流程：等级回 200、旧世界装备与养成封在身后
 S.realm=2;S.wardenLv=w;S.wardenMax=wmax;   // enterWorld 不会动这些，仍显式恢复一次防以后改动
 S.reborRule=REBOR_RULES[Math.floor(Math.random()*REBOR_RULES.length)].k;   // 每轮重抽一条世界规则
+S.reborW=0;S.reborT=Date.now();S.wnNext=0;   // 新一轮：巡检从第 1 层重爬，最短 2 小时
 S.ruleReroll=0;S.echo={cyc:n,fl:0,got:0};S.echoBuf=[];S.echoPick=[];   // 新一轮：免费重抽机会与回廊进度都重置
 riftState();
 const rule=reborRule();
@@ -1815,6 +1825,7 @@ S=normalizeState(blank());
 S.sys=1;S.fixPts=keep.fixPts;S.sysShop=keep.sysShop;S.crashCount=keep.crashCount;S.imprint=keep.imprint;S.impUp=keep.impUp;
 S.lv=1+5*sysShopLv("lv");S.exp=0;S.hp=0;S.mp=0;
 S.errs=errPick(Math.min(6,2+S.crashCount));S.errK=0;S.errBatch=S.crashCount;
+S.reborW=0;S.reborT=Date.now();S.wnNext=0;
 cur=null;S.mode="normal";S.hp=stats().hp;S.mp=maxMp();
 try{const ov=document.querySelector("#crashOv");if(ov&&ov.remove)ov.remove();}catch(e){}
 save();render();renderSet();goPanel("5");
@@ -1843,7 +1854,7 @@ document.body.appendChild(ov);
 }catch(e){}
 save();
 }
-function canWarden(){return !!(S.skyWin&&(rwState().ins||0)>=0);}
+function canWarden(){return !!(S.skyWin&&(rwState().ins||0)>=0&&wardenCdLeft()<=0);}
 function wardenLv(){return Math.max(0,Math.floor(S.wardenLv||0));}
 function wardenPct(){return Math.min(40,Math.floor(wardenLv()/10)*2);}   // 每通过 10 次巡检：灵晶与经验永久 +2%，封顶 +40%
 function voidDexN(){return Math.min(30,Math.floor(wardenLv()/10));}       // 虚空档案：每 10 层收 1 条，每条全属性 +1%
@@ -1855,12 +1866,14 @@ try{goPanel("3");const c=document.querySelector("#wardenCard");if(c&&c.scrollInt
 }
 function spawnWarden(){
 if(!S.skyWin){notice("维护者只响应第 0 层。","warn");return;}
+const cdl=wardenCdLeft();
+if(cdl>0){notice("维护者还在重组日志，"+Math.ceil(cdl/60000)+" 分钟后才能再巡检（每轮 30 层如此，别急着刷）。","warn");return;}
 if(cur&&cur.hp>0&&cur.warden){notice("维护者还在场，先打完。","warn");return;}
 if(!fightGuard())return;
-const st=stats(),lv=wardenLv(),sc=wardenScale(),rw=wardenReward();
+const st=stats(),lv=wardenCycleLv(),sc=wardenScale(),rw=wardenReward();
 const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
-const hp=Math.round(Math.max(1e6,per*70*sc.hp)*editMul("hp")*reborScale());   // 轮回后巡检同样更硬，不能让轮回把巡检白送   // 世界线·静水对巡检同样生效                       // 第 0 层仍是 70 次满配输出，往后按层翻倍，堆属性才走得深
-const atk=Math.round(Math.min(st.hp*0.88,st.hp*0.35*sc.atk));           // 攻击随层涨，但永远留一口气，不会一秒带走
+const hp=Math.round(Math.max(1e6,per*70*sc.hp)*editMul("hp")*reborScale()*(1+0.05*(S.reborN||0)));   // 轮回后巡检同样更硬，不能让轮回把巡检白送   // 世界线·静水对巡检同样生效                       // 第 0 层仍是 70 次满配输出，往后按层翻倍，堆属性才走得深
+const atk=Math.round(Math.min(st.hp*0.88,st.hp*0.35*sc.atk)*(1+0.02*(S.reborN||0)));           // 攻击随层涨，但永远留一口气，不会一秒带走
 cur={name:"维护者 · 第"+(lv+1)+"次巡检",lv:1200,boss:true,warden:true,wardenLv:lv,ele:0,hp:hp,maxhp:hp,atkMin:atk,atkMax:atk,
 def:Math.round(st.atkMax*0.6*(1+0.06*lv)),exp:0,gold:0,poison:0,poisonDps:0};
 S.mode="boss";S.hp=st.hp;S.mp=maxMp();S.deadEnd=0;
@@ -2957,7 +2970,8 @@ checkAch();if(f>=ECHO_MAX)spawn();render();saveThrottled();gotoEchoCard();return
 if(cur&&cur.warden){
 const lv=(typeof cur.wardenLv==="number")?cur.wardenLv:wardenLv(),rw=wardenReward();
 S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
-S.wardenLv=lv+1;S.wardenMax=Math.max(S.wardenMax||0,lv+1);
+S.wardenLv=Math.max(S.wardenLv||0,lv+1);S.wardenMax=Math.max(S.wardenMax||0,S.wardenLv);
+S.reborW=(S.reborW||0)+1;S.wnNext=Date.now()+WARDEN_CD_MS;   // 本轮巡检 +1，下一层至少 4 分钟后
 const sp=Math.round(rw.sp*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
 insAdd(rw.ins);riftAdd("warden");
@@ -5041,14 +5055,15 @@ cog.appendChild(acts);box.appendChild(cog);
 if(S.skyWin){
 sec("第 0 层 · 玩法","自检与周目");
 const cW=D("card"),r=rwState();cW.id="wardenCard";
-const wl=wardenLv(),wrw=wardenReward();
-cW.innerHTML='<div class="row"><span>维护者 · 第 '+(wl+1)+' 次巡检</span><span style="color:#e9a39a">Lv1200 · 最高第 '+(S.wardenMax||0)+' 次</span></div>'+
+const wl=wardenLv(),wrw=wardenReward(),wcl=wardenCycleLv(),cdl=wardenCdLeft();
+cW.innerHTML='<div class="row"><span>维护者 · 第 '+(wcl+1)+' 次巡检</span><span style="color:#e9a39a">Lv1200 · 本轮 '+(S.reborN?((S.reborW||0)+"/30"):(wl+"/30"))+' 层</span></div>'+
+'<div class="sub">'+(cdl>0?('下一层维护者还在重组日志：<span style="color:#e0b34a">'+Math.ceil(cdl/60000)+' 分钟后</span>可再战。每层 4 分钟，30 层正好铺满 2 小时，急不得。'):'现在可以召唤。每通过一层，本轮进度 +1，满 30 层且本轮满 2 小时才能轮回。')+'</div>'+
 '<div class="sub">一段「本世界无异常」的自动巡检日志化成人形。首次血量约你 70 次满配输出、一击约三分之一条命；每通过一次，下一次血量 +16%、攻击 +5%，会一直往上堆——想走得更深，就得继续堆灵晶换来的强化、攻击与生命。'+'</div>'+
 '<div class="sub">本次奖励：认知 +'+wrw.ins+'、灵晶 ×'+nf(wrw.sp)+'、保底券 ×'+wrw.ticket+'、'+matTxt("enh",wrw.enh)+'（旧材料按灵晶折算）。</div>'+
 '<div class="row" style="margin-top:6px"><span>周目进度</span><span style="color:#c48bff">第 '+(((rwMeta().runs)||0)+1)+' 周目 · 结局 '+(r.end?RW_END[r.end].n:"未定")+'</span></div>'+
 '<div class="sub">走完一轮（赢辩论或选定结局）后可重开：三章与辩论重置、认知与跨档记忆保留，修正者每赢一次多 20 点可信度（封顶 +60）。</div>';
 const acts=D("acts");
-const wb=D("mini r");wb.textContent="召唤维护者（第 "+(wl+1)+" 次）";wb.onclick=spawnWarden;acts.appendChild(wb);
+const wb=D("mini "+(cdl>0?"off":"r"));wb.textContent=cdl>0?("冷却中（"+Math.ceil(cdl/60000)+" 分钟）"):("召唤维护者（第 "+(wcl+1)+" 次）");wb.onclick=spawnWarden;acts.appendChild(wb);
 const nb=D("mini "+(r.end||r.win?"y":"off"));nb.textContent="开启新周目（+3 认知）";nb.onclick=rwNewRun;acts.appendChild(nb);
 cW.appendChild(acts);box.appendChild(cW);
 sec("作者权限 · 规则槽","第 5 / 30 次巡检各多开一槽");
@@ -5073,11 +5088,12 @@ sec("轮回 · 重启世界","天道已碎 + 巡检 30 次");
 const cReb=D("card");
 const __rr=reborRule(),__n=(S.reborN||0),__next=5-Math.floor(__n/5)*5;
 cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bff">'+__n+' 次 · 灵晶/经验 +'+(__n*15)+'% · 全属性 +'+reborMilePct()+'%</span></div>'+
-'<div class="sub">轮回把大世界打回 Lv200 重练，旧装备与养成封在身后；灵晶、认知、淬体、规则槽、巡检次数、虚空档案全部保留，灵晶与经验永久 +15%/次。这是「巡检打不过了，回头再来一轮」的长线出口。</div>'+
+'<div class="sub">轮回把大世界打回 Lv200 重练，旧装备与养成封在身后；灵晶、认知、淬体、规则槽、历史最高巡检层、虚空档案全部保留，灵晶与经验永久 +15%/次。这是「巡检打不过了，回头再来一轮」的长线出口。</div>'+
 '<div class="sub">世界硬度：怪物生命/攻击 ×'+(Math.round(reborScale()*100)/100)+'（每轮回 +6%），巡检同步变硬。</div>'+
 (__n?'<div class="sub" style="color:#e0b34a">本轮世界规则【'+(__rr?__rr.n:"待定")+'】：'+(__rr?__rr.d:"下一轮开始时随机抽取")+'</div>':'')+
 '<div class="sub">'+(__n&&__n%5===0?'刚过里程碑，下一档在第 '+((Math.floor(__n/5)+1)*5)+' 次':'下一次里程碑：第 '+((Math.floor(__n/5)+1)*5)+' 次轮回（还差 '+__next+' 次）')+'；每 5 次给灵晶/券/认知，并永久全属性 +2%（封顶 +10%）。</div>'+
-'<div class="sub">条件：'+(S.skyWin?"天道已碎 ✓":"天道未碎 ✗")+'　巡检第 '+wardenLv()+'/30 次'+(canRebor()?" ✓":" ✗")+'</div>';
+'<div class="sub">本轮巡检：'+(S.reborN?((S.reborW||0)+"/30 层"):(wardenLv()+"/30 层"))+'（每层之间 4 分钟冷却）'+(S.skyWin?(Date.now()-(S.reborT||0)>=REBOR_MIN_MS?"　已满 2 小时 ✓":"　还需 "+Math.ceil((REBOR_MIN_MS-(Date.now()-(S.reborT||0)))/60000)+" 分钟"):"")+'</div>'+
+'<div class="sub">条件：'+(S.skyWin?"天道已碎 ✓":"天道未碎 ✗")+'　'+((S.reborN?(S.reborW||0):wardenLv())>=30?"巡检达标 ✓":"巡检未满 30 层 ✗")+'</div>';
 const actsB=D("acts");
 const bb=D("mini "+(canRebor()?"r":"off"));bb.textContent=canRebor()?"重启世界（第 "+((S.reborN||0)+1)+" 次）":"条件未满足";bb.onclick=reincarnate;actsB.appendChild(bb);
 const rrb=D("mini "+((S.reborN&&((S.ruleReroll||0)===0||(S.spirit||0)>=15000))?"b":"off"));
@@ -5441,7 +5457,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.85";
+const VER="5.86";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5608,6 +5624,9 @@ st.reborRule=(typeof st.reborRule==="string"&&["flame","barren","richland","calm
 if(st.l2&&typeof st.l2==="object"){st.l2={ch:Math.floor(Math.max(0,num(st.l2.ch,0,0,RW_L2.length-1))),done:st.l2.done?1:0,fl:(st.l2.fl&&typeof st.l2.fl==="object")?st.l2.fl:{}};} else st.l2=null;
 if(st.rift&&typeof st.rift==="object"){st.rift={d:String(st.rift.d||""),flaw:Math.max(0,Math.floor(num(st.rift.flaw,0,0))),debate:Math.max(0,Math.floor(num(st.rift.debate,0,0))),warden:Math.max(0,Math.floor(num(st.rift.warden,0,0))),boss:Math.max(0,Math.floor(num(st.rift.boss,0,0))),got:st.rift.got?1:0,t0:Math.max(0,Math.floor(num(st.rift.t0,0,0)))};} else st.rift=null;
 st.wardenLv=Math.floor(Math.max(0,num(st.wardenLv,0,0)));st.wardenMax=Math.floor(Math.max(st.wardenLv,num(st.wardenMax,0,0)));
+st.reborW=Math.floor(Math.max(0,Math.min(30,num(st.reborW,0,0))));
+st.reborT=Math.floor(Math.max(0,num(st.reborT,0,0)));if(st.skyWin&&!st.reborT)st.reborT=Date.now()-REBOR_MIN_MS;
+st.wnNext=Math.floor(Math.max(0,num(st.wnNext,0,0)));
 if(st.cogU&&typeof st.cogU==="object"){const cu={};COG_UP.forEach(u=>{cu[u.k]=Math.floor(Math.max(0,num(st.cogU[u.k],0,0,u.cap)));});st.cogU=cu;} else st.cogU={};
 if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.end=(typeof r.end==="string"&&["keep","deny","author"].indexOf(r.end)>=0)?r.end:"";r.echo=typeof r.echo==="string"?r.echo.slice(0,60):"";if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cap=r.deb.cap>0?Math.floor(r.deb.cap):(RW_DEBATE.cred+60);r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,r.deb.cap,0,r.deb.cap));r.deb.turn=Math.floor(num(r.deb.turn,0,0));r.authUsed=r.authUsed?1:0;}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
