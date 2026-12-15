@@ -1,7 +1,7 @@
-version: 5.77
+version: 5.78
 built: 2026-12-15
-bytes: 402684
-md5: f0e3ad61629896f93beb48f7a1281180
-source bytes: 415195
-source_md5: 2a99424a6879f2915900f7987fd08d00
-changes: 前期暴击生效、暴击率溢出转暴伤
+bytes: 403031
+md5: 99623887cd13fc354675072c298748cc
+source bytes: 415543
+source_md5: 258e3035a3bbe3649ba2f15a12f856c0
+changes: 全量审计；世界线静水/顺风生效范围修正，口径文案修正

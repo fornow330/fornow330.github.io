@@ -1113,7 +1113,7 @@ const grow=Math.min(2,1+dpSum*0.005);   // 200 点道行总和才到 ×2：原�
 const pf=artPressure(mlv);
 const ahp=authorMul("hp")?0.4:1;   // 作者权限：怪物生命只剩 40%
 return {
-hp:Math.round((8600+w*2500)*mult*grow*pf.hp*CONFIG.monsterHpRate*ahp),
+hp:Math.round((8600+w*2500)*mult*grow*pf.hp*CONFIG.monsterHpRate*ahp*editMul("hp")),   // 世界线·静水对所有用 monPack 的怪都生效
 atkMin:Math.round((265+w*106)*mult*grow*pf.atk*CONFIG.monsterAtkRate),
 atkMax:Math.round((370+w*145)*mult*grow*pf.atk*CONFIG.monsterAtkRate),
 def:Math.round((52+w*10.5)*mult*grow*pf.def),
@@ -1253,7 +1253,7 @@ return [
 {n:"⑥ 第 2 层 · 读者评论区",done:l3All,p:Object.keys(st3.fl||{}).length+"/"+RW_L3.length,d:"三条评论 + 3 处新穿帮；通关给认知 +15、灵晶 ×8000、保底券 ×1、强化石 ×10（1000 级后按 5600 灵晶折算）。",act:l2All?"成长页第 2 层卡片逐章观察":"先把第 1 层草稿页三章记齐"},
 {n:"⑦ 第 3 层 · 作者后台",done:l4All,p:Object.keys(st4.fl||{}).length+"/"+RW_L4.length,d:"后台三页（数据/流水/日志）各一处穿帮，隔着巡检第 5 次与第 1 次轮回；通关给认知 +20、灵晶 ×12000、保底券 ×2，并开放「世界线改写」。",act:l3All?"成长页第 3 层卡片逐章观察（先过巡检 5 次）":"先把第 2 层评论三章记齐"},
 {n:"⑧ 世界线改写",done:!!editPick(),p:editPick()?EDITS.find(x=>x.k===editPick()).n:"未选择",d:"三选一常驻：静水（怪血 -12%）/ 丰饶（灵晶 +18%）/ 顺风（掉率 +25%），随时可换一条。",act:"成长页【世界线改写】"},
-{n:"⑨ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
+{n:"⑨ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次打怪灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
 {n:"⑩ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 重练，灵晶与经验永久 +15%/次；灵晶、认知、淬体、规则槽、档案全保留。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 巡检第 30 次后开放"}
 ];
 }
@@ -1479,8 +1479,8 @@ save();
 return true;
 }
 const COG_UP=[
-{k:"sp",n:"灵晶共鸣",d:"每级 +5% 灵晶收益",cap:10,c:lv=>2+2*lv},
-{k:"exp",n:"记忆固化",d:"每级 +5% 经验",cap:10,c:lv=>2+2*lv},
+{k:"sp",n:"灵晶共鸣",d:"每级 +5% 打怪灵晶",cap:10,c:lv=>2+2*lv},
+{k:"exp",n:"记忆固化",d:"每级 +5% 打怪经验",cap:10,c:lv=>2+2*lv},
 {k:"atk",n:"重塑攻击",d:"每级 +4% 攻击",cap:10,c:lv=>3+3*lv},
 {k:"hp",n:"加固肉身",d:"每级 +4% 生命",cap:10,c:lv=>3+3*lv}
 ];
@@ -1597,7 +1597,7 @@ if(cur&&cur.hp>0&&cur.warden){notice("维护者还在场，先打完。","warn")
 if(!fightGuard())return;
 const st=stats(),lv=wardenLv(),sc=wardenScale(),rw=wardenReward();
 const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
-const hp=Math.round(Math.max(1e6,per*70*sc.hp));                       // 第 0 层仍是 70 次满配输出，往后按层翻倍，堆属性才走得深
+const hp=Math.round(Math.max(1e6,per*70*sc.hp)*editMul("hp"));   // 世界线·静水对巡检同样生效                       // 第 0 层仍是 70 次满配输出，往后按层翻倍，堆属性才走得深
 const atk=Math.round(Math.min(st.hp*0.88,st.hp*0.35*sc.atk));           // 攻击随层涨，但永远留一口气，不会一秒带走
 cur={name:"维护者 · 第"+(lv+1)+"次巡检",lv:1200,boss:true,warden:true,wardenLv:lv,ele:0,hp:hp,maxhp:hp,atkMin:atk,atkMax:atk,
 def:Math.round(st.atkMax*0.6*(1+0.06*lv)),exp:0,gold:0,poison:0,poisonDps:0};
@@ -1733,8 +1733,8 @@ function l4Next(){const st=l4State();if(!st.fl[st.ch]){notice("先把本章这�
 function l4Prev(){const st=l4State();if(st.ch>0){st.ch--;save();render();}}
 const EDITS=[
 {k:"calm",n:"静水",d:"所有怪物生命 -12%",todo:"刷图更稳，适合冲巡检/裂隙的高层"},
-{k:"rich",n:"丰饶",d:"灵晶获取 +18%",todo:"攒灵晶换淬体与强化，长线收益最高"},
-{k:"luck",n:"顺风",d:"装备掉落率 +25%",todo:"冲专属灵器与品级，堆战力最快"}
+{k:"rich",n:"丰饶",d:"打怪灵晶 +18%（塔/裂隙/巡检等固定奖励不吃）",todo:"攒灵晶换淬体与强化，长线收益最高"},
+{k:"luck",n:"顺风",d:"精英/词缀怪的灵器掉率 +25%",todo:"冲专属灵器与品级，堆战力最快"}
 ];
 function editState(){if(!S.edit||typeof S.edit!=="object")S.edit={pick:""};return S.edit;}
 function editUnlock(){const st=l4State();return !!(st.done&&RW_L4.every((_,i)=>st.fl[i]));}
@@ -2482,7 +2482,6 @@ const tf=TIANFA[mapTier()];
 const rl=domainRule(m);   // 域规：每张大世界地界一条环境机制，进场就生效
 const mult=(isB?3.4:rnd(0.85,1.15))*tf.mul*(rl&&rl.tf?rl.tf:1);
 const p=monPack(mlv,mult,m);
-if(editMul("hp")!==1)p.hp=Math.round(p.hp*editMul("hp"));   // 世界线·静水
 if(rl){   // 血肉只在数值层加成，不改战斗公式，避免影响其它系统的平衡
 if(rl.hp)p.hp=Math.round(p.hp*rl.hp);
 if(rl.atk){p.atkMin=Math.round(p.atkMin*rl.atk);p.atkMax=Math.round(p.atkMax*rl.atk);}
@@ -2785,7 +2784,7 @@ const nb=cur.nemesis?2+Math.min(3,nt):1;
 for(let bi=0;bi<nb;bi++)equipArt(rich?dropArtQ(cur.lv,cur.nemesis?2+Math.min(2,nt):1):dropArt(cur.lv));
 if(Math.random()<(rich?0.05:0.02)+(mapTier()===2?0.04:0)){grantGrowArt();}
 }else{
-const artCh=(cur.elite?0.2:0)+(cur.affs&&cur.affs.length?0.14:0);
+const artCh=((cur.elite?0.2:0)+(cur.affs&&cur.affs.length?0.14:0))*editMul("drop");   // 世界线·顺风以前只作用在旧世界普通装备，大世界等于没效果
 if(artCh>0&&Math.random()<artCh)equipArt(dropArtQ(cur.lv,cur.elite&&cur.affs&&cur.affs.length?1:0));
 }
 log("你击败了【"+name+"】，经验 "+nf(gain)+(decay<=0?"（等级压制：只给 1 点）":decay>1?"（越级加成 +"+Math.round((decay-1)*100)+"%）":decay<1?"（等级压制 "+Math.round(decay*100)+"%）":"")+"，灵晶 +"+sp+"。","good");
@@ -5088,7 +5087,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.77";
+const VER="5.78";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5526,6 +5525,7 @@ line("灵宠被动 %",(sp.petP||0)+"%"),
 line("暴击率",(sp.crit||0)+"%"),
 line("暴击伤害",(sp.cdmg||0)+"%"),
 line("暴击溢出",(sp.critOver||0)?(sp.critOver+"% → 已转 +"+(sp.critOver*2)+"% 暴伤"):"无（未满 60%）"),
+line("减伤 / 抗性",(st.red||0)+"% / "+(st.res||0)+"%（上限 70% / 40%，抗性每点抵 0.4% 元素伤害）"),
 '<div class="sub">按期望折算：战力里的攻击部分 = 面板攻击 ×（1 + 暴击率 ×（0.9 + 暴击伤害））</div>',
 '<div class="sub" style="margin-top:6px;color:#e0b34a">全局倍率</div>',
 line("词缀图鉴",sp.aff+"%"),
