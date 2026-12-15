@@ -1,7 +1,7 @@
-version 5.84
+version 5.85
 built 2026-12-15
-bytes 419207
-md5 47b512a21f91d320cdfbc06bfb96d0bd
-source bytes 432098
-source_md5 722d55948f9fc3742238c88bda7448d5
-changes 全量审计修复：回春失效、待选赐福时刷怪、回廊暴击未封顶、五层完成提示顺序
+bytes 432434
+md5 17367144ef5bea2836f637d9cb3e2011
+source bytes 445670
+source_md5 3dfa9acb64c4eb0c5eb0dce21ff4e6ec
+changes 世界崩溃线：第30次轮回崩溃重启+系统修复点商店+错误世界；弹窗点空白/双击关闭
