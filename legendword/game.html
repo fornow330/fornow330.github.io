@@ -485,6 +485,7 @@ if(S.realm===2&&S.skyWin)x=Math.round(x*cogMul("exp")*(1+wardenPct()/100)*(1+0.1
 if(sysOn())x=Math.round(x*sysShopMul("exp")*errMul("exp"));   // 系统·经验补丁 / 错误世界·经验错位
 if(S.reborShop)x=Math.round(x*reborShopMul("exp"));   // 轮回商店·悟性
 if((S.reborN||0)>0)x=Math.round(x*corruptExpMul());   // 世界异常：经验衰减
+if(crashLv()>0)x=Math.round(x*crashExpMul());   // 崩溃后的世界：成长速度再砍一刀
 S.exp+=x;const up=levUp();
 if(S.lv>=levelCap()&&S.exp>need(S.lv))S.exp=need(S.lv);   // 满级后经验别再无限堆，存档会越写越大
 return up;
@@ -1637,6 +1638,11 @@ function corruptExpMul(){return 1/(1+0.05*corruptLv());}   // 经验越来越难
 function corruptSpMul(){return 1/(1+0.04*corruptLv());}    // 灵晶也漏得越来越多
 function corruptMonMul(){return 1+0.04*corruptLv();}       // 怪物越来越硬
 function corruptAtkMul(){return 1+0.03*corruptLv();}
+function crashLv(){return Math.max(0,Math.min(10,Math.floor(S.crashCount||0)));}   // 第 30 次重启后：世界每崩一次就更破
+function crashExpMul(){return 1/(1+0.12*crashLv());}
+function crashSpMul(){return 1/(1+0.10*crashLv());}
+function crashMonMul(){return 1+0.15*crashLv();}
+function crashAtkMul(){return 1+0.10*crashLv();}
 function reborGain(){const n=(S.reborN||0)+1;return 40+Math.floor(n/5)*10+((S.reborW||0)>=30?10:0);}
 function reborResetAll(n){
 const keep={reborN:n,reborPts:S.reborPts||0,reborShop:S.reborShop||{},
@@ -2803,7 +2809,8 @@ const rl=domainRule(m);   // 域规：每张大世界地界一条环境机制，
 const mult=(isB?3.4:rnd(0.85,1.15))*tf.mul*(rl&&rl.tf?rl.tf:1);
 const p=monPack(mlv,mult,m);
 if(sysOn()){p.hp=Math.round(p.hp*errMul("hp"));p.atkMin=Math.round(p.atkMin*errMul("atk"));p.atkMax=Math.round(p.atkMax*errMul("atk"));}
-if((S.reborN||0)>0){p.hp=Math.round(p.hp*corruptMonMul());p.atkMin=Math.round(p.atkMin*corruptAtkMul());p.atkMax=Math.round(p.atkMax*corruptAtkMul());}   // 轮回异常   // 错误世界：数值在外面再乱一次
+if((S.reborN||0)>0){p.hp=Math.round(p.hp*corruptMonMul());p.atkMin=Math.round(p.atkMin*corruptAtkMul());p.atkMax=Math.round(p.atkMax*corruptAtkMul());}   // 轮回异常
+if(crashLv()>0){p.hp=Math.round(p.hp*crashMonMul());p.atkMin=Math.round(p.atkMin*crashAtkMul());p.atkMax=Math.round(p.atkMax*crashAtkMul());}   // 错误世界：数值在外面再乱一次
 if(rl){   // 血肉只在数值层加成，不改战斗公式，避免影响其它系统的平衡
 if(rl.hp)p.hp=Math.round(p.hp*rl.hp);
 if(rl.atk){p.atkMin=Math.round(p.atkMin*rl.atk);p.atkMax=Math.round(p.atkMax*rl.atk);}
@@ -3139,7 +3146,7 @@ const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const rl=domainRule(curMap());
 const tideCap=worldEvNow()==="tide"&&S.lv>=levelCap()?1.3:1;   // 满级后灵潮的经验加成吃不到，改成灵晶 +30%，别让一场事件白开
 let sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*tideCap*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?5:1)*cogMul("sp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))));
-sp=Math.round(sp*editMul("sp")*rrMul("sp")*impMul("sp")*sysShopMul("sp")*errMul("sp")*(S.reborShop?reborShopMul("sp"):1)*corruptSpMul());   // 世界线·丰饶 + 轮回规则 + 系统回收 + 错误漏算 + 轮回财路
+sp=Math.round(sp*editMul("sp")*rrMul("sp")*impMul("sp")*sysShopMul("sp")*errMul("sp")*(S.reborShop?reborShopMul("sp"):1)*corruptSpMul()*crashSpMul());   // 世界线·丰饶 + 轮回规则 + 系统回收 + 错误漏算 + 轮回财路
 S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
 const rich=!!(cur.affs&&cur.affs.length);
@@ -5512,7 +5519,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.88";
+const VER="5.89";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -6385,6 +6392,7 @@ const cSys=D("card");
 const prog=Math.min(100,Math.round((S.errK||0)/ERR_NEED*100));
 let eh='<div class="row"><span>世界错误</span><span style="color:#ff7b7b">'+(S.errs||[]).length+' 条 · 已崩溃 '+((S.crashCount||0))+' 次</span></div>'+
 '<div class="sub">每击杀一只怪推进「错误定位」（当前 '+prog+'%，满 100% 可修复）。修好一条给 '+ (300+50*Math.floor(S.errBatch||0)) +' 修复点；清空一批后会再冒出新的一批。任何正常玩法（杀怪/升级/巡检/轮回/回廊）都给修复点。</div>'+
+'<div class="sub" style="color:#ff9d9d">世界损伤 '+crashLv()+' 层（每次崩溃 +1，封顶 10）：经验 ×'+(Math.round(crashExpMul()*100)/100)+'、灵晶 ×'+(Math.round(crashSpMul()*100)/100)+'、怪物生命 ×'+(Math.round(crashMonMul()*100)/100)+'、怪物攻击 ×'+(Math.round(crashAtkMul()*100)/100)+'。重启后的世界成长速度大幅下降，只能靠修复点商店（经验补丁/灵晶回收）往回补。</div>'+
 (S.errs||[]).map(k=>{const e=SYS_ERRORS.find(x=>x.k===k)||{};return '<div class="row" style="padding:4px 0"><span style="color:#ff9d9d">'+e.n+'<br><span class="sub">'+e.d+'</span></span><span class="sub" style="color:'+(errReady()?"#9be0a2":"#8a877e")+'">'+prog+'%</span></div>';}).join("");
 cSys.innerHTML=eh;
 const eActs=D("acts");

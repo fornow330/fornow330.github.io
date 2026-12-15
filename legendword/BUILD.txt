@@ -1,7 +1,7 @@
-version 5.88
+version 5.89
 built 2026-12-15
-bytes 439216
-md5 a81d4de12c58745881596e77487a6dcf
-source bytes 452617
-source_md5 4703e7d209cd21d07c5dee0e6683ba5d
-changes 世界异常叠加灵晶衰减：经验×1/(1+0.05层)、灵晶×1/(1+0.04层)、怪血/怪攻随层递增，封顶30层
+bytes 440249
+md5 5cb89fb491a0100166e848edabaa047d
+source bytes 453655
+source_md5 c45486680695b3f499ee4ef576845375
+changes 第30次重启后新增世界损伤：每次崩溃+1层（封顶10），经验/灵晶/怪血/怪攻全面恶化
