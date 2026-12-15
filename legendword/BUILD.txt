@@ -1,7 +1,7 @@
-version: 5.76
+version: 5.77
 built: 2026-12-15
-bytes: 401865
-md5: 7114ddb365b171d889b2dfe6b9b7b1f0
-source bytes: 414368
-source_md5: 0ef2282dd90ecde782e4a0b213c666cf
-changes: 巡检结束自动回成长页巡检卡，删除战斗页继续按钮
+bytes: 402684
+md5: f0e3ad61629896f93beb48f7a1281180
+source bytes: 415195
+source_md5: 2a99424a6879f2915900f7987fd08d00
+changes: 前期暴击生效、暴击率溢出转暴伤
