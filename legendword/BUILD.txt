@@ -1,7 +1,7 @@
-version 5.98
+version 5.99
 built 2026-12-16
-bytes 448234
-md5 8e28ac625f98e1f70364e3c327c9a6e7
-source bytes 461806
-source_md5 6c15c516953e4c59c3b9dcb9b33ae90b
-changes 异常经验衰减5%降到4%，轮回经验加成15%提到20%，成长页新增经验净倍率
+bytes 448405
+md5 5c656a4e393dcc3487324367065adc0d
+source bytes 461977
+source_md5 416924e2234b38e54f9ca4a1b0b8cca9
+changes 取消轮回每轮经验/灵晶正加成，回到经验5%/灵晶4%异常衰减；修正巡检里程碑与作者权限的保留说明

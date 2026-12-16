@@ -481,7 +481,7 @@ else if(got>1){log("◆ 境界里程碑一次补齐 "+got+" 档：灵晶 +"+nf(s
 function gainExp(x){
 if(!(x>0))return 0;
 if(S.realm===2&&authorMul("exp"))x=Math.round(x*5);   // 作者权限：经验 ×5
-if(S.realm===2&&S.skyWin)x=Math.round(x*cogMul("exp")*(1+wardenPct()/100)*(1+0.20*(S.reborN||0))*impMul("exp"));   // 第 0 层：记忆固化 + 巡检里程碑 + 轮回加成
+if(S.realm===2&&S.skyWin)x=Math.round(x*cogMul("exp")*(1+wardenPct()/100)*impMul("exp"));   // 第 0 层：记忆固化 + 巡检里程碑；轮回不再给正向经验加成
 if(sysOn())x=Math.round(x*sysShopMul("exp")*errMul("exp"));   // 系统·经验补丁 / 错误世界·经验错位
 if(S.reborShop)x=Math.round(x*reborShopMul("exp"));   // 轮回商店·悟性
 if((S.reborN||0)>0)x=Math.round(x*corruptExpMul());   // 世界异常：经验衰减
@@ -493,7 +493,7 @@ return up;
 function expNetMul(){   // 战力/成长页用：把所有经验乘区先乘起来，玩家看到的是净倍率，不是单个减益
 let m=1;
 if(S.realm===2&&authorMul("exp"))m*=5;
-if(S.realm===2&&S.skyWin)m*=cogMul("exp")*(1+wardenPct()/100)*(1+0.20*(S.reborN||0))*impMul("exp");
+if(S.realm===2&&S.skyWin)m*=cogMul("exp")*(1+wardenPct()/100)*impMul("exp");
 if(sysOn())m*=sysShopMul("exp")*errMul("exp");
 if(S.reborShop)m*=reborShopMul("exp");
 if((S.reborN||0)>0)m*=corruptExpMul();
@@ -1294,7 +1294,7 @@ return [
 {n:"⑦ 第 3 层 · 作者后台",done:l4All,p:Object.keys(st4.fl||{}).length+"/"+RW_L4.length,d:"后台三页（数据/流水/日志）各一处穿帮，隔着巡检第 5 次与第 1 次轮回；通关给认知 +20、灵晶 ×12000、保底券 ×2，并开放「世界线改写」。",act:l3All?"成长页第 3 层卡片逐章观察（先过巡检 5 次）":"先把第 2 层评论三章记齐"},
 {n:"⑧ 世界线改写",done:!!editPick(),p:editPick()?EDITS.find(x=>x.k===editPick()).n:"未选择",d:"三选一常驻：静水（怪血 -12%）/ 丰饶（灵晶 +18%）/ 顺风（掉率 +25%），随时可换一条。",act:"成长页【世界线改写】"},
 {n:"⑨ 巡检 · 虚空档案",done:wl>=30,p:"第 "+wl+"/30 次",d:"每过 1 次巡检给认知/灵晶/券；每 10 次打怪灵晶与经验 +2%（封顶 40%），第 30 次开轮回。",act:"成长页【召唤维护者】"},
-{n:"⑩ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 从零重练，只带走基本灵晶/轮回点/轮回商店；每轮重爬 30 层巡检且满 2 小时；世界异常随轮回加深；每轮一条规则；每 5 次里程碑。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 本轮巡检 30 层 + 满 2 小时"}
+{n:"⑩ 轮回 · 重启世界",done:(S.reborN||0)>0,p:(S.reborN||0)+" 次",d:"回 Lv200 从零重练，只带走基本灵晶/轮回点/轮回商店/作者权限；每轮重爬 30 层巡检且满 2 小时；世界异常随轮回加深；每轮一条规则；每 5 次里程碑。",act:canRebor()?"成长页【重启世界】":"天道已碎 + 本轮巡检 30 层 + 满 2 小时"}
 ];
 }
 function postRouteCard(){
@@ -1305,7 +1305,7 @@ const rows=list.map(x=>'<div style="margin:3px 0;font-size:12px;color:'+(x.done?
 const c=D("card");
 c.innerHTML='<div class="row"><span>已推进 '+doneN+' / '+list.length+' 阶段</span><span class="muted">第 0 层 → 第 1 层 → 轮回</span></div>'+rows+
 '<div class="sub" style="color:#e0b34a;margin-top:6px">现在该做：'+(next?next.n.replace(/^[○①-⑳]\s*/,"")+" —— "+next.act:"全部阶段已走完，等第 3 层开放。")+'</div>'+
-'<div class="sub muted">当前长线：巡检越深越硬 + 轮回叠灵晶/经验 + 世界线三选一常驻。</div>';
+'<div class="sub muted">当前长线：巡检越深越硬 + 轮回叠异常（经验/灵晶逐轮衰减）+ 世界线三选一常驻。</div>';
 return c;
 }
 function rwState(){
@@ -1646,7 +1646,7 @@ notice(u.n+" 升到 Lv"+S.reborShop[k]+"："+u.d+"。","gold");
 save();render();
 }
 function corruptLv(){return Math.max(0,Math.min(30,Math.floor(Math.max(S.corrupt||0,S.reborN||0))));}   // 每轮回一层，世界多一道裂缝
-function corruptExpMul(){return 1/(1+0.04*corruptLv());}   // 经验越来越难拿
+function corruptExpMul(){return 1/(1+0.05*corruptLv());}   // 经验越来越难拿
 function corruptSpMul(){return 1/(1+0.04*corruptLv());}    // 灵晶也漏得越来越多
 function corruptMonMul(){return 1+0.04*corruptLv();}       // 怪物越来越硬
 function corruptAtkMul(){return 1+0.03*corruptLv();}
@@ -1678,7 +1678,7 @@ function reborMul(){return 1+0.15*(S.reborN||0);}
 function reincarnate(){
 if(!canRebor()){notice("轮回需要：天道已碎 + 本轮巡检 30 层 + 本轮满 2 小时。","warn");return;}
 const n=(S.reborN||0)+1, gain=reborGain();
-askBox("确定要放弃现在的一切，开始第 "+n+" 次轮回吗？\n\n等级回到 Lv200 从零开始：装备、背包、灵器、道行、灵宠、认知、认知商店、淬体、巡检层数、印记、天赋与所有资源（灵晶/金币/材料/保底券）全部清零。\n只带走：基本灵晶 "+(2000+2000*reborShopLv("sSpirit"))+"、轮回点 +"+gain+"（本轮结算）与轮回商店的永久等级。\n\n第 "+n+" 轮世界规则会重抽，怪物生命/攻击随轮次加到 ×"+((1+0.06*n).toFixed(2))+"。",
+askBox("确定要放弃现在的一切，开始第 "+n+" 次轮回吗？\n\n等级回到 Lv200 从零开始：装备、背包、灵器、道行、灵宠、认知、认知商店、淬体、巡检层数、印记、天赋与所有资源（灵晶/金币/材料/保底券）全部清零。\n只带走：基本灵晶 "+(2000+2000*reborShopLv("sSpirit"))+"、轮回点 +"+gain+"（本轮结算）、轮回商店的永久等级与作者权限（已选规则）。\n\n第 "+n+" 轮世界规则会重抽，怪物生命/攻击随轮次加到 ×"+((1+0.06*n).toFixed(2))+"。",
 ()=>{
 if(n>=CRASH_AT){S.reborN=n;showCrash();return;}   // 第 30 次轮回：世界撑不住，进入崩溃/重启线
 if(n>=6&&!S.sys){   // 崩溃前 24 次轮回：世界一点点漏出「外面」的痕迹
@@ -1925,7 +1925,7 @@ save();
 }
 function canWarden(){return !!(S.skyWin&&(rwState().ins||0)>=0);}
 function wardenLv(){return Math.max(0,Math.floor(S.wardenLv||0));}
-function wardenPct(){return Math.min(40,Math.floor(wardenLv()/10)*2);}   // 每通过 10 次巡检：灵晶与经验永久 +2%，封顶 +40%
+function wardenPct(){return Math.min(40,Math.floor(wardenLv()/10)*2);}   // 每通过 10 次巡检：本轮灵晶与经验 +2%，封顶 +40%（轮回后重新爬）
 function voidDexN(){return Math.min(30,Math.floor(wardenLv()/10));}       // 虚空档案：每 10 层收 1 条，每条全属性 +1%
 function voidDexMul(){return 1+0.01*voidDexN();}
 function wardenScale(){const lv=wardenLv();return {hp:Math.pow(1.16,lv),atk:Math.pow(1.05,lv)};}   // 每通过一层血量 +16%、攻击 +5%，一层比一层硬
@@ -3191,7 +3191,7 @@ if(S.realm===2){
 const nsp=cur.nemesis?(2+Math.min(3,cur.nemTier||0)):1;
 const rl=domainRule(curMap());
 const tideCap=worldEvNow()==="tide"&&S.lv>=levelCap()?1.3:1;   // 满级后灵潮的经验加成吃不到，改成灵晶 +30%，别让一场事件白开
-let sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*tideCap*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?5:1)*cogMul("sp")*(1+wardenPct()/100)*(1+0.15*(S.reborN||0))));
+let sp=Math.max(0,Math.round((5+Math.floor(Math.max(0,cur.lv-200)/8))*(cur.elite?2:1)*(worldEvNow()==="horde"?1.5:1)*tideCap*TIANFA[mapTier()].drop*CONFIG.spiritRate*nsp*(rl&&rl.sp?rl.sp:1)*(authorMul("sp")?5:1)*cogMul("sp")*(1+wardenPct()/100)));
 sp=Math.round(sp*editMul("sp")*rrMul("sp")*impMul("sp")*sysShopMul("sp")*errMul("sp")*(S.reborShop?reborShopMul("sp"):1)*corruptSpMul()*crashSpMul());   // 世界线·丰饶 + 轮回规则 + 系统回收 + 错误漏算 + 轮回财路
 S.spirit+=sp;runStat.sp+=sp;rateAcc.sp=(rateAcc.sp||0)+sp;
 if(boss){
@@ -5158,8 +5158,8 @@ cog.innerHTML='<div class="row"><span style="color:#e0b34a">认知值</span><spa
 COG_UP.filter(u=>cogLv(u.k)<u.cap).map(u=>{const lv=cogLv(u.k),cost=u.c(lv);
 return '<div class="row" style="margin-top:6px"><span>'+u.n+' <b style="color:#9be0a2">Lv'+lv+'/'+u.cap+'</b></span>'+
 '<span class="muted">'+(lv>=u.cap?"已满":"需 "+cost+" 认知")+'</span></div><div class="sub">'+u.d+'</div>';}).join("");
-cog.innerHTML+='<div class="row" style="margin-top:6px"><span>巡检里程碑</span><span style="color:#9be0a2">已 +'+wardenPct()+'% 灵晶/经验</span></div><div class="sub">每通过 10 次巡检，灵晶与经验永久 +2%，封顶 +40%（现第 '+wardenLv()+' 次）。</div>'+
-'<div class="row" style="margin-top:6px"><span>虚空档案</span><span style="color:#9be0a2">'+voidDexN()+'/30 条 · 全属性 +'+voidDexN()+'%</span></div><div class="sub">每通过 10 次巡检收录 1 条层主档案，每条攻击与生命 +1%。</div>'+
+cog.innerHTML+='<div class="row" style="margin-top:6px"><span>巡检里程碑</span><span style="color:#9be0a2">已 +'+wardenPct()+'% 灵晶/经验</span></div><div class="sub">每通过 10 次巡检，本轮灵晶与经验 +2%，封顶 +40%（现第 '+wardenLv()+' 次）。</div>'+
+'<div class="row" style="margin-top:6px"><span>虚空档案</span><span style="color:#9be0a2">'+voidDexN()+'/30 条 · 全属性 +'+voidDexN()+'%</span></div><div class="sub">每通过 10 次巡检收录 1 条层主档案，本轮每条攻击与生命 +1%（轮回后重新爬）。</div>'+
 (voidLv()<VOIDQ.cap?('<div class="row" style="margin-top:6px"><span>灵晶淬体 <b style="color:#9be0a2">Lv'+voidLv()+'/'+VOIDQ.cap+'</b></span><span class="muted">需 '+nf(VOIDQ.cost(voidLv()))+' 灵晶</span></div><div class="sub">灵晶在 1000 级后仍有去处：每级 +3% 攻击与生命，和认知兑换叠乘。巡检次数越深越需要它。</div>'):'');
 const acts=D("acts");
 COG_UP.filter(u=>cogLv(u.k)<u.cap).forEach(u=>{const lv=cogLv(u.k),cost=u.c(lv),can=(r.ins||0)>=cost;
@@ -5207,11 +5207,11 @@ cR.appendChild(actsR);box.appendChild(cR);
 sec("轮回 · 重启世界","天道已碎 + 巡检 30 次");
 const cReb=D("card");
 const __rr=reborRule(),__n=(S.reborN||0),__next=5-Math.floor(__n/5)*5;
-cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bff">'+__n+' 次 · 灵晶/经验 +'+(__n*15)+'% · 全属性 +'+reborMilePct()+'%</span></div>'+
+cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bff">'+__n+' 次 · 经验 ×'+Math.round(corruptExpMul()*100)/100+' · 灵晶 ×'+Math.round(corruptSpMul()*100)/100+' · 全属性 +'+reborMilePct()+'%</span></div>'+
 '<div class="sub">轮回是「放弃一切，从 Lv200 从零开始」：装备、灵器、道行、灵宠、认知与认知商店、淬体、巡检层数、印记、天赋、灵晶/金币/材料全部清零。只带走基本灵晶、<b style="color:#e0b34a">轮回点</b>与<b style="color:#e0b34a">轮回商店</b>的永久等级。</div>'+
 '<div class="sub">世界硬度：怪物生命/攻击 ×'+(Math.round(reborScale()*100)/100)+'（每轮回 +6%），巡检同步变硬。</div>'+
 '<div class="sub" style="color:#ff9d9d">世界异常 '+(corruptLv())+' 层（每次轮回 +1、可叠加、封顶 30）：经验 ×'+(Math.round(corruptExpMul()*100)/100)+'、灵晶 ×'+(Math.round(corruptSpMul()*100)/100)+'、怪物生命 ×'+(Math.round(corruptMonMul()*100)/100)+'、怪物攻击 ×'+(Math.round(corruptAtkMul()*100)/100)+'。越轮回越难练、越难攒，只能靠轮回商店往回补。</div>'+
-'<div class="sub" style="color:#9be0a2">本轮经验净倍率 ×'+(Math.round(expNetMul()*100)/100)+'（已把轮回加成、异常衰减、悟性、系统补丁、崩溃损伤全部乘进去；低于 1 才是真的变慢）</div>'+
+'<div class="sub" style="color:#9be0a2">本轮经验净倍率 ×'+(Math.round(expNetMul()*100)/100)+'（轮回不再提供经验/灵晶加成，只叠异常衰减；这里已乘入悟性、系统补丁、崩溃损伤，低于 1 就是真的变慢）</div>'+
 (__n?'<div class="sub" style="color:#e0b34a">本轮世界规则【'+(__rr?__rr.n:"待定")+'】：'+(__rr?__rr.d:"下一轮开始时随机抽取")+'</div>':'')+
 '<div class="sub">'+(__n&&__n%5===0?'刚过里程碑，下一档在第 '+((Math.floor(__n/5)+1)*5)+' 次':'下一次里程碑：第 '+((Math.floor(__n/5)+1)*5)+' 次轮回（还差 '+__next+' 次）')+'；每 5 次额外给 15 轮回点，并永久全属性 +2%（封顶 +10%）。</div>'+
 '<div class="sub">本轮巡检：'+(S.reborN?((S.reborW||0)+"/30 层"):(wardenLv()+"/30 层"))+(S.skyWin?(Date.now()-(S.reborT||0)>=REBOR_MIN_MS?"　已满 2 小时 ✓":"　还需 "+Math.ceil((REBOR_MIN_MS-(Date.now()-(S.reborT||0)))/60000)+" 分钟"):"")+'</div>'+
@@ -5588,7 +5588,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.98";
+const VER="5.99";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
