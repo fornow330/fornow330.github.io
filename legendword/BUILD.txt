@@ -1,7 +1,7 @@
-version 6.07
+version 6.08
 built 2026-12-16
-bytes 450584
-md5 872df8397ce79e731eb6db67e7037bec
-source bytes 464089
-source_md5 e4e2956587bf2d412c7fb50f09d81e88
-changes 桌面不再触发竖屏提示，PC宽度恢复860/1040
+bytes 450672
+md5 b43f9fc5f1e085de78c04758da03d999
+source bytes 464181
+source_md5 174c210f992b72d0e573806d5175df29
+changes 平板960px断点，横竖屏自由，不弹竖屏提示
