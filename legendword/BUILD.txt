@@ -1,7 +1,7 @@
-version 5.99
+version 6.00
 built 2026-12-16
-bytes 448405
-md5 5c656a4e393dcc3487324367065adc0d
-source bytes 461977
-source_md5 416924e2234b38e54f9ca4a1b0b8cca9
-changes 取消轮回每轮经验/灵晶正加成，回到经验5%/灵晶4%异常衰减；修正巡检里程碑与作者权限的保留说明
+bytes 448552
+md5 6eb1989c785f53eed5a3973140e9e20b
+source bytes 462124
+source_md5 40a5c7ca78294fdfb801312783656c00
+changes 大世界升级经验总闸门x10，成长页同步显示；继续保留异常衰减
