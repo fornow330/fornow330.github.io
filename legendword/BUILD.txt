@@ -1,7 +1,7 @@
-version 6.13
+version 6.14
 built 2026-12-16
-bytes 457307
-md5 cac81d85e2c771398984633a0c163a5a
-source bytes 470842
-source_md5 f81aeaec3ba80071598e63c9a62ca4a3
-changes 全量再审计：崩溃覆盖层刷新恢复、轮回保留项/起始等级文案、崩溃后净倍率、抗性上限文案、剧情版本号动态化
+bytes 456592
+md5 bf1f2c10e176c0154c6537933293c547
+source bytes 470117
+source_md5 bca76c3a7c87db497a3c89a4c59c76b6
+changes 删除阻塞式请竖屏使用覆盖层：横屏直接进入游戏；PWA 仍锁 portrait，普通浏览器只尽力而为锁屏不弹提示
