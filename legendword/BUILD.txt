@@ -1,7 +1,7 @@
-version 6.10
+version 6.11
 built 2026-12-16
-bytes 453310
-md5 345411faeebabf707414bb28c80bbfee
-source bytes 466826
-source_md5 e1993b4f53716c1c4f180588a9ad51f2
-changes 全量审计：暴击统一封顶转暴伤、抗性点口径与评分、破界门槛、BOSS世界倍率、锁图0、巡检封顶、幸运抵抗减伤、脏档清洗
+bytes 455081
+md5 5f6cfb6f9e373d05b76f350904cc0424
+source bytes 468607
+source_md5 38b5d53cc84dbcdd0e7b85d3d2987d5a
+changes 全量再审计：补算武器最大攻击/护甲最大防御、材料0值保真、巡检满30封口、认知兑换修复、第30次轮回结算轮回点、轮回/重启保留挂机与界面档位、手机横屏判短边
