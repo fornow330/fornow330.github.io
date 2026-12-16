@@ -1,7 +1,7 @@
-version 5.92
+version 5.93
 built 2026-12-16
-bytes 443916
-md5 805e21b0c416376a0444cf9c4ce9bd62
-source bytes 457435
-source_md5 37a7f6fd4cc48bb52820e2f23eab0c6a
-changes 顶栏资源条/专属图标/竖屏锁定/重启补120轮回点/轮回商店重启后可见
+bytes 443945
+md5 a948e72d939bf83b2b0ed3851872f50b
+source bytes 457464
+source_md5 60ca12be78f1fa029d1e5898562a9329
+changes 修复轮回重置丢失遗产补发标记导致重复领取120/次轮回点
