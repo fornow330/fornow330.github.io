@@ -5596,7 +5596,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="6.08";
+const VER="6.09";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5770,7 +5770,7 @@ st.reborPts=Math.floor(Math.max(0,num(st.reborPts,0,0)));
 st.corrupt=Math.floor(Math.max(0,Math.min(30,num(st.corrupt,(st.reborN||0),0,30))));
 st.reborShop=(st.reborShop&&typeof st.reborShop==="object")?st.reborShop:{};
 REBOR_SHOP.forEach(u=>{st.reborShop[u.k]=Math.floor(Math.max(0,Math.min(u.cap,num(st.reborShop[u.k],0,0))));});
-if(st.cogU&&typeof st.cogU==="object"){const cu={};COG_UP.forEach(u=>{cu[u.k]=Math.floor(Math.max(0,num(st.cogU[u.k],0,0,u.cap)));});st.cogU=cu;} else st.cogU={};
+const srcCU=(st.cogU&&typeof st.cogU==="object")?st.cogU:{};const cu={};COG_UP.forEach(u=>{cu[u.k]=Math.floor(Math.max(0,num(srcCU[u.k],0,0,u.cap)));});st.cogU=cu;   // 默认键一次补齐，避免第一次 normalize 留空对象、第二次才填默认值
 if(st.rw&&typeof st.rw==="object"){const r=st.rw;r.end=(typeof r.end==="string"&&["keep","deny","author"].indexOf(r.end)>=0)?r.end:"";r.echo=typeof r.echo==="string"?r.echo.slice(0,60):"";if(r.deb&&typeof r.deb==="object"){r.deb.win=r.deb.win?1:0;r.deb.cap=r.deb.cap>0?Math.floor(r.deb.cap):(RW_DEBATE.cred+60);r.deb.cred=r.deb.win?0:Math.floor(num(r.deb.cred,r.deb.cap,0,r.deb.cap));r.deb.turn=Math.floor(num(r.deb.turn,0,0));r.authUsed=r.authUsed?1:0;}r.on=r.on?1:0;r.ch=Math.floor(Math.max(0,num(r.ch,0,0)));r.ins=Math.floor(Math.max(0,num(r.ins,0,0)));r.done=r.done?1:0;r.fl=(r.fl&&typeof r.fl==="object")?r.fl:{};} else st.rw=null;
 st.rec.q=(Array.isArray(st.rec.q)?st.rec.q:b.rec.q).slice(0,6).map(x=>!!x);while(st.rec.q.length<6)st.rec.q.push(false);
 st.rec.keepRare=st.rec.keepRare!==false;   // 脏档把 gift 写成字符串时，礼包标记赋值会静默失败，同一码能无限领

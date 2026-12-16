@@ -1,7 +1,7 @@
-version 6.08
+version 6.09
 built 2026-12-16
-bytes 450672
-md5 b43f9fc5f1e085de78c04758da03d999
-source bytes 464181
-source_md5 174c210f992b72d0e573806d5175df29
-changes 平板960px断点，横竖屏自由，不弹竖屏提示
+bytes 450768
+md5 d8ceecad0bff19bd0ae2d679b84edf87
+source bytes 464277
+source_md5 1b4537bb65b388b0078cef6ae7904747
+changes 读档归一化幂等修复：cogU 每次全量补默认值；新增 v589idem
