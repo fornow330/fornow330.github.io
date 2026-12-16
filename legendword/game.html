@@ -1398,7 +1398,7 @@ const a=S.author;if(!a)return [];
 if(Array.isArray(a.rules))return a.rules.filter(k=>RW_RULES.some(x=>x.k===k));
 return a.rule?[a.rule]:[];
 }
-function authorSlots(){const w=Math.floor(S.wardenLv||0);return 1+(w>=5?1:0)+(w>=30?1:0);}   // 起步 1 槽，第 5 / 30 次巡检各多开一槽（最多 3 槽）
+function authorSlots(){const w=Math.max(Math.floor(S.wardenLv||0),Math.floor(S.wardenMax||0),Math.floor(S.authorW||0));return 1+(w>=5?1:0)+(w>=30?1:0);}   // 起步 1 槽，第 5 / 30 次巡检各多开一槽（最多 3 槽）；用历史最高层，轮回后槽位不回退
 function insAdd(n){const r=rwState();const add=Math.max(1,Math.round(n*(authorMul("cog")?3:1)));r.ins=(r.ins||0)+add;return add;}
 function rwMeta(){   // 跨档记忆：存在 localStorage，清存档/换档也还在，这才是"第 N 个你"
 try{const o=JSON.parse(localStorage.getItem("fj_rw_meta_v1")||"{}");return (o&&typeof o==="object")?o:{};}catch(e){return {};}
@@ -1441,7 +1441,7 @@ if(rs.length>=authorSlots()){notice("规则槽满了（已开 "+authorSlots()+" 
 rs=rs.concat([k]);
 }
 S.author.rules=rs;S.author.rule=rs[0]||"";
-const m=rwMeta();m.rule=S.author.rule;rwMetaSet(m);
+const m=rwMeta();m.rule=S.author.rule;m.rules=rs;rwMetaSet(m);
 log("【第 0 层】规则槽"+(rs.length?"已生效："+rs.map(x=>(RW_RULES.find(y=>y.k===x)||{}).n).join(" / "):"全部卸下")+"。破绽 +20/条会加进修正者的底气。","gold");
 notice(rs.length?"作者权限："+rs.map(x=>(RW_RULES.find(y=>y.k===x)||{}).n).join(" / "):"规则已全部卸下","gold");
 save();renderChat();render();
@@ -1651,6 +1651,7 @@ function reborGain(){const n=(S.reborN||0)+1;return 40+Math.floor(n/5)*10+((S.re
 function reborResetAll(n){
 const keep={reborN:n,reborPts:S.reborPts||0,reborShop:S.reborShop||{},
 sys:S.sys||0,fixPts:S.fixPts||0,sysShop:S.sysShop||{},crashCount:S.crashCount||0,reborSeeded:S.reborSeeded||0,
+author:S.author||null,authorW:S.authorW||0,wardenMax:S.wardenMax||0,   // 作者权限与巡检最高层是跨轮永久资格，不随「放弃一切」清零
 errs:S.errs||[],errK:S.errK||0,errBatch:S.errBatch||0,
 ach:S.ach||{},dex:S.dex||{},affDex:S.affDex||{},dex2:S.dex2||{},
 uiMode:S.uiMode,speed:S.speed||1,ver:S.ver};
@@ -1877,10 +1878,10 @@ save();render();renderSet();
 }
 function doCrashReset(){
 const cc=Math.min(99,(S.crashCount||0)+1);
-const keep={fixPts:(S.fixPts||0)+500,sysShop:S.sysShop||{},crashCount:cc,imprint:Math.floor((S.imprint||0)*0.2),impUp:S.impUp||{},reborPts:(S.reborPts||0)+120*cc,reborShop:S.reborShop||{}};   // 轮回点与轮回商店也跨崩溃保留；每崩一次再补 120 遗产点
+const keep={fixPts:(S.fixPts||0)+500,sysShop:S.sysShop||{},crashCount:cc,imprint:Math.floor((S.imprint||0)*0.2),impUp:S.impUp||{},reborPts:(S.reborPts||0)+120*cc,reborShop:S.reborShop||{},author:S.author||null,authorW:S.authorW||0,wardenMax:S.wardenMax||0};   // 作者权限跨崩溃也保留：剧情上「你已经是作者」不该因为世界重启被抹掉   // 轮回点与轮回商店也跨崩溃保留；每崩一次再补 120 遗产点
 S=normalizeState(blank());
 S.sys=1;S.fixPts=keep.fixPts;S.sysShop=keep.sysShop;S.crashCount=keep.crashCount;S.imprint=keep.imprint;S.impUp=keep.impUp;
-S.reborPts=keep.reborPts;S.reborShop=keep.reborShop;S.reborSeeded=keep.crashCount;
+S.reborPts=keep.reborPts;S.reborShop=keep.reborShop;S.reborSeeded=keep.crashCount;S.author=keep.author;S.authorW=keep.authorW;S.wardenMax=keep.wardenMax;
 S.lv=1+5*sysShopLv("lv");S.exp=0;S.hp=0;S.mp=0;
 S.errs=errPick(Math.min(6,2+S.crashCount));S.errK=0;S.errBatch=S.crashCount;
 S.reborW=0;S.reborT=Date.now();S.wnNext=0;S.corrupt=0;
@@ -3057,7 +3058,7 @@ checkAch();if(f>=ECHO_MAX)spawn();render();saveThrottled();gotoEchoCard();return
 if(cur&&cur.warden){
 const lv=(typeof cur.wardenLv==="number")?cur.wardenLv:wardenLv(),rw=wardenReward();
 S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
-S.wardenLv=Math.max(S.wardenLv||0,lv+1);S.wardenMax=Math.max(S.wardenMax||0,S.wardenLv);
+S.wardenLv=Math.max(S.wardenLv||0,lv+1);S.wardenMax=Math.max(S.wardenMax||0,S.wardenLv);S.authorW=Math.max(S.authorW||0,S.wardenMax);
 S.reborW=(S.reborW||0)+1;
 const sp=Math.round(rw.sp*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+sp;runStat.sp+=sp;
@@ -5576,7 +5577,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.96";
+const VER="5.97";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5909,6 +5910,10 @@ if(st.realm===2&&st.lv>1000){st.lv=1000;}
 // 老存档补发崩溃遗产点：此前版本崩溃后可能一点轮回点都没留，按崩溃次数补 120/次（只补一次，花光了也不会再发）
 const cc0=Math.min(99,Math.floor(Number(st.crashCount)||0)),sd0=Math.floor(Number(st.reborSeeded)||0);
 if(cc0>0&&sd0<cc0){st.reborPts=(Math.max(0,Number(st.reborPts)||0))+120*(cc0-sd0);st.reborSeeded=cc0;}
+// 老档修复：旧版轮回/崩溃会把作者权限整块清掉；只要跨档记忆里确实「成为作者」，把已选规则补回来
+if(!st.author){
+try{const m=rwMeta();if(m&&m.end==="author"){const rs=Array.isArray(m.rules)?m.rules.filter(k=>RW_RULES.some(x=>x.k===k)):(m.rule?[m.rule]:[]);if(rs.length)st.author={rule:rs[0],rules:rs};}}catch(e){}
+}
 return st;
 }
 function load(){
