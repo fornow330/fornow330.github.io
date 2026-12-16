@@ -1,7 +1,7 @@
-version 6.09
+version 6.10
 built 2026-12-16
-bytes 450768
-md5 d8ceecad0bff19bd0ae2d679b84edf87
-source bytes 464277
-source_md5 1b4537bb65b388b0078cef6ae7904747
-changes 读档归一化幂等修复：cogU 每次全量补默认值；新增 v589idem
+bytes 453310
+md5 345411faeebabf707414bb28c80bbfee
+source bytes 466826
+source_md5 e1993b4f53716c1c4f180588a9ad51f2
+changes 全量审计：暴击统一封顶转暴伤、抗性点口径与评分、破界门槛、BOSS世界倍率、锁图0、巡检封顶、幸运抵抗减伤、脏档清洗
