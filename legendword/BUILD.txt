@@ -1,7 +1,7 @@
-version 6.01
+version 6.02
 built 2026-12-16
-bytes 448781
-md5 61f77de597e25309ee2fd8994952f2f4
-source bytes 462357
-source_md5 1b73ae7b6da2dbd8387959b145ac9955
-changes 全量复查：攻略版本号通用提取、确认框空白/双击关闭、巡检里程碑改为本轮、轮回卡补作者权限
+bytes 449261
+md5 e253eb1a9c8f61b3b71f0540d95bdec7
+source bytes 462839
+source_md5 3c665ccdc66ceb8c738467b3788cd29b
+changes 轮回怪血每轮+10%并叠商店战力，攻击仍+6%；巡检同步
