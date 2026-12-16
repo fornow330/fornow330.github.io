@@ -1,7 +1,7 @@
-version 6.11
+version 6.12
 built 2026-12-16
-bytes 455081
-md5 5f6cfb6f9e373d05b76f350904cc0424
-source bytes 468607
-source_md5 38b5d53cc84dbcdd0e7b85d3d2987d5a
-changes 全量再审计：补算武器最大攻击/护甲最大防御、材料0值保真、巡检满30封口、认知兑换修复、第30次轮回结算轮回点、轮回/重启保留挂机与界面档位、手机横屏判短边
+bytes 455980
+md5 ebdc6a4170f27a8ae080091380826526
+source bytes 469508
+source_md5 63c5ce8962a93d29fa13b45a2f6d4fa1
+changes 全量再审计：战斗页等级条满级误判、首次轮回2小时计时、巡检第30层封口、固防口径、30次轮回冻结+里程碑、低等级倍速回退、作者规则槽位上限、图鉴指针跨轮保留

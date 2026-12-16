@@ -1413,10 +1413,11 @@ const RW_RULES=[
 {k:"boss",n:"域主横行",d:"大世界出怪 BOSS 概率 +35 个百分点"},
 {k:"atk",n:"天道私授",d:"攻击与生命各 ×1.8（凭空多近一倍身板）"}
 ];
-function authorRules(){   // 旧档只有 author.rule，读成单元素数组
+function authorRules(){   // 旧档只有 author.rule，读成单元素数组；超过当前槽位的规则不生效
 const a=S.author;if(!a)return [];
-if(Array.isArray(a.rules))return a.rules.filter(k=>RW_RULES.some(x=>x.k===k));
-return a.rule?[a.rule]:[];
+let rs=Array.isArray(a.rules)?a.rules.filter(k=>RW_RULES.some(x=>x.k===k)):(a.rule?[a.rule]:[]);
+rs=rs.filter((k,i)=>rs.indexOf(k)===i).slice(0,authorSlots());
+return rs;
 }
 function authorSlots(){const w=Math.max(Math.floor(S.wardenLv||0),Math.floor(S.wardenMax||0),Math.floor(S.authorW||0));return 1+(w>=5?1:0)+(w>=30?1:0);}   // 起步 1 槽，第 5 / 30 次巡检各多开一槽（最多 3 槽）；用历史最高层，轮回后槽位不回退
 function insAdd(n){const r=rwState();const add=Math.max(1,Math.round(n*(authorMul("cog")?3:1)));r.ins=(r.ins||0)+add;return add;}
@@ -1632,12 +1633,12 @@ return (1+0.06*n)*(1+0.005*shop);
 }
 function reborMilePct(){return Math.min(10,Math.floor((S.reborN||0)/5)*2);}   // 每 5 次轮回：全属性 +2%，封顶 +10%
 const REBOR_MIN_MS=2*60*60*1000;   // 一次轮回最短 2 小时
-function wardenCycleLv(){return (S.reborN||0)>0?Math.min(29,Math.floor(S.reborW||0)):wardenLv();}   // 每轮轮回的巡检从第 1 层重新爬，别拿旧 30 层直接跳过
+function wardenCycleLv(){const w=(S.reborN||0)>0?(S.reborW||0):wardenLv();return Math.min(29,Math.floor(w||0));}   // 每轮轮回的巡检从第 1 层重新爬，满 30 层后不再显示“第 31 次”
 function canRebor(){
 if(!S.skyWin)return false;
-const legacy=!S.reborT;   // 旧存档没有本轮计时：只要巡检够 30 就放行一次，随后由新循环接管
-const prog=legacy?(wardenLv()>=30):((S.reborN||0)>0?(S.reborW||0)>=30:wardenLv()>=30);
-return !!(prog&&(legacy||Date.now()-S.reborT>=REBOR_MIN_MS));
+const prog=((S.reborN||0)>0?(S.reborW||0):wardenLv())>=30;
+if(!prog||!S.reborT)return false;   // 旧档/新破界必须先有本轮计时，不能靠“没有计时”白跳 2 小时
+return Date.now()-S.reborT>=REBOR_MIN_MS;
 }
 const REBOR_SHOP=[
 {k:"atk",n:"断界·攻击",d:"永久 +2% 攻击",cap:30,rate:0.02,base:3,step:2},
@@ -1678,12 +1679,12 @@ const keep={reborN:n,reborPts:S.reborPts||0,reborShop:S.reborShop||{},
 sys:S.sys||0,fixPts:S.fixPts||0,sysShop:S.sysShop||{},crashCount:S.crashCount||0,reborSeeded:S.reborSeeded||0,
 author:S.author||null,authorW:S.authorW||0,wardenMax:S.wardenMax||0,   // 作者权限与巡检最高层是跨轮永久资格，不随「放弃一切」清零
 errs:S.errs||[],errK:S.errK||0,errBatch:S.errBatch||0,
-ach:S.ach||{},dex:S.dex||{},affDex:S.affDex||{},dex2:S.dex2||{},
+ach:S.ach||{},dex:S.dex||{},affDex:S.affDex||{},affDexMs:S.affDexMs||0,dex2:S.dex2||{},   // 图鉴进度保留；里程碑指针也保留，不然轮回后收一条新词缀会重领旧里程碑券
 uiMode:S.uiMode,speed:S.speed||1,auto:S.auto,ver:S.ver};
 const ns=normalizeState(blank());
 S=ns;Object.assign(S,keep);
 S.realm=2;S.skyWin=1;S.mode="normal";S.map=0;
-S.lv=200+5*reborShopLv("lv");S.exp=0;
+S.lv=200+5*reborShopLv("lv");S.exp=0;if(S.lv<gateLv(FEAT_LV.spd))S.speed=1;   // 轮回回 Lv200：倍速要重新到 600 级解锁
 S.spirit=2000+2000*reborShopLv("sSpirit");
 S.reborW=0;S.reborT=Date.now();S.corrupt=n;   // 轮回越多，世界异常越重
 S.rw=null;S.offReport=null;
@@ -1695,7 +1696,7 @@ if(!canRebor()){notice("轮回需要：天道已碎 + 本轮巡检 30 层 + 本�
 const n=(S.reborN||0)+1, gain=reborGain();
 askBox("确定要放弃现在的一切，开始第 "+n+" 次轮回吗？\n\n等级回到 Lv"+(200+5*reborShopLv("lv"))+" 从零开始：装备、背包、灵器、道行、灵宠、认知、认知商店、淬体、巡检层数、印记、天赋与所有资源（灵晶/金币/材料/保底券）全部清零。\n只带走：基本灵晶 "+(2000+2000*reborShopLv("sSpirit"))+"、轮回点 +"+gain+"（本轮结算）、轮回商店的永久等级、作者权限（已选规则）。另外修复点/系统商店/轮回计数属于跨轮记忆，会保留（图鉴、成就、收集加成也不会掉）。\n\n第 "+n+" 轮世界规则会重抽，怪物生命随轮次放大到 ×"+(reborHpScale(n)*1).toFixed(2)+"（含轮回商店加成），攻击 ×"+(1+0.02*n).toFixed(2)+"。",
 ()=>{
-if(n>=CRASH_AT){S.reborN=n;S.reborPts=(S.reborPts||0)+gain;fixGain(60);showCrash();return;}   // 第 30 次轮回：世界撑不住，但轮回点照样结算再进入崩溃/重启线
+if(n>=CRASH_AT){S.reborN=n;S.reborPts=(S.reborPts||0)+gain;if(n%5===0)S.reborPts+=15;fixGain(60);showCrash();return;}   // 第 30 次轮回：世界撑不住，但轮回点/第 30 次里程碑照样结算再进入崩溃线
 if(n>=6&&!S.sys){   // 崩溃前 24 次轮回：世界一点点漏出「外面」的痕迹
 const gl=["世界重载时有一条指令没跟上","地图边缘出现过一帧空白","某只怪的编号重复了一次","日志里多出一行不属于本世界的报错","轮回计数器抖了一下","你听见很远的地方有人按了回车"];
 if(n%2===0)log("· "+gl[(n/2-3)%gl.length]+"（"+(n)+" 次轮回后，世界似乎松了一点）","warn");
@@ -1707,7 +1708,7 @@ reborResetAll(n);
 S.reborRule=REBOR_RULES[Math.floor(Math.random()*REBOR_RULES.length)].k;   // 每轮重抽一条世界规则
 S.ruleReroll=0;S.echo={cyc:n,fl:0,got:0};S.echoBuf=[];S.echoPick=[];
 riftState();
-if(n%5===0){S.reborPts+=15;notice("轮回里程碑（第 "+n+" 次）：轮回点额外 +15，世界全属性压制 +"+reborMilePct()+"%","boss");}
+if(n%5===0){S.reborPts+=15;notice("轮回里程碑（第 "+n+" 次）：轮回点额外 +15，你的全属性 +"+reborMilePct()+"%","boss");}
 const rule=reborRule();
 if(rule)notice("本轮世界规则【"+rule.n+"】："+rule.d,"gold");
 log("【轮回】第 "+n+" 次重启：一切归零，从 Lv"+S.lv+" 重来。轮回点 +"+gain+"（共 "+(S.reborPts||0)+"）。世界异常 "+S.corrupt+" 层。","boss");
@@ -1907,7 +1908,7 @@ const keep={fixPts:(S.fixPts||0)+500,sysShop:S.sysShop||{},crashCount:cc,imprint
 S=normalizeState(blank());
 S.sys=1;S.fixPts=keep.fixPts;S.sysShop=keep.sysShop;S.crashCount=keep.crashCount;S.imprint=keep.imprint;S.impUp=keep.impUp;
 S.reborPts=keep.reborPts;S.reborShop=keep.reborShop;S.reborSeeded=keep.crashCount;S.author=keep.author;S.authorW=keep.authorW;S.wardenMax=keep.wardenMax;S.auto=keep.auto;S.uiMode=keep.uiMode;S.speed=keep.speed;
-S.lv=1+5*sysShopLv("lv");S.exp=0;S.hp=0;S.mp=0;
+S.lv=1+5*sysShopLv("lv");S.exp=0;S.hp=0;S.mp=0;if(S.lv<gateLv(FEAT_LV.spd))S.speed=1;   // 重启后低等级不能保留高等级才解锁的倍速
 S.errs=errPick(Math.min(6,2+S.crashCount));S.errK=0;S.errBatch=S.crashCount;
 S.reborW=0;S.reborT=Date.now();S.wnNext=0;S.corrupt=0;
 cur=null;S.mode="normal";S.hp=stats().hp;S.mp=maxMp();
@@ -3110,7 +3111,7 @@ notice("巡检通过：第 "+(lv+1)+" 次 · 认知 +"+rw.ins+"、灵晶 +"+nf(s
 checkAch();spawn();render();saveThrottled();gotoWardenCard();return;   // 打完直接回成长页巡检卡（v5.76 起不再在战斗页留按钮）
 }
 if(cur&&cur.heaven){
-S.skyWin=true;S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
+S.skyWin=true;if(!S.reborT)S.reborT=Date.now();S.mode="normal";cur=null;S.hp=stats().hp;S.mp=maxMp();
 const rw=Math.round(20000*CONFIG.spiritRate);
 S.spirit=(S.spirit||0)+rw;runStat.sp+=rw;
 log("天道在你刀下崩成光尘，虚空终于裂开一线——破界证道，达成。灵晶 +"+nf(rw)+"。","gold");
@@ -3362,6 +3363,7 @@ renderBag();
 }
 function tick(){
 tickN++;
+if(S.pendingCrash){flushBagDirty();renderFast();return;}   // 崩溃覆盖层期间冻结挂机，别在“世界崩溃”画面后面继续刷怪/结算
 const __now=Date.now();
 rateAcc.ms+=CONFIG.tickMs;
 if(rateAcc.ms>=30000){const _w=rateAcc.ms/1000;S.rate={g:rateAcc.g/_w,e:rateAcc.e/_w,sp:(rateAcc.sp||0)/_w,t:Date.now()};rateAcc={g:0,e:0,ms:0,sp:0};}   // 每帧计真实时间：慢怪/倍速下「每小时产出」不再虚高，离线结算同口径
@@ -4574,7 +4576,7 @@ tEl("goalLine",goalText());
 if(refreshPanes===undefined)refreshPanes=true;
 const st=stats();renderMats();
 if(S.hp>st.hp)S.hp=st.hp;
-const _mpM=maxMp(),_nv=need(S.lv),_cap=levelCap(),_dbl=isDouble();   // 原来这个函数里 need 算 4 次、maxMp 3 次、levelCap 2 次
+const _mpM=maxMp(),_nv=need(S.lv),_cap=S.lv>=levelCap(),_dbl=isDouble();   // 原来这个函数里 need 算 4 次、maxMp 3 次、levelCap 2 次
 tEl("hName","Lv"+S.lv+(S.realm>0?" "+realmName():"")+" "+(S.prestige&&S.realm===0?S.prestige+"转 ":"")+"战士");
 tEl("hGoldTxt",S.realm===2?("已斩 "+nf(S.kills)):(nf(S.gold)+" 金币"));
 tEl("hLv",S.lv);
@@ -4901,7 +4903,7 @@ const st=st0||stats();const box=$("#char1");box.innerHTML="";   // render() 已�
 const base=[
 ["生命",st.hp],["气力",maxMp()],["物理攻击",st.atkMin+" - "+st.atkMax],["防御",st.defMin+" - "+st.defMax],
 ["攻击速度",st.spd+"%"],["幸运",st.luck+" / 12"],["幸运抵抗",st.luckRes+"（减 "+Math.round(Math.min(20,(st.luckRes||0)*0.5)*10)/10+"% 伤害）"],["固伤",st.fix],
-["固防",Math.round(st.defMin*0.3)],["伤害加深",st.amp+"%"],["伤害减免",st.red+"%"],
+["固防",Math.round(st.defMin*0.6)]   // 与 monsterAttack 的减伤口径一致,["伤害加深",st.amp+"%"],["伤害减免",st.red+"%"],
 ["元素攻击",st.ele],["元素抗性",st.res+" 点（减 "+resReducePct(st.res)+"%）"]
 ];
 const adv=[
@@ -5231,7 +5233,7 @@ cR.appendChild(actsR);box.appendChild(cR);
 }
 sec("轮回 · 重启世界","天道已碎 + 巡检 30 次");
 const cReb=D("card");
-const __rr=reborRule(),__n=(S.reborN||0),__next=5-Math.floor(__n/5)*5;
+const __rr=reborRule(),__n=(S.reborN||0),__next=5-Math.floor(__n/5)*5;const rbT=S.skyWin?(S.reborT?(Date.now()-S.reborT>=REBOR_MIN_MS?"　已满 2 小时 ✓":"　还需 "+Math.ceil((REBOR_MIN_MS-(Date.now()-S.reborT))/60000)+" 分钟"):"　计时未开始"):"";
 cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bff">'+__n+' 次 · 经验 ×'+Math.round(corruptExpMul()*100)/100+' · 灵晶 ×'+Math.round(corruptSpMul()*100)/100+' · 全属性 +'+reborMilePct()+'%</span></div>'+
 '<div class="sub">轮回是「放弃一切，从 Lv200 从零开始」：装备、灵器、道行、灵宠、认知与认知商店、淬体、巡检层数、印记、天赋、灵晶/金币/材料全部清零。只带走基本灵晶、<b style="color:#e0b34a">轮回点</b>、<b style="color:#e0b34a">轮回商店</b>的永久等级与<b style="color:#c48bff">作者权限</b>。</div>'+
 '<div class="sub">世界硬度：怪物生命 ×'+(Math.round(reborHpScale()*100)/100)+'（每轮回 +6%，再按轮回商店战力每点 +0.5%），攻击 ×'+(Math.round(reborScale()*100)/100)+'（每轮回 +2%），巡检同步变硬。</div>'+
@@ -5239,7 +5241,7 @@ cReb.innerHTML='<div class="row"><span>已轮回</span><span style="color:#c48bf
 '<div class="sub" style="color:#9be0a2">本轮经验净倍率 ×'+(Math.round(expNetMul()*100)/100)+' · 升级所需经验 ×'+WORLD_NEED_MUL+'（轮回不再提供经验/灵晶加成，只叠异常衰减；净倍率低于 1 就是真的变慢）</div>'+
 (__n?'<div class="sub" style="color:#e0b34a">本轮世界规则【'+(__rr?__rr.n:"待定")+'】：'+(__rr?__rr.d:"下一轮开始时随机抽取")+'</div>':'')+
 '<div class="sub">'+(__n&&__n%5===0?'刚过里程碑，下一档在第 '+((Math.floor(__n/5)+1)*5)+' 次':'下一次里程碑：第 '+((Math.floor(__n/5)+1)*5)+' 次轮回（还差 '+__next+' 次）')+'；每 5 次额外给 15 轮回点，并永久全属性 +2%（封顶 +10%）。</div>'+
-'<div class="sub">本轮巡检：'+(S.reborN?((S.reborW||0)+"/30 层"):(wardenLv()+"/30 层"))+(S.skyWin?(Date.now()-(S.reborT||0)>=REBOR_MIN_MS?"　已满 2 小时 ✓":"　还需 "+Math.ceil((REBOR_MIN_MS-(Date.now()-(S.reborT||0)))/60000)+" 分钟"):"")+'</div>'+
+'<div class="sub">本轮巡检：'+(S.reborN?((S.reborW||0)+"/30 层"):(wardenLv()+"/30 层"))+rbT+'</div>'+
 '<div class="sub">条件：'+(S.skyWin?"天道已碎 ✓":"天道未碎 ✗")+'　'+((S.reborN?(S.reborW||0):wardenLv())>=30?"巡检达标 ✓":"巡检未满 30 层 ✗")+'</div>';
 const actsB=D("acts");
 const bb=D("mini "+(canRebor()?"r":"off"));bb.textContent=canRebor()?"重启世界（第 "+((S.reborN||0)+1)+" 次）":"条件未满足";bb.onclick=reincarnate;actsB.appendChild(bb);
@@ -5248,7 +5250,7 @@ rrb.textContent="重抽世界规则 "+((S.ruleReroll||0)===0?"(本轮免费)":"(
 if(S.reborN)actsB.appendChild(rrb);
 cReb.appendChild(actsB);box.appendChild(cReb);
 if(S.reborN||S.sys||S.crashCount||S.reborPts){   // 轮回商店：跨轮回保留，崩溃后也保留入口
-sec("轮回商店 · 断界","轮回点 "+(S.reborPts||0)+" · 下次结算约 +"+(reborGain()+10)+"（满 30 层）"+(S.reborN?"":" · 重启遗产可用"));
+sec("轮回商店 · 断界","轮回点 "+(S.reborPts||0)+" · 下次结算约 +"+reborGain()+"（满 30 层）"+(S.reborN?"":" · 重启遗产可用"));
 const cRS=D("card");
 cRS.innerHTML='<div class="sub">轮回点只从「放弃一切重开」里来：每次轮回约 +'+reborGain()+'，第 5/10/15… 次再多 +15。这里买的等级永不随轮回清零，是唯一越轮回越强的东西。</div>'+
 REBOR_SHOP.map(u=>'<div class="row" style="padding:3px 0"><span>'+u.n+' <span class="muted">Lv'+reborShopLv(u.k)+'/'+u.cap+'</span><br><span class="sub">'+u.d+'</span></span><span style="color:'+(reborShopLv(u.k)>=u.cap?"#9be0a2":"#e0b34a")+'">'+(reborShopLv(u.k)>=u.cap?"已满":(reborShopCost(u.k)+" 点"))+'</span></div>').join("");
@@ -5613,7 +5615,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="6.11";
+const VER="6.12";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -5754,7 +5756,7 @@ st.dailyChest=st.dailyChest?1:0;
 st.sign=Object.assign({d:"",days:0},(st.sign&&typeof st.sign==="object")?st.sign:{});
 st.sign.d=typeof st.sign.d==="string"?st.sign.d:"";st.sign.days=Math.floor(Math.max(0,num(st.sign.days,0,0)));
 st.gift=(st.gift&&typeof st.gift==="object")?st.gift:{};st.dex=(st.dex&&typeof st.dex==="object")?st.dex:{};st.ach=(st.ach&&typeof st.ach==="object")?st.ach:{};st.domClear=(st.domClear&&typeof st.domClear==="object")?st.domClear:{}; if(st.author&&typeof st.author==="object"){const a=st.author;const okR=["exp","sp","hp","cog","boss","atk"];
-const arr=Array.isArray(a.rules)?a.rules.filter(k=>okR.indexOf(k)>=0):[];
+const arr0=Array.isArray(a.rules)?a.rules.filter(k=>okR.indexOf(k)>=0):[];const arr=arr0.filter((k,i)=>arr0.indexOf(k)===i);
 const one=(typeof a.rule==="string"&&okR.indexOf(a.rule)>=0)?a.rule:"";
 st.author={rule:(arr[0]||one||""),rules:arr.length?arr:(one?[one]:[])};   // 规则槽必须整套留着，别重开一次就掉光
 }else st.author=null;st.mile=(st.mile&&typeof st.mile==="object")?st.mile:{}; if(st.rw&&typeof st.rw==="object"&&st.rw.end==="author"&&!st.author)st.author={rule:""};   // 成为作者后还没选规则就存档：pruneS 会把空 rule 裁掉，这里补回来，别让权限凭空消失
@@ -5783,7 +5785,7 @@ if(st.edit&&typeof st.edit==="object"){st.edit={pick:EDITS.some(e=>e.k===st.edit
 if(st.rift&&typeof st.rift==="object"){st.rift={d:String(st.rift.d||""),flaw:Math.max(0,Math.floor(num(st.rift.flaw,0,0))),debate:Math.max(0,Math.floor(num(st.rift.debate,0,0))),warden:Math.max(0,Math.floor(num(st.rift.warden,0,0))),boss:Math.max(0,Math.floor(num(st.rift.boss,0,0))),got:st.rift.got?1:0,t0:Math.max(0,Math.floor(num(st.rift.t0,0,0)))};} else st.rift=null;
 st.wardenLv=Math.floor(Math.max(0,num(st.wardenLv,0,0)));st.wardenMax=Math.floor(Math.max(st.wardenLv,num(st.wardenMax,0,0)));st.authorW=Math.floor(Math.max(0,num(st.authorW,0,0)));
 st.reborW=Math.floor(Math.max(0,Math.min(30,num(st.reborW,0,0))));
-st.reborT=Math.floor(Math.max(0,num(st.reborT,0,0)));if(st.skyWin&&!st.reborT)st.reborT=Date.now()-REBOR_MIN_MS;
+st.reborT=Math.floor(Math.max(0,num(st.reborT,0,0)));if(st.skyWin&&!st.reborT)st.reborT=Date.now();   // 旧档缺本轮计时：从现在开始算 2 小时，不能倒填成“已满”
 st.wnNext=Math.floor(Math.max(0,num(st.wnNext,0,0)));
 st.reborPts=Math.floor(Math.max(0,num(st.reborPts,0,0)));
 st.corrupt=Math.floor(Math.max(0,Math.min(30,num(st.corrupt,(st.reborN||0),0,30))));
@@ -5885,7 +5887,7 @@ st.tower.lv=Math.floor(num(st.tower.lv,1,1,50));st.tower.best=Math.floor(num(st.
 st.tower.stars=(st.tower.stars&&typeof st.tower.stars==="object")?st.tower.stars:{};
 Object.keys(st.tower.stars).forEach(k=>{st.tower.stars[k]=Math.floor(num(st.tower.stars[k],0,0,3));});   // 星级 >3 会让 repeat(3-n) 抛负数异常，整页塔列表崩掉
 st.tower.end=Math.floor(num(st.tower.end,0,0,1e6));   // 浮屠塔是无限的，原来钳 50 会把 100 层之后的进度存档截断
-st.quest=st.quest||null;st.affDex=(st.affDex&&typeof st.affDex==="object")?st.affDex:{};st.affStage=(st.affStage&&typeof st.affStage==="object")?st.affStage:{};st.newbieOff=st.newbieOff?1:0;
+st.quest=st.quest||null;st.affDex=(st.affDex&&typeof st.affDex==="object")?st.affDex:{};st.affStage=(st.affStage&&typeof st.affStage==="object")?st.affStage:{};st.affDexMs=Math.floor(Math.max(0,num(st.affDexMs,0,0)));st.newbieOff=st.newbieOff?1:0;
 if(st.quest&&typeof st.quest==="object"){
 st.quest.step=Math.floor(num(st.quest.step,0,0,NEWBIE.length));   // 脏 step 会让新手任务取到 undefined 卡死
 st.quest.c=Object.assign({aff:0,boss:0,trial:0},st.quest.c||{});
