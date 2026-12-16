@@ -756,10 +756,10 @@ log("◆ "+NEM_STORY[t],"boss");
 }
 function grudgePct(){return Math.min(6,((S.grudge||0))*2);}
 const AWAKEN={
-vamp:{n:"嗜血",d:"造成伤害的 8% 回复生命"},
-atk :{n:"锋锐",d:"攻击 +12%"},
-hp  :{n:"磐石",d:"生命 +15%"},
-combo:{n:"疾风",d:"12% 概率追加一击"}
+vamp:{n:"嗜血",d:"每件：造成伤害的 8% + 最大生命 2% 回复生命"},
+atk :{n:"锋锐",d:"每件：攻击 +12%"},
+hp  :{n:"磐石",d:"每件：生命 +15%"},
+combo:{n:"疾风",d:"每件：15% 概率追加一击"}
 };
 function awakeKeys(){return ART_KINDS.map(k=>{const it=(S.art||{})[k];return it&&it.grow&&it.awake?it.awake:null;}).filter(Boolean);}
 function awakePct(key){   // 每次命中都在调，别再为一次计数建两个数组
@@ -952,7 +952,7 @@ hp:Math.round(hpm),spd:6,luck:Math.min(12,Math.round((5+(ab.luck||0))*10)/10),lu
 fix:Math.round(ab.fix||0),amp:r1((ab.amp||0)+rs.amp+(ss.amp||0)),red:Math.min(70,r1((ab.red||0)+rs.red+dpMile("def")*2+(ss.red||0))),ele:0,
 res:Math.min(40,Math.round((ab.res||0)*10)/10),crit,cdmg:rs.cdmg+dpC+critOver*2,critOver,
 _split:{baseAtk:200+w*120,dpAtk:(d.atk||0)*140,artAtk:ab.atk||0,artPct:r1(ab.atkp||0),resoAtk:rs.atkP,
-dpMileAtk:dpA,awAtk:Math.round(awAtk),petP:r1(petP),setAtkP:ss.atkP||0,aff:dpPct,nem:nemKillPct(),grudge:grudgePct(),xm:xmPct(),title:S.nemBonus||0,
+dpMileAtk:dpA,awAtk:Math.round(awAtk),awHp:Math.round(awHp),petP:r1(petP),setAtkP:ss.atkP||0,aff:dpPct,nem:nemKillPct(),grudge:grudgePct(),xm:xmPct(),title:S.nemBonus||0,
 dkp:Math.round(dkp*1000)/1000,cog:cogMul("atk"),void:voidMul(),dex:voidDexMul(),author:authorMul("atk")?1.8:1,
 crit:Math.round(crit*10)/10,cdmg:Math.round((rs.cdmg+dpC+critOver*2)*10)/10,critOver:Math.round(critOver*10)/10}};
 if(sysOn()){   // 系统商店在破界后也生效
@@ -2925,12 +2925,12 @@ if(heal>0){S.hp+=heal;if(!cur.leechTick||tickN-cur.leechTick>=6){cur.leechTick=t
 }
 const vampN=awakePct("vamp");
 if(vampN>0){
-const heal=Math.round(dmg*0.08*vampN);   // 每多一件嗜血就多 8%，原来叠两件也只回 8%
-if(heal>0&&S.hp<st.hp){S.hp=Math.min(st.hp,S.hp+heal);log("【嗜血】回复 "+heal+" 生命。","good");}
+const heal=Math.round((dmg*0.08+st.hp*0.02)*vampN);   // 只按伤害回血在后期不到最大生命 1%，体感等于没有：再补 2% 最大生命
+if(heal>0&&S.hp<st.hp){S.hp=Math.min(st.hp,S.hp+heal);log("【嗜血】回复 "+heal+" 生命（"+Math.round(S.hp/st.hp*100)+"%）。","good");}
 }
 const comboN=awakePct("combo");
-if(comboN>0&&cur.hp>0&&Math.random()<0.12*comboN){
-const again=Math.max(1,Math.round((rnd(st.atkMin,st.atkMax)+st.fix)*0.6));
+if(comboN>0&&cur.hp>0&&Math.random()<Math.min(0.45,0.15*comboN)){
+const again=Math.max(1,Math.round((rnd(st.atkMin,st.atkMax)+st.fix)*0.7));
 cur.hp-=again;
 log("【疾风】追加一击，造成 "+again+" 伤害。","good");
 }
@@ -5576,7 +5576,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.95";
+const VER="5.96";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
@@ -6041,7 +6041,9 @@ line("灵器加成",nf(sp.artAtk)),
 line("灵器攻击 %",(sp.artPct||0)+"%"),
 line("词缀共鸣 %",sp.resoAtk+"%"),
 line("道行里程碑 %",sp.dpMileAtk+"%"),
-line("器灵觉醒 %",sp.awAtk+"%"),
+line("器灵觉醒·攻击 %",sp.awAtk+"%"),
+line("器灵觉醒·生命 %",(sp.awHp||0)+"%"),
+line("器灵被动",'嗜血 '+awakePct("vamp")+' 件 · 疾风 '+awakePct("combo")+' 件'),
 line("灵器套装 %",(sp.setAtkP||0)+"%"),
 line("灵宠被动 %",(sp.petP||0)+"%"),
 '<div class="sub" style="margin-top:6px;color:#e0b34a">暴击乘区</div>',
