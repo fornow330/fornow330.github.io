@@ -1,7 +1,7 @@
-version 6.02
+version 6.04
 built 2026-12-16
-bytes 449261
-md5 e253eb1a9c8f61b3b71f0540d95bdec7
-source bytes 462839
-source_md5 3c665ccdc66ceb8c738467b3788cd29b
-changes 轮回怪血每轮+10%并叠商店战力，攻击仍+6%；巡检同步
+bytes 449431
+md5 8e41df521d233cb8d2bdf45d28f4a3c8
+source bytes 463011
+source_md5 caac60836084d8c7f9632d4b304c82fa
+changes 轮回怪血TTK校准：6%/轮+商店0.5%/点，600级后生命尾巴×1.5
