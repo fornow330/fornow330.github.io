@@ -1919,6 +1919,16 @@ function voidDexN(){return Math.min(30,Math.floor(wardenLv()/10));}       // 虚
 function voidDexMul(){return 1+0.01*voidDexN();}
 function wardenScale(){const lv=wardenLv();return {hp:Math.pow(1.16,lv),atk:Math.pow(1.05,lv)};}   // 每通过一层血量 +16%、攻击 +5%，一层比一层硬
 function wardenReward(){const lv=wardenLv();return {ins:12+2*lv,sp:Math.round(9000*(1+0.35*lv)),ticket:1+Math.floor(lv/5),enh:4+lv};}
+function wardenPreview(){   // 按当前面板估算这一层要打多久、挨多疼，别让玩家盲猜
+const st=stats(),lv=wardenCycleLv(),sc=wardenScale();
+const per=st.atkMax*(1+st.amp/100)+st.fix+st.ele;
+const hp=Math.round(Math.max(1e6,per*70*sc.hp)*editMul("hp")*reborScale()*(1+0.05*(S.reborN||0))*corruptMonMul());
+const def=Math.round(st.atkMax*0.6*(1+0.06*lv));
+const perHit=Math.max(1,Math.round(per-def*0.5));
+const hits=Math.ceil(hp/perHit), sec=Math.round(hits*CONFIG.tickMs/1000);
+const atkPct=Math.round(Math.min(st.hp*0.88,st.hp*0.35*sc.atk*(1+0.02*(S.reborN||0))*corruptAtkMul())/Math.max(1,st.hp)*100);
+return {hits:hits,min:Math.round(sec/60),sec:sec,atkPct:atkPct};
+}
 function gotoWardenCard(){   // 巡检结束统一回成长页那张巡检卡：奖励在这里看，下一层也在这里点
 try{goPanel("3");const c=document.querySelector("#wardenCard");if(c&&c.scrollIntoView)c.scrollIntoView({block:"center",behavior:"smooth"});}catch(e){}
 }
@@ -2719,6 +2729,25 @@ if(lv%50===0)notice("道行里程碑："+(kind==="atk"?"攻击":kind==="def"?"�
 else notice(({atk:"攻击",def:"防御",hpm:"生命",crit:"暴击"})[kind]+" 提升！","good");
 checkAch();   // 「道行百里」这类成就只在击杀时结算，点升级后要等一下才亮，这里补一次
 render();save();
+}
+function worldUpBatch(kind,n){   // 批量升道行：按当前价格逐层扣，灵晶不够就停在实际能升的层数
+if(["atk","def","hpm","crit"].indexOf(kind)<0)return 0;
+let done=0,spent=0;
+for(let i=0;i<Math.max(1,Math.floor(n||0));i++){
+const c=worldUpCost(kind);
+if((S.spirit||0)<c)break;
+S.spirit-=c;S.dp[kind]=(S.dp[kind]||0)+1;spent+=c;done++;
+}
+if(!done){notice("灵晶不足，下一层需要 "+nf(worldUpCost(kind))+"。","warn");return 0;}
+const lv=S.dp[kind],nm={atk:"攻击",def:"防御",hpm:"生命",crit:"暴击"}[kind];
+const mileIn=Math.floor(lv/50)-Math.floor((lv-done)/50);
+notice(nm+" +"+done+" 层（现 "+lv+" 层），共耗灵晶 "+nf(spent)+(mileIn>0?"，跨过 "+mileIn+" 个里程碑":"")+((done<Math.floor(n||0))?"（灵晶只够升 "+done+" 层）":""),"gold");
+checkAch();render();save();return done;
+}
+function worldUpCostN(kind,n){   // 预览连续 n 层的总价（不改状态）
+let d=(S.dp&&S.dp[kind])||0,tot=0;
+for(let i=0;i<n;i++){tot+=Math.round(60*Math.pow(d+1,2));d++;}
+return tot;
 }
 function affDropMul(c){
 if(!c||!(c.affs&&c.affs.length))return 1;
@@ -4921,10 +4950,12 @@ rows.forEach(([k,n,per])=>{
 const lv=d[k]||0,co=worldUpCost(k);
 const c=D("card");
 c.innerHTML='<div class="row"><span>'+n+'</span><span class="muted">'+lv+' 层</span></div>'+
-'<div class="sub">'+per+' / 层 · 下一层需灵晶 '+nf(co)+'</div>';
+'<div class="sub">'+per+' / 层 · 下一层需灵晶 '+nf(co)+' · 连升100层约 '+nf(worldUpCostN(k,100))+'</div>';
 const acts=D("acts");
 const b=D("mini "+((S.spirit||0)>=co?"y":"off"));
 b.textContent="升 "+n;b.onclick=()=>worldUp(k);acts.appendChild(b);
+const b100=D("mini "+((S.spirit||0)>=co?"":"off"));
+b100.textContent="升100次";b100.onclick=()=>worldUpBatch(k,100);acts.appendChild(b100);
 c.appendChild(acts);box.appendChild(c);
 });
 if(!["strike","fire","shield","poison"].every(k=>Math.floor(Number(S.skills[k])||0)>=SKILLS[k].max)){   // 全满级就收起
@@ -5136,6 +5167,7 @@ const wl=wardenLv(),wrw=wardenReward(),wcl=wardenCycleLv();
 cW.innerHTML='<div class="row"><span>维护者 · 第 '+(wcl+1)+' 次巡检</span><span style="color:#e9a39a">Lv1200 · 本轮 '+(S.reborN?((S.reborW||0)+"/30"):(wl+"/30"))+' 层</span></div>'+
 '<div class="sub">现在可以召唤。每通过一层，本轮进度 +1，满 30 层且本轮满 2 小时才能轮回。'+'</div>'+
 '<div class="sub">一段「本世界无异常」的自动巡检日志化成人形。首次血量约你 70 次满配输出、一击约三分之一条命；每通过一次，下一次血量 +16%、攻击 +5%，会一直往上堆——想走得更深，就得继续堆灵晶换来的强化、攻击与生命。'+'</div>'+
+(function(){const p=wardenPreview();return '<div class="sub" style="color:'+(p.hits>200?"#ff9d9d":p.hits>90?"#e0b34a":"#9be0a2")+'">按当前面板估算：约 '+p.hits+' 次满配攻击（'+(p.min>=1?p.min+" 分钟":"不到 1 分钟")+'），维护者一击约 '+p.atkPct+'% 最大生命。'+(p.hits>200?"面板明显不够，先去堆攻击/攻速/减伤。":p.hits>90?"能打但偏耗，带足金创药与减伤更稳。":"这一层压力不大。")+'</div>';})()+
 '<div class="sub">本次奖励：认知 +'+wrw.ins+'、灵晶 ×'+nf(wrw.sp)+'、保底券 ×'+wrw.ticket+'、'+matTxt("enh",wrw.enh)+'（旧材料按灵晶折算）。</div>'+
 '<div class="row" style="margin-top:6px"><span>周目进度</span><span style="color:#c48bff">第 '+(((rwMeta().runs)||0)+1)+' 周目 · 结局 '+(r.end?RW_END[r.end].n:"未定")+'</span></div>'+
 '<div class="sub">走完一轮（赢辩论或选定结局）后可重开：三章与辩论重置、认知与跨档记忆保留，修正者每赢一次多 20 点可信度（封顶 +60）。</div>';
@@ -5544,7 +5576,7 @@ c.innerHTML='<div class="row"><span>第一页 · 单条词缀</span><span style=
 box.appendChild(c);
 }
 const KEY="fj_v1",CFG_KEY="fj_cfg_v1",UNLOCK_KEY="fj_unlock_v1";
-const VER="5.94";
+const VER="5.95";
 let saveMeta={last:0,size:0,copies:0,src:"浏览器本地存储"};
 const DEFAULT_CFG=JSON.parse(JSON.stringify(CONFIG));
 function isUnlocked(){try{return localStorage.getItem(UNLOCK_KEY)==="1";}catch(e){return false;}}
