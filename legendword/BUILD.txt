@@ -1,7 +1,7 @@
-version 6.05
+version 6.06
 built 2026-12-16
-bytes 449501
-md5 540d0da4ba740f9cb073d519391247f3
-source bytes 463081
-source_md5 8ac20d908a0b71f324efe37e7890aefc
-changes 轮回攻击+2%/轮，生命+6%/轮+商店0.5%/点+600级后尾巴；满配TTK 8-34刀
+bytes 450526
+md5 e23c11980723f7efab8af8a326481837
+source bytes 464117
+source_md5 c0bc30ec99dbe03dcb5d84f67713e649
+changes 横屏改竖屏提示+方向锁；竖屏390x844隐藏、844x390显示
