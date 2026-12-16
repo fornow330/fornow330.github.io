@@ -1,7 +1,7 @@
-version 6.00
+version 6.01
 built 2026-12-16
-bytes 448552
-md5 6eb1989c785f53eed5a3973140e9e20b
-source bytes 462124
-source_md5 40a5c7ca78294fdfb801312783656c00
-changes 大世界升级经验总闸门x10，成长页同步显示；继续保留异常衰减
+bytes 448781
+md5 61f77de597e25309ee2fd8994952f2f4
+source bytes 462357
+source_md5 1b73ae7b6da2dbd8387959b145ac9955
+changes 全量复查：攻略版本号通用提取、确认框空白/双击关闭、巡检里程碑改为本轮、轮回卡补作者权限
