@@ -1,7 +1,7 @@
-version 6.12
+version 6.13
 built 2026-12-16
-bytes 455980
-md5 ebdc6a4170f27a8ae080091380826526
-source bytes 469508
-source_md5 63c5ce8962a93d29fa13b45a2f6d4fa1
-changes 全量再审计：战斗页等级条满级误判、首次轮回2小时计时、巡检第30层封口、固防口径、30次轮回冻结+里程碑、低等级倍速回退、作者规则槽位上限、图鉴指针跨轮保留
+bytes 457307
+md5 cac81d85e2c771398984633a0c163a5a
+source bytes 470842
+source_md5 f81aeaec3ba80071598e63c9a62ca4a3
+changes 全量再审计：崩溃覆盖层刷新恢复、轮回保留项/起始等级文案、崩溃后净倍率、抗性上限文案、剧情版本号动态化
