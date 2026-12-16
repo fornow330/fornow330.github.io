@@ -1,7 +1,7 @@
-version 6.04
+version 6.05
 built 2026-12-16
-bytes 449431
-md5 8e41df521d233cb8d2bdf45d28f4a3c8
-source bytes 463011
-source_md5 caac60836084d8c7f9632d4b304c82fa
-changes 轮回怪血TTK校准：6%/轮+商店0.5%/点，600级后生命尾巴×1.5
+bytes 449501
+md5 540d0da4ba740f9cb073d519391247f3
+source bytes 463081
+source_md5 8ac20d908a0b71f324efe37e7890aefc
+changes 轮回攻击+2%/轮，生命+6%/轮+商店0.5%/点+600级后尾巴；满配TTK 8-34刀
