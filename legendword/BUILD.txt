@@ -1,7 +1,7 @@
-version 5.97
+version 5.98
 built 2026-12-16
-bytes 447549
-md5 0e543c3d9ee6702dc5bcc8cba473673d
-source bytes 461110
-source_md5 69667575cb9be4d535e5c07702c33e63
-changes 作者权限与已选规则跨轮回/崩溃保留，规则槽按巡检历史最高层计算，老档按跨档记忆自动补回
+bytes 448234
+md5 8e28ac625f98e1f70364e3c327c9a6e7
+source bytes 461806
+source_md5 6c15c516953e4c59c3b9dcb9b33ae90b
+changes 异常经验衰减5%降到4%，轮回经验加成15%提到20%，成长页新增经验净倍率
