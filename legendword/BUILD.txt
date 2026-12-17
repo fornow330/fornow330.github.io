@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 version 6.21
 built 2026-12-17
 bytes 457921
@@ -5,3 +6,12 @@ md5 a7175b7a4546a68385bc9a5b7989300b
 source bytes 471468
 source_md5 a03de218715cf04b4d1109c242dc2480
 changes 撤回「横屏bug」补偿：补偿卡(compWrap)、兑换分支、存档字段、英文词条全部删除；福利页回归 激活码(fornow/fornowai/313397677) + 双倍活动
+=======
+version 6.22
+built 2026-12-17
+bytes 459631
+md5 927a2d05f57dc98c1d3bc8d42f3e721b
+source bytes 473238
+source_md5 ebe9e169b83d2eb62e804decf31ff221
+changes 横屏补偿卡领取后整块隐藏；landscapeBug脏档归一化；补偿码横屏bug 24小时双倍与日常叠乘×4
+>>>>>>> Stashed changes
