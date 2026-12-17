@@ -1,7 +1,7 @@
-version 6.24
+version 6.25
+bytes 461005
+md5 cf598da2118eaf8877a100dcb5ddbea5
+source_bytes 474642
+source_md5 8171b828b85e0a2d3bb76127ee4af79b
 built 2026-12-17
-bytes 459631
-md5 7d9592627dcc618127eb4e8d266cfd10
-source bytes 473239
-source_md5 4d72d10f58240cd0514a6c744b6d6e09
-changes 横屏补偿卡领取后整块隐藏；横屏bug 24小时双倍与日常叠乘×4
+note 福利页领完即隐藏：签到/每日任务/除魔任务；补偿卡保留
