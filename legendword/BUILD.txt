@@ -1,7 +1,7 @@
-version 6.18
+version 6.19
 built 2026-12-17
-bytes 458161
-md5 2d366624a36d8889eaa43ab070bf4236
-source bytes 471707
-source_md5 bcc9f0263c350044531b86a47ff74d08
-changes 撤回「横屏bug」补偿兑换码与福利页补偿卡（激活码入口回归 fornow/fornowai/313397677）；修复打怪经验未计双倍乘区（此前只有历练经验吃双倍）
+bytes 457921
+md5 fd1a48ed372006b42969b3a721a37205
+source bytes 471467
+source_md5 07ad3134f7ad0587aaec40d884607ae8
+changes 彻底撤回「横屏bug」补偿码：福利页补偿卡、兑换分支、存档字段、相关英文词条一并删除；打怪经验补上双倍乘区
