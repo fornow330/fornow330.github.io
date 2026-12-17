@@ -1,7 +1,7 @@
-version 6.30
-bytes 463694
-md5 d58960db4e2484e1caf1f753f5ed3723
-source_bytes 477336
-source_md5 c298a0d4cb5e0002f0ec4c11cc6ce6b7
+version 6.31
+bytes 464525
+md5 f41155036efa888bccffc4480b9e9067
+source_bytes 478196
+source_md5 349b6aa1d7e3b5679c0d9ac5ca2e42aa
 built 2026-12-17
-note 击杀经验走完整乘区/离线速率时间戳保留/境界里程碑脏档收口
+note 经验净额显示/离线双倍不二次乘区/角色页伤害加深减免恢复/大世界礼包折算灵晶
