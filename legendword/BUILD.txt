@@ -1,7 +1,7 @@
-version 6.26
+version 6.27
+bytes 460978
+md5 7859ec5eb3149c8b31eb4f1087255623
+source_bytes 474607
+source_md5 aa92b9d15aa3f7a9da6595f2d9e21f8f
 built 2026-12-17
-bytes 458612
-md5 3d2a4ef58ee9d9b8d9d80c61a049d18e
-source bytes 472190
-source_md5 f0dfa620e222ee033abcf3ed967a3e72
-changes 打怪经验撤销重复双倍乘区（monPack 已含 dblMul，击杀处再乘会变 ×4）；横屏bug 补偿码/补偿卡再次清空
+note 领完即隐藏 + 横屏bug补偿恢复 + 打怪经验单次双倍
