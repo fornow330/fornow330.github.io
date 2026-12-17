@@ -2,6 +2,6 @@ version 6.29
 bytes 463073
 md5 eb509e02316f4ab85b86b1c0e99dd849
 source_bytes 476711
-source_md5 939784358a9f9ce104ed7b71c0fb27c6
+source_md5 fea9ef358a9f9ce104ed7b71c0fb27c6
 built 2026-12-17
 note 脏档崩溃/图鉴灵晶误报/大世界灵器双倍掉落/过门速率残留/剧情脏进度
