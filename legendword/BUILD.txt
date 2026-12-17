@@ -1,7 +1,7 @@
-version 6.16
+version 6.17
 built 2026-12-17
-bytes 459195
-md5 cfa85003f074e78ebd9cb791f03caa6d
-source bytes 472775
-source_md5 c4987cea916ee38404497767623cf5ef
-changes 福利页增加横屏补偿卡片与一键领取；横屏bug 24小时双倍，与日常叠乘×4；领取状态可见
+bytes 460549
+md5 5e71962e139c9110829505a899318823
+source bytes 474139
+source_md5 400f53d9c9fca4668a1bf95950e85015
+changes 横屏（高度≤560px）内容宽度收敛到 680px 居中，不再横向拉满；补偿卡与双倍卡补齐英文文案，不再中英混排
