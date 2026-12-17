@@ -1,7 +1,7 @@
-version 6.23
+version 6.24
 built 2026-12-17
-bytes 457921
-md5 d630f2e9afb590f9099adb1c57a9b9a4
-source bytes 471469
-source_md5 b0c8316b2726fce154acf802e34dc534
-changes 撤回「横屏bug」补偿
+bytes 459631
+md5 7d9592627dcc618127eb4e8d266cfd10
+source bytes 473239
+source_md5 4d72d10f58240cd0514a6c744b6d6e09
+changes 横屏补偿卡领取后整块隐藏；横屏bug 24小时双倍与日常叠乘×4
