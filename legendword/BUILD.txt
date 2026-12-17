@@ -1,7 +1,7 @@
-version 6.27
-bytes 460978
-md5 7859ec5eb3149c8b31eb4f1087255623
-source_bytes 474607
-source_md5 aa92b9d15aa3f7a9da6595f2d9e21f8f
+version 6.28
+bytes 461463
+md5 4b67db85991534207e7b8b4440f720b2
+source_bytes 475095
+source_md5 92c8e2fb7b8d88f56b9e992687e13680
 built 2026-12-17
-note 领完即隐藏 + 横屏bug补偿恢复 + 打怪经验单次双倍
+note 任务奖励对账 + 动态灵晶文案 + 福利页领完隐藏
