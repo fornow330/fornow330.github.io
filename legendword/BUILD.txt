@@ -1,7 +1,7 @@
-version 6.15
+version 6.16
 built 2026-12-17
-bytes 458201
-md5 7ada6346bc4df56f88eecfb202dd79af
-source bytes 471751
-source_md5 c8d6bccebb288e30400784163ad9f842
-changes 新增一次性补偿码横屏bug：24小时双倍，与日常叠乘×4；修复fornowai覆盖已有加成、倒计时显示00:00、脏档gift标记误判
+bytes 459195
+md5 cfa85003f074e78ebd9cb791f03caa6d
+source bytes 472775
+source_md5 c4987cea916ee38404497767623cf5ef
+changes 福利页增加横屏补偿卡片与一键领取；横屏bug 24小时双倍，与日常叠乘×4；领取状态可见
