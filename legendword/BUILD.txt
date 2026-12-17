@@ -1,7 +1,7 @@
-version 6.19
+version 6.21
 built 2026-12-17
 bytes 457921
-md5 fd1a48ed372006b42969b3a721a37205
-source bytes 471467
-source_md5 07ad3134f7ad0587aaec40d884607ae8
-changes 彻底撤回「横屏bug」补偿码：福利页补偿卡、兑换分支、存档字段、相关英文词条一并删除；打怪经验补上双倍乘区
+md5 a7175b7a4546a68385bc9a5b7989300b
+source bytes 471468
+source_md5 a03de218715cf04b4d1109c242dc2480
+changes 撤回「横屏bug」补偿：补偿卡(compWrap)、兑换分支、存档字段、英文词条全部删除；福利页回归 激活码(fornow/fornowai/313397677) + 双倍活动
