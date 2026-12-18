@@ -1,7 +1,7 @@
-version 6.35
-bytes 468204
-md5 d141631a7dab6804d2bbac9472828a60
-source_bytes 481902
-source_md5 4e51da989156bba2df064b169ac6ecd5
+version 6.36
+bytes 468690
+md5 d7cbce3b22425415a68475a314add3ac
+source_bytes 482428
+source_md5 520de03e3736532cad79a01c5cfa7fcc
 built 2026-12-18
-note 灵器共鸣增伤只算一次/轮回里程碑差次修正/轮回保留印记与印记天赋及天关裂缝转生每日次数/崩溃重置保留账号级状态/界门切战斗页并补旧水晶3:1说明/存档剔除artGrow副本/满级按钮收起/福利页领完隐藏
+note v6.36 黑市负收益货与点完即隐藏修复；日常宝箱日志口径、批量升级 n=0、导入等级上限、大世界称号封印
