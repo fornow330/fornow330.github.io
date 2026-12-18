@@ -1,7 +1,7 @@
-version 6.36
-bytes 468690
-md5 d7cbce3b22425415a68475a314add3ac
-source_bytes 482428
-source_md5 520de03e3736532cad79a01c5cfa7fcc
+version 6.37
+bytes 468613
+md5 7632e3266bc1ce049e28f3b76b5f9685
+source_bytes 482351
+source_md5 a23312ebbebaa490a75432aa5ffb87da
 built 2026-12-18
-note v6.36 黑市负收益货与点完即隐藏修复；日常宝箱日志口径、批量升级 n=0、导入等级上限、大世界称号封印
+note v6.37 弹窗遮挡与点完即隐藏补漏；toast 降到弹窗下、每日一键领取无达标不显示、剧情穿帮观察领完收起
