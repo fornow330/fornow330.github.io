@@ -1,6 +1,6 @@
-version 6.57
-bytes 480732
-md5 a472c6fc4faa9f11ecd6b31fa7964b68
-source_bytes 494535
-source_md5 ac1c78363322bbce9aedb9e71f4c4fa8
+version 6.58
+bytes 481019
+md5 c8c782d3a094cfbdd1db73c9be0c18b0
+source_bytes 494823
+source_md5 f787b5130c2f450971a1a8711859b7e4
 built 2026-12-20
