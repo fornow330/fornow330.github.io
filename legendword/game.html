@@ -6201,7 +6201,7 @@ const m=$("#offModal"),b=$("#offBody");
 if(!m||!b)return;
 const line=(k,v)=>'<div><span class="muted">'+k+'</span><b>'+v+'</b></div>';
 const gLabel=S.realm===2?"灵晶":"金币";
-const onlySit=!!(r.paused&&!r.g&&!r.total&&!r.e&&!r.fk);   // 只结算泡点：不摆预估击杀，也不说按在线收益折算
+const onlySit=!!(!r.g&&!r.total&&!r.e&&!r.fk&&(r.paused||r.estKill>0));   // 只结算泡点（含旧版无 paused 标记的纯泡点报告）：不摆预估击杀，也不说按在线收益折算
 const estBlock=onlySit?"":(r.estKill?line((r.stale||!r.kpm)?"若在线预计击杀（按历史节奏参考）":"若在线预计击杀（按最近 "+r.kpm+" 只/分、在线 60% 效率）",nf(r.estKill)+" 只"):line("预计击杀","暂无近期战斗节奏样本"));
 const staleBlock=(r.stale&&!onlySit)?'<div style="color:#e9a39a">离线前已停手超过 3 分钟，没有近期战斗数据；本次按历史节奏估算战斗收益，实际击杀可能少于预估。</div>':"";
 const pauseBlock=r.paused?(onlySit?'<div style="color:#e9a39a">离线期间自动挂机关闭：只结算泡点，不补发战斗经验/金币/灵晶。</div>':'<div style="color:#e9a39a">离线报告里有关闭自动挂机的一段：该段只结算泡点，不按战斗速率补发经验/金币/灵晶；总额按各段实际收益累计。</div>'):"";
