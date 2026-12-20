@@ -6201,11 +6201,15 @@ const m=$("#offModal"),b=$("#offBody");
 if(!m||!b)return;
 const line=(k,v)=>'<div><span class="muted">'+k+'</span><b>'+v+'</b></div>';
 const gLabel=S.realm===2?"灵晶":"金币";
+const onlySit=!!(r.paused&&!r.g&&!r.total&&!r.e&&!r.fk);   // 只结算泡点：不摆预估击杀，也不说按在线收益折算
+const estBlock=onlySit?"":(r.estKill?line((r.stale||!r.kpm)?"若在线预计击杀（按历史节奏参考）":"若在线预计击杀（按最近 "+r.kpm+" 只/分、在线 60% 效率）",nf(r.estKill)+" 只"):line("预计击杀","暂无近期战斗节奏样本"));
+const staleBlock=(r.stale&&!onlySit)?'<div style="color:#e9a39a">离线前已停手超过 3 分钟，没有近期战斗数据；本次按历史节奏估算战斗收益，实际击杀可能少于预估。</div>':"";
+const pauseBlock=r.paused?(onlySit?'<div style="color:#e9a39a">离线期间自动挂机关闭：只结算泡点，不补发战斗经验/金币/灵晶。</div>':'<div style="color:#e9a39a">离线报告里有关闭自动挂机的一段：该段只结算泡点，不按战斗速率补发经验/金币/灵晶；总额按各段实际收益累计。</div>'):"";
+const footBlock=onlySit?'<div style="margin-top:8px;color:#8a877e">关闭自动挂机的时间只结算泡点，不按在线战斗收益折算；最长结算 '+OFFLINE_CAP_H+' 小时。</div>':'<div style="margin-top:8px;color:#8a877e">离线按在线收益的 '+Math.round((typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5)*100)+'% 折算，最长结算 '+OFFLINE_CAP_H+' 小时。</div>';
 b.innerHTML=line("离线累计",r.min+" 分钟")+line("泡点",nf(r.p))+line(gLabel,nf(r.g))+
 (r.fk?line("离线战斗击杀",nf(r.fk)+" 只")+line("其中战斗经验",nf(r.fe)):"")+
-line(r.fk?"总经验（含战斗）":"经验",nf(r.e))+(r.estKill?line((r.stale||!r.kpm)?"若在线预计击杀（按历史节奏参考）":"若在线预计击杀（按最近 "+r.kpm+" 只/分、在线 60% 效率）",nf(r.estKill)+" 只"):line("预计击杀","暂无近期战斗节奏样本"))+(r.ticket?line("保底券","×1（离线 2 小时以上）"):"")+(r.up?"<div>等级 <b>+"+r.up+"（现 Lv"+r.lv+"）</b></div>":"")+
-(r.stale?'<div style="color:#e9a39a">离线前已停手超过 3 分钟，没有近期战斗数据；本次按历史节奏估算战斗收益，实际击杀可能少于预估。</div>':'')+(r.paused?'<div style="color:#e9a39a">离线报告里有关闭自动挂机的一段：该段只结算泡点，不按战斗速率补发经验/金币/灵晶；总额按各段实际收益累计。</div>':'')+
-'<div style="margin-top:8px;color:#8a877e">离线按在线收益的 '+Math.round((typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5)*100)+'% 折算，最长结算 '+OFFLINE_CAP_H+' 小时。</div>';
+line(r.fk?"总经验（含战斗）":"经验",nf(r.e))+estBlock+(r.ticket?line("保底券","×1（离线 2 小时以上）"):"")+(r.up?"<div>等级 <b>+"+r.up+"（现 Lv"+r.lv+"）</b></div>":"")+
+staleBlock+pauseBlock+footBlock;
 m.style.display="flex";
 const dbl=$("#btnOffDouble");
 if(dbl){
