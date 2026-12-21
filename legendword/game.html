@@ -6054,7 +6054,7 @@ Object.keys(st.quest.claim).forEach(k=>{if(st.quest.claim[k]===1||st.quest.claim
 }
 const __nowCd=Date.now(),__cdMax={bossReady:90000,trialReady:120000,shieldReady:17000,fireReady:6000,poisonReady:7000,voidReady:600000,voidEnd:60000,tgEnd:30000,sitReady:600000,shieldEnd:11000,deadEnd:600000,sweepReady:45000};
 ["bossReady","trialReady","shieldReady","fireReady","poisonReady","voidReady","voidEnd","tgEnd","sitReady","shieldEnd","deadEnd","sweepReady"].forEach(k=>{st[k]=Math.max(0,num(st[k],0,0,1e15));if(st[k]>__nowCd+__cdMax[k])st[k]=__nowCd+__cdMax[k];});   // 冷却字段是字符串时比较恒为 false，可直接绕过所有 CD；脏档写到几年后也会把 BOSS/历练/裂隙/扫荡按钮永久锁死，按各自真实上限收口
-st.deadEnd=Math.min(st.deadEnd,Date.now()+600000);st.boostEnd=Math.min(Date.now()+72*3600000,Math.max(0,num(st.boostEnd,0,0)));   // 双倍时长是现实道具：脏档写到几年后会永久 ×2，合法上限（两档补偿 48h + 每日码 1h = 49h）给到 72 小时，读档不再把刚领的补偿悄悄截掉   // 脏档把死亡等待写到几年后，整局会一直停在“复活中”不出怪；最长按 10 分钟收口
+st.deadEnd=Math.min(st.deadEnd,Date.now()+600000);st.boostEnd=Math.min(Date.now()+72*3600000,Math.max(0,num(st.boostEnd,0,0)));   // 双倍时长是现实道具：脏档写到几年后会永久 ×2，读档封顶 72 小时，给补偿/每日码多次顺延留出余量；旧 48 小时上限在叠加后容易把刚领的时长悄悄截掉   // 脏档把死亡等待写到几年后，整局会一直停在“复活中”不出怪；最长按 10 分钟收口
 st.tg=(st.tg&&typeof st.tg==="object")?st.tg:null;
 if(st.tg){st.tg.d=typeof st.tg.d==="string"?st.tg.d:"";st.tg.used=Math.floor(num(st.tg.used,0,0,3));}
 st.ticket=Math.floor(num(st.ticket,0,0,1e6));st.affPtr=Math.floor(num(st.affPtr,0,0,1e6));st.rerollCnt=Math.floor(num(st.rerollCnt,0,0,1e6));   // 洗练计数是字符串时 +1 会变成 "51"，满 10 次保底券判定失真
@@ -6156,7 +6156,7 @@ return false;
 function offlineSettle(){
 const gap=Math.min(OFFLINE_CAP_H*3600,Math.max(0,(Date.now()-(S.offTs||Date.now()))/1000));
 if(gap<60)return;   // 刚存过档就别再结算；已生成但没领的离线报告要留着，不能刷新一下就把双倍领取入口吞掉
-const prev=S.offReport&&!S.offReport.doubled&&S.offReport.net?S.offReport:null;   // 上一次没领双倍的报告：合并而不是覆盖，否则关页超过 1 分钟后回来，上一份双倍入口直接消失
+const prev=S.offReport&&!S.offReport.doubled?S.offReport:null;   // 上一次没领双倍的报告：不管新旧格式都合并，旧版没 net 标记的原始经验也要一起折算，否则更新一次就把上一份双倍入口吞掉
 const offR=typeof CONFIG.offlineRate==="number"?CONFIG.offlineRate:0.5;
 const rtT=Number(S.rate&&S.rate.t)||0;
 const rateFresh=!rtT||Date.now()-rtT<=180000;   // 窗口过期：离线前明显已经停手，就别按当时的战斗速率发一整夜；旧档没时间戳按新鲜处理
@@ -6186,9 +6186,12 @@ const r={min:Math.round(gap/60),p,g:(S.realm===2?og:g),e:eNet+feNet,net:1,up:S.l
 {const kpm0=S.avgKill?Math.round(60000/S.avgKill):0;r.estKill=kpm0?Math.round(kpm0*(gap/60)*0.6):0;r.kpm=kpm0;}   // 先算本次预估，再和上一份报告累加；原来合并后又被覆盖，累计时长和预估击杀对不上
 if(S.realm===2){r.total=og;if(gap>=7200){S.ticket=(S.ticket||0)+1;r.ticket=1;}}   // r.sp 没人读，别再往存档里塞一个用不上的字段
 if(prev){   // 合并上一份未领取报告：基础奖励早已入账，这里只把“可双倍的总额”累加，领双倍时两份都会补到
-const pv=v=>Math.max(0,Number(v)||0);
-r.min=pv(prev.min)+r.min;r.p=pv(prev.p)+r.p;r.g=pv(prev.g)+r.g;r.e=pv(prev.e)+r.e;
-r.fk=pv(prev.fk)+r.fk;r.fe=pv(prev.fe)+r.fe;r.up=pv(prev.up)+r.up;r.estKill=pv(prev.estKill)+r.estKill;
+const pv=v=>Math.max(0,Number(v)||0),rawOld=!prev.net;   // 旧版报告 e/fe 是原始经验，先按当前乘区折成净额再合并；否则新版报告标了 net 后，双倍领取会把旧经验少乘一次
+r.min=pv(prev.min)+r.min;r.p=pv(prev.p)+r.p;r.g=pv(prev.g)+r.g;
+r.e+=(rawOld?expAfterMul(pv(prev.e)):pv(prev.e));
+r.fe+=(rawOld?expAfterMul(pv(prev.fe)):pv(prev.fe));
+if(rawOld)r.net=1;
+r.fk=pv(prev.fk)+r.fk;r.up=pv(prev.up)+r.up;r.estKill=pv(prev.estKill)+r.estKill;
 if(r.total!==undefined&&prev.total!==undefined)r.total=pv(prev.total)+r.total;
 if(prev.stale)r.stale=true;if(prev.paused)r.paused=1;if(prev.ticket||r.ticket)r.ticket=1;
 }
