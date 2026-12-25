@@ -7,8 +7,8 @@
 </head><body><div id="b"><div id="bx"><div>甜梦小铺 · 载入中</div><div id="bb"><i id="pg"></i></div><div id="st">准备中</div></div></div>
 <script>
 (function(){
-var F=["86dc0ebdfe.js", "ef721f9fee.js"],N=2,INLINE="";
-var BUILD="ca51a9b942b04cd1",CK="tm_h5_"+BUILD;
+var F=["1ab6f419f3.js", "148f056912.js"],N=2,INLINE="";
+var BUILD="2de9fc69c97d6ea0",CK="tm_h5_"+BUILD;
 try{localStorage.setItem("tm_chunk",BUILD);}catch(e){}
 function purge(){
   try{
@@ -56,7 +56,7 @@ function bump(){
 function unpack(){
   paint(94,"解密中");
   var t=INLINE || (window.__PC||[]).join("");
-  var K="9qlQk+x9Fesf"+"I3f5hD8URSJBNi11"+"ypWKMsFAvDCvjt4="+"",V="15Mrd02O28Ytw//d";
+  var K="bYNnA+rxdFmj"+"SHGS/ulzi9VyrQ7j"+"9bqkJD4qxgIbTSo="+"",V="eCigLYW3VCpP15y3";
   var b=atob(t),c=new Uint8Array(b.length);
   for(var j=0;j<b.length;j++)c[j]=b.charCodeAt(j);
   var v=new Uint8Array(atob(V).split("").map(function(x){return x.charCodeAt(0);}));
@@ -120,7 +120,7 @@ function checkVersion(){
   var U="tm_up_"+BUILD;
   try{ if(sessionStorage.getItem(U)){ boot(); return; } }catch(e){}
   var ctl=new AbortController();
-  var tm=setTimeout(function(){ try{ctl.abort();}catch(e){} },5000);
+  var tm=setTimeout(function(){ try{ctl.abort();}catch(e){} },3000);
   fetch("version.txt?t="+Date.now(),{cache:"no-store",signal:ctl.signal})
     .then(function(r){ return r.ok ? r.text() : ""; })
     .then(function(t){
