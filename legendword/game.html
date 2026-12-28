@@ -3695,10 +3695,11 @@ tickDots(st);
 if(cur.hp>0)playerAttack(false,st);
 if(st.spd>0&&Math.random()*100<Math.min(60,st.spd)&&cur.hp>0)playerAttack(false,st);
 petTick(st);
-if(cur.hp<=0){if(S.hp<=0){die();renderFast(st);return;}winMonster();if(tickN%4===0)renderSkillBtns();renderFast(st);return;}
+if(cur.hp<=0){if(S.hp<=0){die();renderFast(st);return;}winMonster();renderSkillBtns();renderFast(st);return;}
+// 自动档击杀也要刷技能栏：原来 4 帧一次，冷却秒数会一次跳 3 秒
 monsterAttack(undefined,st);
 if(S.hp<=0){die();renderFast(st);return;}   // 倒下就收工，别再走一遍本帧剩余流程
-if(tickN%4===0)renderSkillBtns();   // 自动档也按 4 帧刷技能栏：原来只在击杀时刷，自动施法关掉后冷却圈/「可放」状态会停在第一次的值
+renderSkillBtns();   // 自动档每帧刷技能栏：原来只在击杀时刷，自动施法关掉后冷却圈/「可放」状态会停在第一次的值；4 帧一次又会让秒数一次跳 3 秒
 flushBagDirty();
 renderFast(st);
 }
