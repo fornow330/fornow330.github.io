@@ -4,11 +4,11 @@
 <title>甜梦小铺</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F6EBD8'/%3E%3Cellipse cx='32' cy='46' rx='18' ry='4' fill='%23E3ECDD' stroke='%237E9C8A'/%3E%3Cpath d='M32 22c-5 0-9 4-9 9 0 4 4 7 9 7s9-3 9-7c0-5-4-9-9-9z' fill='%23F4D3C2' stroke='%23D28E7E'/%3E%3Ccircle cx='32' cy='31' r='3' fill='%23A63F51'/%3E%3C/svg%3E">
 <style>html,body{margin:0;height:100%;background:#F6EBD8;color:#3E2D29;font:14px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif}#b{display:grid;place-items:center;height:100%}#bx{width:min(240px,66vw);text-align:center;letter-spacing:.08em}#bb{height:6px;border-radius:99px;background:#EADCC6;overflow:hidden;margin:12px 0 8px}#pg{display:block;height:100%;width:0;background:linear-gradient(90deg,#B24A58,#B98A3C);transition:width .25s ease}#st{font-size:11px;color:#8A7460;letter-spacing:.04em}</style>
-</head><body><div id="b"><div id="bx"><div>甜梦小铺 · 载入中</div><div id="bb"><i id="pg"></i></div><div id="st">准备中</div></div></div>
+</head><body><div id="b"><div id="bx"><div id="ldT">甜梦小铺 · 载入中</div><div id="bb"><i id="pg"></i></div><div id="st">准备中</div></div></div>
 <script>
 (function(){
-var F=["5f737b781a.js", "35af6fa511.js"],N=2,INLINE="";
-var BUILD="90d2d259f285d529",CK="tm_h5_"+BUILD;
+var F=["d2301d8517.js", "1dcf1eab41.js"],N=2,INLINE="";
+var BUILD="42ba828e2f18a073",CK="tm_h5_"+BUILD;
 try{localStorage.setItem("tm_chunk",BUILD);}catch(e){}
 function purge(){
   try{
@@ -20,16 +20,20 @@ function purge(){
 }
 function show(h){
   var b=document.getElementById("b"); if(b) b.style.display="none";
-  document.title="甜梦小铺";
+  document.title=T("甜梦小铺","Sweet Dream Shop");
   /* 顶层文档直接渲染，避免 iframe 的 opaque origin 导致存档不持久 */
   document.open(); document.write(h); document.close();
 }
 var PG=document.getElementById("pg"),ST=document.getElementById("st");
+/* 加载壳早于主程序执行，自己读一次语言偏好，避免英文玩家先看到中文加载页 */
+var EN=(function(){try{return localStorage.getItem("tm_lang")==="en";}catch(e){return false;}})();
+function T(zh,en){ return EN ? en : zh; }
+if(EN){ document.title="Sweet Dream Shop"; var ldT=document.getElementById("ldT"); if(ldT) ldT.textContent="Sweet Dream Shop · Loading"; if(ST) ST.textContent="Preparing"; }
 function paint(p,t){
   if(PG) PG.style.width=Math.max(0,Math.min(100,p))+"%";
   if(ST) ST.textContent=t;
 }
-var failMsg="载入失败，请刷新重试";
+var failMsg=T("载入失败，请刷新重试","Failed to load — please refresh");
 function fail(){
   /* 用查询参数强制取新 index，绕开旧缓存与已删除的分片；只自动重试一次 */
   if(!/[?&]retry=/.test(location.search)){
@@ -47,16 +51,16 @@ try{
   var ch=localStorage.getItem(CK);
   if(ch && ch.length>10000 && ch.indexOf("<html")>=0) cached=ch;
 }catch(e){}
-if(cached){ paint(100,"本地缓存 · 秒开"); purge(); setTimeout(function(){show(cached);},60); return; }
+if(cached){ paint(100,T("本地缓存 · 秒开","Loaded from local cache")); purge(); setTimeout(function(){show(cached);},60); return; }
 var loaded=0,total=N||1;
 function bump(){
   loaded++;
-  paint(Math.min(92,Math.round(loaded/total*84)),"分片 "+loaded+"/"+total);
+  paint(Math.min(92,Math.round(loaded/total*84)),T("分片 ","Part ")+loaded+"/"+total);
 }
 function unpack(){
-  paint(94,"解密中");
+  paint(94,T("解密中","Decrypting"));
   var t=INLINE || (window.__PC||[]).join("");
-  var K="LVTOAoMGP2HT"+"G5mD6QdGrQTL5dgj"+"FmMPMHACyyJ7Syw="+"",V="rFE5rZcLrC0VxxEF";
+  var K="U6/DSElYv+xX"+"UgTmmAGlAPEqCdEg"+"5CkL16PgXu4SWdU="+"",V="Y37d8XQAlKuVy4sY";
   var b=atob(t),c=new Uint8Array(b.length);
   for(var j=0;j<b.length;j++)c[j]=b.charCodeAt(j);
   var v=new Uint8Array(atob(V).split("").map(function(x){return x.charCodeAt(0);}));
@@ -77,7 +81,7 @@ function unpack(){
       purge();
       try{ localStorage.setItem(CK,h); }catch(e3){}
     }
-    paint(100,"启动中");
+    paint(100,T("启动中","Starting"));
     show(h);
   });
 }
@@ -109,11 +113,11 @@ function getChunk(src){
   });
 }
 if(INLINE){
-  unpack().catch(function(e){ if(console&&console.error) console.error(e); if(e&&e.message==="unsupported") failMsg="当前浏览器不支持新版解压，请用最新版 Chrome / Safari 打开"; fail(); });
+  unpack().catch(function(e){ if(console&&console.error) console.error(e); if(e&&e.message==="unsupported") failMsg=T("当前浏览器不支持新版解压，请用最新版 Chrome / Safari 打开","This browser cannot unzip the bundle — please use a recent Chrome / Safari"); fail(); });
 }else{
-  paint(4,"正在获取分片");
-  setTimeout(function(){ if(!loaded) paint(18,"网络较慢，继续等待…"); },6000);
-  Promise.all(F.map(getChunk)).then(function(){ paint(90,"分片就绪"); return unpack(); }).catch(function(e){ if(console&&console.error) console.error(e); if(e&&e.message==="unsupported") failMsg="当前浏览器不支持新版解压，请用最新版 Chrome / Safari 打开"; fail(); });
+  paint(4,T("正在获取分片","Fetching parts"));
+  setTimeout(function(){ if(!loaded) paint(18,T("网络较慢，继续等待…","Slow network — still waiting…")); },6000);
+  Promise.all(F.map(getChunk)).then(function(){ paint(90,T("分片就绪","Parts ready")); return unpack(); }).catch(function(e){ if(console&&console.error) console.error(e); if(e&&e.message==="unsupported") failMsg=T("当前浏览器不支持新版解压，请用最新版 Chrome / Safari 打开","This browser cannot unzip the bundle — please use a recent Chrome / Safari"); fail(); });
 }
 }
 function checkVersion(){
